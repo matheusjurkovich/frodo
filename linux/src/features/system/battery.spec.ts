@@ -12,7 +12,7 @@ function run(readings: BatteryInfo[]): (readonly [string, string])[] {
     return notices;
 }
 
-const on = (percent: number): BatteryInfo => ({percent, charging: false, full: false});
+const on = (percent: number): BatteryInfo => ({percent, charging: false, full: false, plugged: false});
 
 describe('batteryAlert', () => {
     it('avisa bateria fraca e depois crítica, uma vez cada', () => {
@@ -23,7 +23,7 @@ describe('batteryAlert', () => {
     });
 
     it('rearma depois de carregar', () => {
-        expect(run([on(18), {percent: 19, charging: true, full: false}, on(19)]).length).toBe(2);
+        expect(run([on(18), {percent: 19, charging: true, full: false, plugged: true}, on(19)]).length).toBe(2);
     });
 
     it('não volta a avisar fraca quando oscila entre fraca e crítica', () => {
@@ -31,9 +31,32 @@ describe('batteryAlert', () => {
     });
 
     it('avisa carga completa uma vez', () => {
-        const full = {percent: 100, charging: false, full: true};
-        expect(run([{percent: 99, charging: true, full: false}, {percent: 100, charging: true, full: false}, full, full])).toEqual([
-            ['Bateria carregada', 'Pode tirar da tomada.'],
-        ]);
+        const full = {percent: 100, charging: false, full: true, plugged: true};
+        expect(
+            run([
+                {percent: 99, charging: true, full: false, plugged: true},
+                {percent: 100, charging: true, full: false, plugged: true},
+                full,
+                full,
+            ]),
+        ).toEqual([['Bateria carregada', 'Pode tirar da tomada.']]);
+    });
+
+    it('na tomada com limite de carga avisa carregada uma vez só, mesmo oscilando o estado', () => {
+        const plugged = (percent: number, charging: boolean, full: boolean): BatteryInfo => ({percent, charging, full, plugged: true});
+        expect(
+            run([
+                plugged(96, true, false),
+                plugged(97, false, true),
+                plugged(96, true, false),
+                plugged(97, false, true),
+                plugged(96, false, false),
+            ]),
+        ).toEqual([['Bateria carregada', 'Pode tirar da tomada.']]);
+    });
+
+    it('volta a avisar carregada depois de tirar da tomada e encher de novo', () => {
+        const full = {percent: 100, charging: false, full: true, plugged: true};
+        expect(run([full, on(95), {percent: 99, charging: true, full: false, plugged: true}, full]).length).toBe(2);
     });
 });
