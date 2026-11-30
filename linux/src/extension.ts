@@ -7,10 +7,10 @@ import {createServices} from './app/services.js';
 import type {FrodoServices} from './app/services.types.js';
 import {TopBarVisibility} from './app/top-bar-visibility.js';
 import {Disposables} from './shared/disposables.js';
-import {isScreenLocked, onSessionModeChanged} from './shared/shell-internals.js';
-import {setIconsDirectory} from './shared/ui/icons.js';
+import {isScreenLocked, onSessionModeChanged, showOsd} from './shared/shell-internals.js';
+import {frodoIcon, setIconsDirectory} from './shared/ui/icons.js';
 import {shownRequest} from './pill/shown-request.js';
-import {TOGGLE_KEYBINDING, CLAUDE_KEYBINDING, ALLOW_KEYBINDING, DENY_KEYBINDING} from './extension.const.js';
+import {TOGGLE_KEYBINDING, CLAUDE_KEYBINDING, ALLOW_KEYBINDING, DENY_KEYBINDING, PILL_MODE_KEYBINDING} from './extension.const.js';
 
 export default class FrodoExtension extends Extension {
     #disposables: Disposables | null = null;
@@ -84,6 +84,14 @@ export default class FrodoExtension extends Extension {
                 DENY_KEYBINDING,
                 (): void => {
                     decideShown('deny');
+                },
+            ],
+            [
+                PILL_MODE_KEYBINDING,
+                (): void => {
+                    const settings = services.settings;
+                    settings.alwaysShowPill = !settings.alwaysShowPill;
+                    showOsd(frodoIcon('pill'), settings.alwaysShowPill ? 'Pílula sempre à mostra' : 'Lingueta com janela maximizada');
                 },
             ],
         ] as const) {

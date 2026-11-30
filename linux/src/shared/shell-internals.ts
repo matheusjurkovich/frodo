@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import type Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import type St from 'gi://St';
@@ -44,6 +45,7 @@ import type {
     PowerActions,
     MessageTrayInternals,
     SessionModeInternals,
+    OsdWindowManagerInternals,
 } from './shell-internals.types.js';
 
 export function patchMethod<Target extends object, Name extends keyof Target & string>(
@@ -310,6 +312,10 @@ export function powerActions(): PowerActions {
 
 export function spawn(argv: readonly string[]): void {
     (Util as unknown as {spawn(argv: string[]): void}).spawn([...argv]);
+}
+
+export function showOsd(icon: Gio.Icon, label: string): void {
+    (Main.osdWindowManager as OsdWindowManagerInternals).showAll(icon, label);
 }
 
 export function notificationApp(notification: MessageTray.Notification): Shell.App | null {

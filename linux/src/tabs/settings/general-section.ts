@@ -61,6 +61,7 @@ export class GeneralSection implements SettingsSection {
                 this.#shortcutRow('Abrir na aba IA', 'claude-shortcut'),
                 this.#shortcutRow('Permitir o pedido do Claude', 'allow-shortcut'),
                 this.#shortcutRow('Negar o pedido do Claude', 'deny-shortcut'),
+                this.#shortcutRow('Alternar entre pílula e lingueta', 'pill-mode-shortcut'),
             ],
             'Clique em Alterar e pressione a nova combinação. Esc cancela.',
         );
@@ -82,7 +83,8 @@ export class GeneralSection implements SettingsSection {
         const settings = this.#deps.settings;
         if (key === 'toggle-shortcut') return settings.toggleShortcut;
         if (key === 'claude-shortcut') return settings.claudeShortcut;
-        return key === 'allow-shortcut' ? settings.allowShortcut : settings.denyShortcut;
+        if (key === 'allow-shortcut') return settings.allowShortcut;
+        return key === 'deny-shortcut' ? settings.denyShortcut : settings.pillModeShortcut;
     }
 
     #setShortcut(key: ShortcutKey, shortcut: string): void {
@@ -90,7 +92,8 @@ export class GeneralSection implements SettingsSection {
         if (key === 'toggle-shortcut') settings.toggleShortcut = shortcut;
         else if (key === 'claude-shortcut') settings.claudeShortcut = shortcut;
         else if (key === 'allow-shortcut') settings.allowShortcut = shortcut;
-        else settings.denyShortcut = shortcut;
+        else if (key === 'deny-shortcut') settings.denyShortcut = shortcut;
+        else settings.pillModeShortcut = shortcut;
     }
 
     #showShortcut(key: ShortcutKey): void {

@@ -1,3 +1,4 @@
+import type Gio from 'gi://Gio';
 import type Clutter from 'gi://Clutter';
 import type Meta from 'gi://Meta';
 import type Shell from 'gi://Shell';
@@ -159,4 +160,8 @@ export interface SessionModeInternals {
 export interface WindowCover {
     readonly fullscreen: boolean;
     readonly maximized: boolean;
+}
+
+export interface OsdWindowManagerInternals {
+    showAll(icon: Gio.Icon, label: string): void;
 }
