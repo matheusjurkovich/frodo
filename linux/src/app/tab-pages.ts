@@ -26,10 +26,11 @@ export function createTabPages({
     mixer,
     github,
     wifi,
+    background,
     calendar,
 }: TabPagesDependencies): ReadonlyMap<TabId, Component> {
     return new Map<TabId, Component>([
-        ['general', new GeneralPage({island, settings, media, mixer, wifi, scrollToTop: actions.scrollToTop})],
+        ['general', new GeneralPage({island, settings, media, mixer, wifi, background, scrollToTop: actions.scrollToTop})],
         [
             'calendar',
             new CalendarPage(island, calendar, () => {

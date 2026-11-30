@@ -109,7 +109,7 @@ describe('GitHubService', () => {
 
     async function cycle(github: GitHubService): Promise<void> {
         const before = backend.posts.length;
-        github.refresh();
+        void github.refresh();
         await waitFor(github, () => backend.posts.length > before && github.status !== 'loading');
         await new Promise<void>(resolve => {
             new Timer().once(20, resolve);
@@ -359,7 +359,7 @@ describe('GitHubService', () => {
             new Timer().once(30, resolve);
         });
         expect(backend.lookups).toBe(1);
-        github.refresh();
+        void github.refresh();
         await new Promise<void>(resolve => {
             new Timer().once(30, resolve);
         });
@@ -400,8 +400,8 @@ describe('GitHubService', () => {
         await new Promise<void>(resolve => {
             new Timer().once(10, resolve);
         });
-        github.refresh();
-        github.refresh();
+        void github.refresh();
+        void github.refresh();
         await waitFor(github, () => github.status === 'ok');
         await new Promise<void>(resolve => {
             new Timer().once(30, resolve);

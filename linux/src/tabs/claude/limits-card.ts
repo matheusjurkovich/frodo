@@ -18,7 +18,7 @@ import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
 import {capitalize} from '../../shared/format.js';
 import {Timer} from '../../shared/timer.js';
-import {chip, iconButton} from '../../shared/ui/buttons.js';
+import {chip, iconButton, runBusy} from '../../shared/ui/buttons.js';
 import {card, cardHeading} from '../../shared/ui/card.js';
 import {providerTile} from '../../shared/ui/provider-tile.js';
 import {column, dimLabel, label, row, spacer} from '../../shared/ui/layout.js';
@@ -56,7 +56,7 @@ export class LimitsCard implements Component {
             frodoIcon('refresh'),
             'Atualizar',
             () => {
-                void this.#service.refresh(true);
+                runBusy(this.#refresh, () => this.#service.refresh(true));
             },
             'control',
             32,

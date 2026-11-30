@@ -9,7 +9,7 @@ import {formatClock} from '../../shared/format.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {openTerminal} from '../../shared/terminal.js';
 import {Timer} from '../../shared/timer.js';
-import {iconButton, textButton} from '../../shared/ui/buttons.js';
+import {iconButton, runBusy, textButton} from '../../shared/ui/buttons.js';
 import {card, cardHeading, emptyState} from '../../shared/ui/card.js';
 import {FaultBanner} from '../../shared/ui/fault-banner.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
@@ -63,17 +63,16 @@ export class GitHubPage implements Component {
         this.#updated.y_align = Clutter.ActorAlign.CENTER;
         head.add_child(heading);
         head.add_child(this.#updated);
-        head.add_child(
-            iconButton(
-                frodoIcon('refresh'),
-                'Atualizar agora',
-                () => {
-                    github.refresh();
-                },
-                'control',
-                32,
-            ),
+        const refresh = iconButton(
+            frodoIcon('refresh'),
+            'Atualizar agora',
+            () => {
+                runBusy(refresh, () => github.refresh());
+            },
+            'control',
+            32,
         );
+        head.add_child(refresh);
         this.#disposables.add(
             this.#filters.on('changed', filter => {
                 this.#filter = filter;
@@ -121,7 +120,7 @@ export class GitHubPage implements Component {
             whileMapped(
                 this.actor,
                 () => {
-                    if (github.status === 'bad-token') github.refresh();
+                    if (github.status === 'bad-token') void github.refresh();
                     this.#sync();
                     this.#live.add(
                         github.on('changed', () => {
@@ -256,7 +255,7 @@ export class GitHubPage implements Component {
     #reconnect(): void {
         if (this.#settings.githubAuth === 'gh' && openTerminal(['gh', 'auth', 'login', '--web'])) this.#island.close();
         else this.#openSettings();
-        this.#github.refresh();
+        void this.#github.refresh();
     }
 
     destroy(): void {

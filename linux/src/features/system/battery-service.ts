@@ -37,10 +37,21 @@ export class BatteryMonitor extends Emitter<{changed: []}> {
     #sync(): void {
         const device = this.#proxy;
         const next = device.IsPresent
-            ? {percent: Math.round(device.Percentage), charging: device.State === UPower.DeviceState.CHARGING}
+            ? {
+                  percent: Math.round(device.Percentage),
+                  charging: device.State === UPower.DeviceState.CHARGING,
+                  full: device.State === UPower.DeviceState.FULLY_CHARGED,
+              }
             : null;
         const before = this.#battery;
-        if (before !== null && next !== null && before.percent === next.percent && before.charging === next.charging) return;
+        if (
+            before !== null &&
+            next !== null &&
+            before.percent === next.percent &&
+            before.charging === next.charging &&
+            before.full === next.full
+        )
+            return;
         this.#battery = next;
         this.emit('changed');
     }

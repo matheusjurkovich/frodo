@@ -20,6 +20,7 @@ import {
     REVEAL_IN_MS,
     REVEAL_IN_DELAY_MS,
     FOLLOW_SAMPLE_FRAMES,
+    SPIN_MS,
 } from './motion.const.js';
 import type {SpringProps, Axes, Axis} from './motion.types.js';
 
@@ -129,6 +130,27 @@ export function morphSize(actor: Clutter.Actor, change: () => void, spring: Spri
 export function settle(actor: Clutter.Actor): void {
     actor.remove_all_transitions();
     actor.set({opacity: 255, translation_x: 0, translation_y: 0, scale_x: 1, scale_y: 1});
+}
+
+export function spin(actor: Clutter.Actor): () => void {
+    if (!St.Settings.get().enable_animations) return () => undefined;
+    actor.remove_all_transitions();
+    actor.set_pivot_point(0.5, 0.5);
+    actor.rotation_angle_z = 0;
+    actor.ease({rotationAngleZ: 360, duration: SPIN_MS, mode: Clutter.AnimationMode.LINEAR, repeatCount: -1});
+    return () => {
+        const angle = actor.rotation_angle_z % 360;
+        actor.remove_all_transitions();
+        actor.rotation_angle_z = angle;
+        actor.ease({
+            rotationAngleZ: 360,
+            duration: Math.round(((360 - angle) / 360) * SPIN_MS),
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onStopped: () => {
+                actor.rotation_angle_z = 0;
+            },
+        });
+    };
 }
 
 export function fadeOut(actor: Clutter.Actor, onGone: () => void): void {

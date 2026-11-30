@@ -40,7 +40,7 @@ describe('SystemState', () => {
     it('repassa a bateria do monitor como evento battery', async () => {
         state = new SystemState(new BatteryMonitor(client));
         await next(state, 'battery');
-        expect(state.battery).toEqual({percent: 80, charging: false});
+        expect(state.battery).toEqual({percent: 80, charging: false, full: false});
     });
 
     it('lê a memória assim que é pedida e emite memory', async () => {

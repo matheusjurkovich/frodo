@@ -97,7 +97,7 @@ export class NotificationsPage implements Component {
                     },
                     open: () => {
                         this.#island.close();
-                        notification.activate();
+                        this.#bridge.open(notification);
                     },
                 });
                 this.#rows.set(notification, row);

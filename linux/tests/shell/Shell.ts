@@ -17,6 +17,21 @@ const tracker = {
     get_window_app: (window: object): FakeApp | null => appsByWindow.get(window) ?? null,
 };
 
+export class App {
+    state = 0;
+    activations = 0;
+
+    get_state(): number {
+        return this.state;
+    }
+
+    activate(): void {
+        this.activations++;
+    }
+}
+
 export default {
+    App,
+    AppState: {STOPPED: 0, STARTING: 1, RUNNING: 2},
     WindowTracker: {get_default: (): typeof tracker => tracker},
 };

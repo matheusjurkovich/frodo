@@ -12,6 +12,8 @@ import {MediaService} from '../features/media/media-service.js';
 import {CalendarAccounts} from '../features/meetings/calendar-accounts-service.js';
 import {UpcomingMeeting} from '../features/meetings/meetings-service.js';
 import {NotificationBridge} from '../features/notifications/notification-bridge-service.js';
+import {BatteryAlert} from '../features/system/battery-alert-service.js';
+import {BackgroundApps} from '../features/system/background-apps-service.js';
 import {MemoryAlert} from '../features/system/memory-alert-service.js';
 import {Mixer} from '../features/system/mixer-service.js';
 import {PerformanceMonitor} from '../features/system/performance-service.js';
@@ -53,8 +55,10 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const performance = disposables.own(new PerformanceMonitor());
     const calendar = disposables.own(new CalendarAccounts());
     const wifi = disposables.own(new WifiFailure());
+    const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
     disposables.own(new MemoryAlert(state));
+    disposables.own(new BatteryAlert(state));
     const notifier = disposables.own(new ProviderNotifier());
     disposables.own(new DoneAlert(settings, sessions, notifier));
     disposables.own(new QuotaAlerts({settings, claude, codex, gemini, notifier}));
@@ -80,6 +84,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
         performance,
         github,
         wifi,
+        background,
         calendar,
         feed,
     };

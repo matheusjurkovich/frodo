@@ -7,6 +7,7 @@ import {MAX_ITEMS, NOTIFICATIONS_SCHEMA, SHOW_BANNERS_KEY} from './notification-
 import {settle, shellSettings} from '../../../tests/fixtures.js';
 import {messageTray} from '../../../tests/shell/main.js';
 import {FakeNotification, FakeSource, NotificationDestroyedReason} from '../../../tests/shell/messageTray.js';
+import {App} from '../../../tests/shell/Shell.js';
 
 type NotificationArg = Parameters<typeof notificationIcon>[0];
 
@@ -171,5 +172,26 @@ describe('NotificationBridge', () => {
         );
         expect(notificationIcon(new FakeNotification(source) as unknown as NotificationArg)).toBe(sourceIcon as unknown as Gio.Icon);
         expect(notificationIcon(new FakeNotification(null) as unknown as NotificationArg)).toBeNull();
+    });
+
+    it('abrir ativa a notificação e traz o app dela para a frente', () => {
+        const source = new FakeSource('Chat');
+        const app = new App();
+        app.state = 2;
+        source.app = app;
+        const notification = new FakeNotification(source);
+        create().open(notification as unknown as NotificationArg);
+        expect(notification.activations).toBe(1);
+        expect(app.activations).toBe(1);
+    });
+
+    it('abrir não lança o app que não está rodando', () => {
+        const source = new FakeSource('Chat');
+        const app = new App();
+        source.app = app;
+        const notification = new FakeNotification(source);
+        create().open(notification as unknown as NotificationArg);
+        expect(notification.activations).toBe(1);
+        expect(app.activations).toBe(0);
     });
 });

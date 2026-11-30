@@ -1,7 +1,8 @@
 import Gio from 'gi://Gio';
+import Shell from 'gi://Shell';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 import {latest, shouldIntercept} from './notifications.js';
-import {interceptBanners, messageTray} from '../../shared/shell-internals.js';
+import {interceptBanners, messageTray, notificationApp} from '../../shared/shell-internals.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
 import {NOTIFICATIONS_SCHEMA, SHOW_BANNERS_KEY, MAX_ITEMS} from './notification-bridge-service.const.js';
@@ -69,6 +70,12 @@ export class NotificationBridge extends Emitter<NotificationBridgeEvents> {
 
     set doNotDisturb(value: boolean) {
         this.#settings.set_boolean(SHOW_BANNERS_KEY, !value);
+    }
+
+    open(notification: MessageTray.Notification): void {
+        const app = notificationApp(notification);
+        notification.activate();
+        if (app?.get_state() === Shell.AppState.RUNNING) app.activate();
     }
 
     dismiss(notification: MessageTray.Notification): void {

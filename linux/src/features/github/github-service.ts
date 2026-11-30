@@ -27,6 +27,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
     #askKeyring = true;
     #run = 0;
     #busy = false;
+    #pending: Promise<void> = Promise.resolve();
     #destroyed = false;
 
     constructor({settings, backend}: GitHubServiceDependencies) {
@@ -109,9 +110,10 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
         if (!this.#destroyed) this.#settings.githubEnabled = false;
     }
 
-    refresh(): void {
+    refresh(): Promise<void> {
         this.#askKeyring = true;
-        if (!this.#busy) void this.#cycle();
+        if (!this.#busy) this.#pending = this.#cycle();
+        return this.#pending;
     }
 
     #restart(): void {
