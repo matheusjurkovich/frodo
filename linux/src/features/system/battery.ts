@@ -1,9 +1,10 @@
 import {CRITICAL_BATTERY_PERCENT, LOW_BATTERY_PERCENT} from './battery.const.js';
 import type {BatteryAlertLevel, BatteryAlertResult, BatteryInfo} from './battery.types.js';
 
-export function batteryAlert(previous: BatteryAlertLevel, {percent, charging, full}: BatteryInfo): BatteryAlertResult {
+export function batteryAlert(previous: BatteryAlertLevel, {percent, charging, full, plugged}: BatteryInfo): BatteryAlertResult {
     if (full || (charging && percent >= 100))
         return {level: 'full', notice: previous === 'full' ? null : ['Bateria carregada', 'Pode tirar da tomada.']};
+    if (previous === 'full' && plugged) return {level: 'full', notice: null};
     if (charging) return {level: 'none', notice: null};
     if (percent <= CRITICAL_BATTERY_PERCENT)
         return {

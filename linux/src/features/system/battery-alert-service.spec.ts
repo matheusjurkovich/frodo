@@ -28,15 +28,15 @@ describe('BatteryAlert', () => {
     });
 
     it('não avisa carga completa na primeira leitura, mas avisa bateria fraca', () => {
-        state.battery = {percent: 100, charging: false, full: true};
+        state.battery = {percent: 100, charging: false, full: true, plugged: true};
         alert = new BatteryAlert(state);
         expect(notifications).toEqual([]);
-        state.read({percent: 15, charging: false, full: false});
+        state.read({percent: 15, charging: false, full: false, plugged: false});
         expect(notifications).toEqual([['Bateria fraca', '15% restantes.']]);
     });
 
     it('avisa bateria fraca já na primeira leitura', () => {
-        state.battery = {percent: 8, charging: false, full: false};
+        state.battery = {percent: 8, charging: false, full: false, plugged: false};
         alert = new BatteryAlert(state);
         expect(notifications).toEqual([['Bateria crítica', '8% restantes. Ligue na tomada agora.']]);
     });

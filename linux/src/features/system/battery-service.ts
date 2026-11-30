@@ -41,6 +41,7 @@ export class BatteryMonitor extends Emitter<{changed: []}> {
                   percent: Math.round(device.Percentage),
                   charging: device.State === UPower.DeviceState.CHARGING,
                   full: device.State === UPower.DeviceState.FULLY_CHARGED,
+                  plugged: device.State !== UPower.DeviceState.DISCHARGING && device.State !== UPower.DeviceState.EMPTY,
               }
             : null;
         const before = this.#battery;
@@ -49,7 +50,8 @@ export class BatteryMonitor extends Emitter<{changed: []}> {
             next !== null &&
             before.percent === next.percent &&
             before.charging === next.charging &&
-            before.full === next.full
+            before.full === next.full &&
+            before.plugged === next.plugged
         )
             return;
         this.#battery = next;

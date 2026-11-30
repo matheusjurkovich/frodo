@@ -44,7 +44,7 @@ describe('BatteryMonitor', () => {
     it('lê a porcentagem arredondada e se está carregando', async () => {
         const battery = monitor();
         await waitFor(battery, () => battery.battery !== null);
-        expect(battery.battery).toEqual({percent: 58, charging: true, full: false});
+        expect(battery.battery).toEqual({percent: 58, charging: true, full: false, plugged: true});
     });
 
     it('acompanha a mudança das propriedades do UPower', async () => {
@@ -52,7 +52,7 @@ describe('BatteryMonitor', () => {
         await waitFor(battery, () => battery.battery !== null);
         change({State: 2, Percentage: 41});
         await waitFor(battery, () => battery.battery?.percent === 41);
-        expect(battery.battery).toEqual({percent: 41, charging: false, full: false});
+        expect(battery.battery).toEqual({percent: 41, charging: false, full: false, plugged: false});
     });
 
     it('não emite quando mudam propriedades mas não a porcentagem nem o carregamento', async () => {
