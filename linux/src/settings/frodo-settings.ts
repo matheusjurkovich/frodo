@@ -108,6 +108,7 @@ export const accessors = {
     claudeShortcut: shortcut('claude-shortcut'),
     allowShortcut: shortcut('allow-shortcut'),
     denyShortcut: shortcut('deny-shortcut'),
+    pillModeShortcut: shortcut('pill-mode-shortcut'),
     openOnHover: bool('open-on-hover'),
     autoClose: bool('auto-close'),
     alwaysShowPill: bool('always-show-pill'),

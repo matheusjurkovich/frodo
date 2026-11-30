@@ -73,6 +73,9 @@
     <key name="deny-shortcut" type="as">
       <default>['&lt;Super&gt;&lt;Shift&gt;n']</default>
     </key>
+    <key name="pill-mode-shortcut" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;p']</default>
+    </key>
     <key name="open-on-hover" type="b">
       <default>true</default>
     </key>
