@@ -312,6 +312,13 @@ export function spawn(argv: readonly string[]): void {
     (Util as unknown as {spawn(argv: string[]): void}).spawn([...argv]);
 }
 
+export function notificationApp(notification: MessageTray.Notification): Shell.App | null {
+    const source = notification.source;
+    if (!source) return null;
+    const app: unknown = Reflect.get(source, 'app') ?? Reflect.get(source, '_app');
+    return app instanceof Shell.App ? app : null;
+}
+
 export function messageTray(): MessageTray.MessageTray & MessageTrayInternals {
     return Main.messageTray as MessageTray.MessageTray & MessageTrayInternals;
 }

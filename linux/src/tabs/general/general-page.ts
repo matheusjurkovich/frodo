@@ -25,7 +25,7 @@ export class GeneralPage implements Component, TargetablePage {
     readonly #shortcuts: ShortcutsCard;
     readonly #apps: AppsCard;
 
-    constructor({island, settings, media, mixer, wifi, scrollToTop}: GeneralDependencies) {
+    constructor({island, settings, media, mixer, wifi, background, scrollToTop}: GeneralDependencies) {
         const content = column('frodo-section');
         content.set({y_align: Clutter.ActorAlign.START, y_expand: true});
         const overlayHost = new St.Widget({x_expand: true, y_expand: true});
@@ -33,7 +33,7 @@ export class GeneralPage implements Component, TargetablePage {
         this.#sound = new SoundCard(this.#controls, mixer);
         this.#media = new MediaCard(media);
         this.#shortcuts = new ShortcutsCard(island, settings, mixer);
-        this.#apps = new AppsCard(island, settings);
+        this.#apps = new AppsCard(island, settings, background);
 
         content.add_child(columns(this.#controls.tiles, this.#sound.actor));
         for (const child of [this.#media.actor, this.#shortcuts.actor, this.#apps.actor]) content.add_child(child);

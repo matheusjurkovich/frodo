@@ -2058,6 +2058,29 @@
     min-height: 34px;
 }
 
+.frodo-icon-button-32.frodo-app-close {
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    margin: 4px;
+    background-color: #3a3a40;
+    color: #e4e4e7;
+}
+
+.frodo-icon-button-32.frodo-app-close:hover {
+    background-color: #3a1c1c;
+    color: #fca5a5;
+}
+
+.frodo-app-close StIcon {
+    icon-size: 12px;
+}
+
+.frodo-apps-subtitle {
+    font-size: 12px;
+    padding: 4px 4px 0;
+}
+
 .frodo-calendar {
     spacing: 10px;
 }

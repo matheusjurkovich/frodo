@@ -4,6 +4,7 @@ export const NotificationDestroyedReason = {EXPIRED: 1, DISMISSED: 2, SOURCE_CLO
 
 export class FakeSource extends FakeSignals {
     readonly notifications: FakeNotification[] = [];
+    app: object | null = null;
 
     constructor(
         readonly title: string,
@@ -49,6 +50,12 @@ export class FakeNotification {
         this.gicon = options.gicon ?? null;
         const usec = options.usec ?? 0;
         this.datetime = {to_unix_usec: () => usec};
+    }
+
+    activations = 0;
+
+    activate(): void {
+        this.activations++;
     }
 
     playSound(): void {
