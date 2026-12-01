@@ -67,13 +67,12 @@ export class PillSection implements SettingsSection {
                 true,
             ),
         );
-        const activity = line(
-            'Atividade da IA',
-            'O que a IA está fazendo aparece na pílula',
-            bindings.choice(AI_ACTIVITIES, 'pillAiActivity'),
-        );
+        const activity = line('Atividade da IA', 'O que a IA está fazendo aparece na pílula');
         activity.add_style_class_name('frodo-settings-line-flat');
         options.add_child(activity);
+        const activityChoice = bindings.choice(AI_ACTIVITIES, 'pillAiActivity');
+        activityChoice.x_expand = true;
+        options.add_child(activityChoice);
         bindings.add(() => {
             hint.text = MODE_HINTS[settings.closedMode];
             rotate.visible = settings.closedMode === 'rotating';
