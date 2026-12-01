@@ -5,3 +5,4 @@ export const SUMMARY_ICON_SIZE = 20;
 export const SUMMARY_LIMIT = 8;
 export const BADGE_OFFSET_X = 6;
 export const BADGE_OFFSET_Y = -4;
+export const BACKGROUND_SECONDS = 5;
