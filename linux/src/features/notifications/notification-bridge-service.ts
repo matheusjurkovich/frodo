@@ -45,11 +45,17 @@ export class NotificationBridge extends Emitter<NotificationBridgeEvents> {
             interceptBanners(shouldIntercept, notification => {
                 notification.playSound();
                 notification.acknowledged = true;
+                const source = notification.source;
+                const app = notificationApp(notification);
                 this.emit('intercepted', {
                     gicon: notificationIcon(notification),
-                    app: notification.source?.title ?? '',
+                    app: source?.title ?? '',
                     title: notification.title ?? '',
                     body: notification.body ?? '',
+                    open: () => {
+                        if (source?.notifications.includes(notification)) this.open(notification);
+                        else app?.activate();
+                    },
                 });
                 if (notification.isTransient) notification.destroy(MessageTray.NotificationDestroyedReason.EXPIRED);
             }),

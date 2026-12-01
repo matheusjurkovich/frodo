@@ -5,6 +5,7 @@ export interface InterceptedNotification {
     readonly app: string;
     readonly title: string;
     readonly body: string;
+    readonly open: () => void;
 }
 
 export interface NotificationBridgeEvents {

@@ -50,7 +50,7 @@ class FakeMeetings extends Emitter<{changed: []}> {
 
 class FakeBridge extends Emitter<NotificationBridgeEvents> {
     push(title: string): void {
-        this.emit('intercepted', {gicon: null, app: 'app', title, body: ''});
+        this.emit('intercepted', {gicon: null, app: 'app', title, body: '', open: () => undefined});
     }
 }
 

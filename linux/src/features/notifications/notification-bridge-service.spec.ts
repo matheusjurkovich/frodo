@@ -118,7 +118,15 @@ describe('NotificationBridge', () => {
         expect(notification.sounds).toBe(1);
         expect(notification.acknowledged).toBeTrue();
         expect(notification.destroyedWith).toBe(NotificationDestroyedReason.EXPIRED);
-        expect(intercepted).toEqual([{gicon: icon as unknown as Gio.Icon, app: 'Chat', title: 'Oi', body: 'tudo bem?'}]);
+        expect(intercepted).toEqual([
+            {
+                gicon: icon as unknown as Gio.Icon,
+                app: 'Chat',
+                title: 'Oi',
+                body: 'tudo bem?',
+                open: jasmine.any(Function) as unknown as () => void,
+            },
+        ]);
         await settle();
         expect(messageTray.stateUpdates).toBe(1);
     });
@@ -193,5 +201,39 @@ describe('NotificationBridge', () => {
         create().open(notification as unknown as NotificationArg);
         expect(notification.activations).toBe(1);
         expect(app.activations).toBe(0);
+    });
+
+    it('abrir pela pílula ativa a notificação que ainda existe', () => {
+        const service = create();
+        const opened: InterceptedNotification[] = [];
+        service.on('intercepted', item => opened.push(item));
+        const source = new FakeSource('Chat');
+        const app = new App();
+        app.state = 2;
+        source.app = app;
+        messageTray.addSource(source);
+        const notification = new FakeNotification(source);
+        source.add(notification);
+        queue(notification);
+        opened[0]?.open();
+        expect(notification.activations).toBe(1);
+        expect(app.activations).toBe(1);
+    });
+
+    it('abrir pela pílula uma notificação transitória que já sumiu traz o app', () => {
+        const service = create();
+        const opened: InterceptedNotification[] = [];
+        service.on('intercepted', item => opened.push(item));
+        const source = new FakeSource('Chat');
+        const app = new App();
+        source.app = app;
+        messageTray.addSource(source);
+        const notification = new FakeNotification(source, {isTransient: true});
+        source.add(notification);
+        queue(notification);
+        expect(source.notifications).toEqual([]);
+        opened[0]?.open();
+        expect(notification.activations).toBe(0);
+        expect(app.activations).toBe(1);
     });
 });

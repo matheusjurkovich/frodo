@@ -25,7 +25,7 @@ function permission(provider: AiProvider): PillActivity {
 
 const recording: PillActivity = {kind: 'recording', startedAt: 0};
 const meeting: PillActivity = {kind: 'meeting', title: 'x', startsAt: 0, url: null};
-const notification: PillActivity = {kind: 'notification', item: {gicon: null, app: 'a', title: 't', body: ''}};
+const notification: PillActivity = {kind: 'notification', item: {gicon: null, app: 'a', title: 't', body: '', open: () => undefined}};
 
 describe('fila da pílula', () => {
     it('não conta o atual nem as sobreposições', () => {
