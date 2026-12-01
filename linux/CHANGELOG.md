@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.6.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.5.1...linux-v1.6.0) (2026-12-01)
+
+
+### Novidades
+
+* atalho para alternar entre pílula e lingueta ([57606a9](https://github.com/matheusjurkovich/frodo/commit/57606a9e8a782ee792864649ba5e4d6bd9463c8d))
+* clicar na notificação da pílula abre o app dela ([8cb70a3](https://github.com/matheusjurkovich/frodo/commit/8cb70a3c448b40e174e127a4d025cb7756c21878))
+* notificação abre o app, programas em segundo plano, carregamento e alertas de bateria ([d88d98c](https://github.com/matheusjurkovich/frodo/commit/d88d98c214594197a0520560708b2063401866b6))
+
+
+### Correções
+
+* aviso de bateria carregada toca uma vez só enquanto está na tomada ([1f73af2](https://github.com/matheusjurkovich/frodo/commit/1f73af2d30eac562475f8d2b1dbb487010e33646))
+* bateria carregada não avisa ao entrar na sessão já na tomada ([028416e](https://github.com/matheusjurkovich/frodo/commit/028416e1079b4c68cf1f3798bf442b76e46f6d11))
+* bateria carregada usa o carregador do upower para saber se está na tomada ([9ae31c4](https://github.com/matheusjurkovich/frodo/commit/9ae31c4332315892de48f393321b1d332ca286a4))
+* linhas das configurações sem fundo próprio no fosco e no translúcido ([d96e07e](https://github.com/matheusjurkovich/frodo/commit/d96e07ed97baa9a7dab272d2d422b095d5931f45))
+* notificação transitória interceptada some depois do pedido de banner ([7e09ff9](https://github.com/matheusjurkovich/frodo/commit/7e09ff9689b2bf059e05f19ab02df7d8b2553514))
+* programas em segundo plano acham qualquer app lançado pelo gnome ([1019ee4](https://github.com/matheusjurkovich/frodo/commit/1019ee44c15bc409503be26d8dbecdb871079585))
+* seletor de atividade da ia do tamanho das opções ([778b058](https://github.com/matheusjurkovich/frodo/commit/778b058d1fe822ad21e4a439417dcda1825e6706))
+* seletor de atividade da ia nas configurações da pílula sem texto cortado ([6fcfdfa](https://github.com/matheusjurkovich/frodo/commit/6fcfdfa6a323666beb5fcd730cc38a3e5d0eac0c))
+
 ## [1.5.1](https://github.com/matheusjurkovich/frodo/compare/linux-v1.5.0...linux-v1.5.1) (2026-11-27)
 
 
