@@ -9,7 +9,8 @@ import {dimLabel, grid, packGrid} from '../../shared/ui/layout.js';
 import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
-import {SPACING, COLUMNS, SUMMARY_LIMIT, SUMMARY_ICON_SIZE} from './apps-card.const.js';
+import {SPACING, COLUMNS, SUMMARY_LIMIT, SUMMARY_ICON_SIZE, BACKGROUND_SECONDS} from './apps-card.const.js';
+import {Timer} from '../../shared/timer.js';
 import type {AppButtonActions} from './app-button.types.js';
 
 class AppGrid implements Component {
@@ -71,6 +72,7 @@ export class AppsCard implements Component {
     readonly #hiddenTitle = dimLabel('Em segundo plano');
     readonly #disposables = new Disposables();
     readonly #live = new Disposables();
+    readonly #scan = this.#disposables.own(new Timer());
 
     constructor(island: IslandHandle, settings: FrodoSettings, background: BackgroundApps) {
         this.#island = island;
@@ -107,8 +109,13 @@ export class AppsCard implements Component {
                         }),
                     );
                     this.#render();
+                    background.refresh();
+                    this.#scan.every(BACKGROUND_SECONDS, () => {
+                        background.refresh();
+                    });
                 },
                 () => {
+                    this.#scan.stop();
                     this.#live.dispose();
                     this.#running.clear();
                     this.#hidden.clear();
