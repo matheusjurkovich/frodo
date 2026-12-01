@@ -229,7 +229,13 @@ function notificationRow({item}: Of<'notification'>): ActivityRow {
     text.add_child(label(app, 'frodo-pill-detail'));
     text.add_child(label(item.title, 'frodo-pill-notification-title'));
     if (body !== '') text.add_child(label(body, 'frodo-pill-notification-body'));
-    return row([new Avatar(item.gicon ?? frodoIcon('info')).actor, text], {clickTab: 'notifications'});
+    return row([new Avatar(item.gicon ?? frodoIcon('info')).actor, text], {
+        clickTab: 'notifications',
+        hasAction: true,
+        activate: () => {
+            item.open();
+        },
+    });
 }
 
 function volumeRow({percent}: Of<'volume'>): ActivityRow {

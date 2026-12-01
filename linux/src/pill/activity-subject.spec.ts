@@ -6,7 +6,7 @@ import {sameSubject} from './activity-subject.js';
 
 const session = (sessionId: string, step = ''): SessionState => ({sessionId, step}) as SessionState;
 const request = (key: string): PendingRequest => ({key}) as PendingRequest;
-const item = (title: string): InterceptedNotification => ({gicon: null, app: 'app', title, body: ''});
+const item = (title: string): InterceptedNotification => ({gicon: null, app: 'app', title, body: '', open: () => undefined});
 const track = (title: string, coverUrl = ''): MediaTrack => ({title, artist: 'a', app: 'p', coverUrl}) as MediaTrack;
 
 const working = (id: string, step = ''): PillActivity => ({kind: 'claude-working', session: session(id, step)});
