@@ -1,2 +1,3 @@
 export const LOW_BATTERY_PERCENT = 20;
 export const CRITICAL_BATTERY_PERCENT = 10;
+export const NEARLY_FULL_PERCENT = 90;
