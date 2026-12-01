@@ -5,3 +5,7 @@ export interface DisplayDevice {
     readonly Percentage: number;
     readonly State: UPower.DeviceState;
 }
+
+export interface PowerSupply {
+    readonly OnBattery: boolean | null;
+}

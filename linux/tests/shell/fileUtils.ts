@@ -12,6 +12,9 @@ const INTERFACES: Record<string, string> = {
         <property name="CanGoPrevious" type="b" access="read"/>
         <property name="Position" type="x" access="read"/>
     </interface>`,
+    'org.freedesktop.UPower': `<interface name="org.freedesktop.UPower">
+        <property name="OnBattery" type="b" access="read"/>
+    </interface>`,
     'org.freedesktop.UPower.Device': `<interface name="org.freedesktop.UPower.Device">
         <property name="IsPresent" type="b" access="read"/>
         <property name="Percentage" type="d" access="read"/>

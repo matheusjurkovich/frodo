@@ -12,6 +12,8 @@ describe('BatteryMonitor', () => {
     let client: Gio.DBusConnection;
     let service: Gio.DBusConnection;
     let upower: Gio.DBusExportedObject;
+    let root: Gio.DBusExportedObject;
+    const power = {OnBattery: false};
     const monitors: BatteryMonitor[] = [];
 
     function monitor(): BatteryMonitor {
@@ -27,12 +29,19 @@ describe('BatteryMonitor', () => {
         if (values.IsPresent !== undefined) upower.emit_property_changed('IsPresent', new GLib.Variant('b', values.IsPresent));
     }
 
+    function unplug(onBattery: boolean): void {
+        power.OnBattery = onBattery;
+        root.emit_property_changed('OnBattery', new GLib.Variant('b', onBattery));
+    }
+
     beforeEach(() => {
         Object.assign(device, {IsPresent: true, Percentage: 57.6, State: 1});
         bus = new PrivateBus();
         client = bus.connect();
         service = bus.connect();
         upower = bus.serve(service, path, loadInterfaceXML('org.freedesktop.UPower.Device'), device);
+        power.OnBattery = false;
+        root = bus.serve(service, '/org/freedesktop/UPower', loadInterfaceXML('org.freedesktop.UPower'), power);
         bus.own(service, 'org.freedesktop.UPower');
     });
 
@@ -50,8 +59,9 @@ describe('BatteryMonitor', () => {
     it('acompanha a mudança das propriedades do UPower', async () => {
         const battery = monitor();
         await waitFor(battery, () => battery.battery !== null);
+        unplug(true);
         change({State: 2, Percentage: 41});
-        await waitFor(battery, () => battery.battery?.percent === 41);
+        await waitFor(battery, () => battery.battery?.percent === 41 && !battery.battery.plugged);
         expect(battery.battery).toEqual({percent: 41, charging: false, full: false, plugged: false});
     });
 
@@ -93,5 +103,16 @@ describe('BatteryMonitor', () => {
         const probe = monitor();
         await waitFor(probe, () => probe.battery?.percent === 12);
         expect(battery.battery?.percent).toBe(58);
+    });
+
+    it('na tomada conta como ligada mesmo com a bateria descarregando no limite de carga', async () => {
+        const battery = monitor();
+        await waitFor(battery, () => battery.battery !== null);
+        change({State: 2, Percentage: 97});
+        await waitFor(battery, () => battery.battery?.percent === 97);
+        expect(battery.battery?.plugged).toBeTrue();
+        unplug(true);
+        await waitFor(battery, () => battery.battery?.plugged === false);
+        expect(battery.battery).toEqual({percent: 97, charging: false, full: false, plugged: false});
     });
 });
