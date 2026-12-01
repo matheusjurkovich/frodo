@@ -46,4 +46,18 @@ describe('BatteryAlert', () => {
         state.read(null);
         expect(notifications).toEqual([]);
     });
+
+    it('entrando na sessão na tomada perto do limite de carga não avisa carregada', () => {
+        state.battery = {percent: 96, charging: true, full: false, plugged: true};
+        alert = new BatteryAlert(state);
+        state.read({percent: 97, charging: false, full: true, plugged: true});
+        expect(notifications).toEqual([]);
+    });
+
+    it('entrando na sessão na tomada com pouca carga avisa quando enche', () => {
+        state.battery = {percent: 40, charging: true, full: false, plugged: true};
+        alert = new BatteryAlert(state);
+        state.read({percent: 100, charging: false, full: true, plugged: true});
+        expect(notifications).toEqual([['Bateria carregada', 'Pode tirar da tomada.']]);
+    });
 });
