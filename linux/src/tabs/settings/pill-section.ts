@@ -71,7 +71,7 @@ export class PillSection implements SettingsSection {
         activity.add_style_class_name('frodo-settings-line-flat');
         options.add_child(activity);
         const activityChoice = bindings.choice(AI_ACTIVITIES, 'pillAiActivity');
-        activityChoice.x_expand = true;
+        activityChoice.x_align = Clutter.ActorAlign.START;
         options.add_child(activityChoice);
         bindings.add(() => {
             hint.text = MODE_HINTS[settings.closedMode];
