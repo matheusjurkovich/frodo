@@ -117,6 +117,8 @@ describe('NotificationBridge', () => {
         expect(queueChanged).toHaveBeenCalled();
         expect(notification.sounds).toBe(1);
         expect(notification.acknowledged).toBeTrue();
+        expect(notification.destroyedWith).toBeNull();
+        await settle();
         expect(notification.destroyedWith).toBe(NotificationDestroyedReason.EXPIRED);
         expect(intercepted).toEqual([
             {
@@ -220,7 +222,7 @@ describe('NotificationBridge', () => {
         expect(app.activations).toBe(1);
     });
 
-    it('abrir pela pílula uma notificação transitória que já sumiu traz o app', () => {
+    it('abrir pela pílula uma notificação transitória que já sumiu traz o app', async () => {
         const service = create();
         const opened: InterceptedNotification[] = [];
         service.on('intercepted', item => opened.push(item));
@@ -231,6 +233,7 @@ describe('NotificationBridge', () => {
         const notification = new FakeNotification(source, {isTransient: true});
         source.add(notification);
         queue(notification);
+        await settle();
         expect(source.notifications).toEqual([]);
         opened[0]?.open();
         expect(notification.activations).toBe(0);

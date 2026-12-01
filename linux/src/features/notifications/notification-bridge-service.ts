@@ -5,6 +5,7 @@ import {latest, shouldIntercept} from './notifications.js';
 import {interceptBanners, messageTray, notificationApp} from '../../shared/shell-internals.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
+import {Timer} from '../../shared/timer.js';
 import {NOTIFICATIONS_SCHEMA, SHOW_BANNERS_KEY, MAX_ITEMS} from './notification-bridge-service.const.js';
 import type {NotificationBridgeEvents} from './notification-bridge-service.types.js';
 
@@ -16,6 +17,8 @@ export class NotificationBridge extends Emitter<NotificationBridgeEvents> {
     readonly #sources = new Map<MessageTray.Source, Disposables>();
     readonly #settings: Gio.Settings;
     readonly #disposables = new Disposables();
+    readonly #expireTimer = this.#disposables.own(new Timer());
+    #expiring: MessageTray.Notification[] = [];
     #clearing = false;
 
     constructor(settings = new Gio.Settings({schema_id: NOTIFICATIONS_SCHEMA})) {
@@ -57,7 +60,7 @@ export class NotificationBridge extends Emitter<NotificationBridgeEvents> {
                         else app?.activate();
                     },
                 });
-                if (notification.isTransient) notification.destroy(MessageTray.NotificationDestroyedReason.EXPIRED);
+                if (notification.isTransient) this.#expireSoon(notification);
             }),
         );
     }
@@ -96,6 +99,16 @@ export class NotificationBridge extends Emitter<NotificationBridgeEvents> {
             this.#clearing = false;
             this.#emitChanged();
         }
+    }
+
+    #expireSoon(notification: MessageTray.Notification): void {
+        this.#expiring.push(notification);
+        this.#expireTimer.once(0, () => {
+            const expiring = this.#expiring;
+            this.#expiring = [];
+            for (const item of expiring)
+                if (item.source?.notifications.includes(item)) item.destroy(MessageTray.NotificationDestroyedReason.EXPIRED);
+        });
     }
 
     #all(): MessageTray.Notification[] {
