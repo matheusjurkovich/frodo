@@ -8,11 +8,17 @@ import {
     needsRefresh,
     parseCallback,
     parseQuery,
+    missingScopes,
     parseTokenResponse,
     refreshBody,
 } from './spotify-auth.js';
 
 describe('login do Spotify', () => {
+    it('lista os escopos que faltam no token, e nada quando o Spotify não informou', () => {
+        expect(missingScopes(['streaming', 'user-read-email'], ['streaming', 'user-read-private'])).toEqual(['user-read-private']);
+        expect(missingScopes(null, ['streaming'])).toEqual([]);
+    });
+
     it('gera o code_challenge do vetor de teste do RFC 7636', () => {
         expect(challengeFromSha256Hex('13d31e961a1ad8ec2f16b10c4c982e0876a878ad6df144566ee1894acb70f9c3')).toBe(
             'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM',
@@ -64,7 +70,12 @@ describe('login do Spotify', () => {
             accessToken: 'a',
             refreshToken: 'r',
             expiresAt: 3_601_000,
+            scopes: null,
         });
+        expect(parseTokenResponse({access_token: 'a', expires_in: 10, scope: 'streaming user-read-email'}, 0)?.scopes).toEqual([
+            'streaming',
+            'user-read-email',
+        ]);
         expect(parseTokenResponse({access_token: 'a', expires_in: 10}, 0)?.refreshToken).toBeNull();
         expect(parseTokenResponse({error: 'invalid_grant'}, 0)).toBeNull();
         expect(isInvalidGrant({error: 'invalid_grant'})).toBeTrue();

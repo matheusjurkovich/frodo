@@ -18,6 +18,7 @@ import {
     PLAYER_HINTS,
     PLAYER_NOTE,
     PLAYER_OPTIONS,
+    RECONNECT_TEXT,
     REMOVE_QUESTION,
     STEPS,
 } from './spotify-section.const.js';
@@ -198,7 +199,8 @@ export class SpotifySection implements SettingsSection {
 
     #onAccount(): void {
         const {spotify} = this.#deps;
-        if (spotify.status === 'ready' || spotify.status === 'error') this.#disconnectAsk.visible = !this.#disconnectAsk.visible;
+        if (spotify.status === 'ready' && spotify.missingScopes().length > 0) spotify.connect();
+        else if (spotify.status === 'ready' || spotify.status === 'error') this.#disconnectAsk.visible = !this.#disconnectAsk.visible;
         else if (spotify.status === 'connecting') spotify.cancelConnect();
         else spotify.connect();
     }
@@ -226,8 +228,12 @@ export class SpotifySection implements SettingsSection {
         const ready = spotify.status === 'ready' || spotify.status === 'error';
         this.#account.text = ready ? name : 'Spotify';
         this.#avatar.text = ready ? name.slice(0, 2).toUpperCase() : '?';
-        this.#accountSub.text = spotify.error ?? ACCOUNT_TEXT[spotify.status];
-        setButtonText(this.#accountButton, ready ? 'Desconectar' : spotify.status === 'connecting' ? 'Cancelar' : 'Conectar');
+        const reconnect = spotify.status === 'ready' && spotify.missingScopes().length > 0;
+        this.#accountSub.text = spotify.error ?? (reconnect ? RECONNECT_TEXT : ACCOUNT_TEXT[spotify.status]);
+        setButtonText(
+            this.#accountButton,
+            reconnect ? 'Reconectar' : ready ? 'Desconectar' : spotify.status === 'connecting' ? 'Cancelar' : 'Conectar',
+        );
         this.#accountButton.reactive = spotify.status !== 'no-client-id';
         this.#accountButton.opacity = spotify.status === 'no-client-id' ? 102 : 255;
         if (!ready) this.#disconnectAsk.visible = false;

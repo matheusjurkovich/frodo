@@ -9,6 +9,7 @@ import {
     ERROR_TEXTS,
     EXITED,
     IDLE_CHECK_SECONDS,
+    NEEDS_RECONNECT,
     NO_TOKEN,
     SERVE_FAILED,
     SPAWN_FAILED,
@@ -17,6 +18,7 @@ import {
     STOP_GRACE_MS,
 } from './webplayer-service.const.js';
 import type {WebPlayerServiceDependencies, WebPlayerServiceEvents, WebPlayerStatus} from './webplayer-service.types.js';
+import {WEB_PLAYER_SCOPES} from './webplayer.const.js';
 import {browserArgs, parseEvent, playerPage} from './webplayer.js';
 import type {WebPlayerEvent} from './webplayer.types.js';
 
@@ -25,6 +27,7 @@ export class WebPlayerService extends Emitter<WebPlayerServiceEvents> {
     readonly #settings: FrodoSettings;
     readonly #host: WebPlayerHost;
     readonly #tokenSource: () => Promise<string | null>;
+    readonly #missingScopes: (required: readonly string[]) => string[];
     readonly #now: () => number;
     readonly #disposables = new Disposables();
     readonly #idleTimer = this.#disposables.own(new Timer());
@@ -40,11 +43,12 @@ export class WebPlayerService extends Emitter<WebPlayerServiceEvents> {
     #lastActive = 0;
     #destroyed = false;
 
-    constructor({settings, host, token, now}: WebPlayerServiceDependencies) {
+    constructor({settings, host, token, missingScopes, now}: WebPlayerServiceDependencies) {
         super();
         this.#settings = settings;
         this.#host = host;
         this.#tokenSource = token;
+        this.#missingScopes = missingScopes ?? (() => []);
         this.#now = now ?? Date.now;
         this.#disposables.add(
             settings.onChanged('spotify-player', () => {
@@ -119,6 +123,10 @@ export class WebPlayerService extends Emitter<WebPlayerServiceEvents> {
             this.#set('failed', NO_TOKEN);
             return false;
         }
+        if (this.#missingScopes(WEB_PLAYER_SCOPES).length > 0) {
+            this.#set('failed', NEEDS_RECONNECT);
+            return false;
+        }
         const url = this.#host.serve(playerPage(this.deviceName), {
             token: () => this.#token,
             onEvent: query => {
@@ -170,7 +178,7 @@ export class WebPlayerService extends Emitter<WebPlayerServiceEvents> {
                 return;
             case 'error': {
                 const text = ERROR_TEXTS[event.reason];
-                if (text !== undefined) this.#fail(text);
+                if (text !== undefined) this.#fail(event.message === '' ? text : `${text} (${event.message})`);
                 return;
             }
             default:

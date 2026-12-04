@@ -53,7 +53,7 @@ export const CLIENT_ID_HINTS = {
 export const COPIED_MS = 2000;
 
 export const BROWSER_NOTE =
-    'Usa o Chrome ou Chromium deste computador com um perfil próprio, sem mexer no seu. Gasta de 0,5 a 1 GB de RAM enquanto toca. Se o player não ligar, o frodo abre o app do Spotify.';
+    'Usa o Chrome ou Chromium deste computador com um perfil próprio, sem mexer no seu. Gasta uns 400 MB de memória enquanto está ligado (o monitor do sistema mostra perto de 1 GB porque soma o que os processos dividem). Se o player não ligar, o frodo abre o app do Spotify.';
 
 export const BROWSER_TEXTS = {
     missing: 'Chrome ou Chromium não encontrado',
@@ -62,3 +62,5 @@ export const BROWSER_TEXTS = {
     running: 'Pronto · ligado agora',
     failed: 'Não ligou',
 };
+
+export const RECONNECT_TEXT = 'Conectado · reconecte para liberar as músicas curtidas e o player pelo Chrome';

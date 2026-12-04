@@ -13,10 +13,11 @@ import {
     needsRefresh,
     parseCallback,
     parseQuery,
+    missingScopes,
     parseTokenResponse,
     refreshBody,
 } from './spotify-auth.js';
-import {TOKEN_URL} from './spotify-auth.const.js';
+import {SCOPES, TOKEN_URL} from './spotify-auth.const.js';
 import type {TokenSet} from './spotify-auth.types.js';
 import type {HttpMethod, SpotifyBackend} from './spotify-client.types.js';
 import {
@@ -183,7 +184,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             this.#set('signed-out');
             return;
         }
-        this.#tokens = {accessToken: '', refreshToken: refresh, expiresAt: 0};
+        this.#tokens = {accessToken: '', refreshToken: refresh, expiresAt: 0, scopes: null};
         this.#set('ready');
     }
 
@@ -304,6 +305,10 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             this.#refreshing = null;
         });
         return this.#refreshing;
+    }
+
+    missingScopes(required: readonly string[] = SCOPES): string[] {
+        return missingScopes(this.#tokens?.scopes ?? null, required);
     }
 
     token(): Promise<string | null> {
