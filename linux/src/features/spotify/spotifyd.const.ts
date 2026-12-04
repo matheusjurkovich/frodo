@@ -29,4 +29,6 @@ export const STDERR_LINES = 20;
 
 export const MPRIS_PREFIX = 'org.mpris.MediaPlayer2.spotifyd.instance';
 
+export const KEY_REFUSED_PATTERN = /audio key error|error audio key|unable to load key/i;
+
 export const AUTH_URL_PATTERN = /https:\/\/accounts\.spotify\.com\/\S+/;

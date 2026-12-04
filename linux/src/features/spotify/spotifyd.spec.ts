@@ -3,6 +3,7 @@ import {
     authenticateArgs,
     authUrl,
     idleExpired,
+    isKeyRefused,
     keepLines,
     mprisName,
     recentExits,
@@ -64,6 +65,12 @@ describe('spotifyd', () => {
             'https://accounts.spotify.com/authorize?client_id=x&state=y',
         );
         expect(authUrl('Listening on 127.0.0.1:5588')).toBeNull();
+    });
+
+    it('reconhece quando o Spotify recusa a chave das faixas', () => {
+        expect(isKeyRefused('[ERROR librespot_core::audio_key] error audio key 0 1')).toBeTrue();
+        expect(isKeyRefused('WARN Unable to load key, continuing without decryption: Service unavailable { audio key error }')).toBeTrue();
+        expect(isKeyRefused('Using PulseAudioSink with format: S16')).toBeFalse();
     });
 
     it('nome MPRIS do processo', () => {

@@ -4,7 +4,7 @@ import type {NumberOption} from './settings-rows.types.js';
 
 export const PLAYER_OPTIONS: readonly {id: SpotifyPlayer; label: string}[] = [
     {id: 'app', label: 'App do Spotify'},
-    {id: 'spotifyd', label: 'Player do frodo'},
+    {id: 'spotifyd', label: 'Player do frodo (experimental)'},
 ];
 
 export const PLAYER_HINTS: Record<SpotifyPlayer, string> = {
@@ -34,7 +34,7 @@ export const REMOVE_QUESTION =
     'Remover o player? O programa e o login dele são apagados deste computador. O frodo volta a abrir o app do Spotify.';
 
 export const PLAYER_NOTE =
-    'O player é o spotifyd, um programa não oficial. Ele toca com o app do Spotify fechado e exige Premium. Se parar de funcionar, o frodo abre o app do Spotify.';
+    'Experimental. O player é o spotifyd, um programa não oficial: toca com o app do Spotify fechado e exige Premium. Em muitas contas recentes o Spotify recusa a chave das faixas e nada toca; quando isso acontece, o frodo desliga o player e toca pelo app.';
 
 export const STEPS = [
     '1. Crie um app no painel de desenvolvedor do Spotify e marque Web API.',

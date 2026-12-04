@@ -9,12 +9,24 @@ import {
     EXTRACT_FAILED,
     GAVE_UP,
     HASH_MISMATCH,
+    REFUSED,
     IDLE_CHECK_SECONDS,
     STOP_GRACE_MS,
     UNSUPPORTED,
 } from './spotifyd-service.const.js';
 import type {SpotifydServiceDependencies, SpotifydServiceEvents, SpotifydStatus} from './spotifyd-service.types.js';
-import {assetFor, authenticateArgs, authUrl, idleExpired, keepLines, recentExits, recordExit, runArgs, sha512Matches} from './spotifyd.js';
+import {
+    assetFor,
+    authenticateArgs,
+    authUrl,
+    idleExpired,
+    isKeyRefused,
+    keepLines,
+    recentExits,
+    recordExit,
+    runArgs,
+    sha512Matches,
+} from './spotifyd.js';
 import {DEVICE_NAME, EXIT_LIMIT, SPOTIFYD_VERSION} from './spotifyd.const.js';
 
 export class SpotifydService extends Emitter<SpotifydServiceEvents> {
@@ -33,6 +45,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
     #exits: number[] = [];
     #stderr: string[] = [];
     #lastActive = 0;
+    #refused = false;
     #destroyed = false;
 
     constructor({settings, host, now}: SpotifydServiceDependencies) {
@@ -73,7 +86,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
     }
 
     get ready(): boolean {
-        return this.#host.binary() !== null && this.#host.hasCredentials();
+        return !this.#refused && this.#host.binary() !== null && this.#host.hasCredentials();
     }
 
     get running(): boolean {
@@ -86,11 +99,12 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
 
     #set(status: SpotifydStatus, error: string | null = null): void {
         this.#status = status;
-        this.#error = error;
+        this.#error = status === 'refused' ? (error ?? REFUSED) : error;
         this.emit('changed');
     }
 
     #idleStatus(): SpotifydStatus {
+        if (this.#refused) return 'refused';
         if (this.#host.binary() === null) return 'missing';
         return this.#host.hasCredentials() ? 'ready' : 'signed-out';
     }
@@ -157,6 +171,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
         if (this.#gone()) return false;
         if (this.#child !== null) return true;
         if (this.#stopping !== null) await this.#stopping;
+        if (this.#refused) return false;
         const binary = this.#host.binary();
         if (binary === null || !this.#host.hasCredentials()) {
             this.#set(this.#idleStatus());
@@ -170,6 +185,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
         const child = this.#host.spawn(runArgs(binary, this.#host.cacheDir), {
             onStderr: line => {
                 this.#stderr = keepLines(this.#stderr, line);
+                if (isKeyRefused(line)) this.#refuse();
             },
             onExit: () => {
                 this.#onExit(child);
@@ -186,6 +202,13 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
         });
         this.#set('running');
         return true;
+    }
+
+    #refuse(): void {
+        if (this.#refused) return;
+        this.#refused = true;
+        this.#set('refused');
+        void this.stop();
     }
 
     #failure(): string {
@@ -249,6 +272,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
         this.#host.cancelAuthenticate();
         await this.#host.remove();
         this.#exits = [];
+        this.#refused = false;
         if (this.#destroyed) return;
         this.#set(this.#idleStatus());
     }

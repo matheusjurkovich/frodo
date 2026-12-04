@@ -240,6 +240,7 @@ export class SpotifySection implements SettingsSection {
             running: `Pronto · ${version} · ligado agora`,
             crashed: 'O player parou · liga de novo no próximo play',
             failed: 'O player parou duas vezes seguidas',
+            refused: 'O Spotify recusou este player na sua conta · tocando pelo app',
         };
         const status = spotifyd.status;
         this.#playerStatus.text = spotifyd.error && status !== 'unsupported' ? `${texts[status]} · ${spotifyd.error}` : texts[status];
