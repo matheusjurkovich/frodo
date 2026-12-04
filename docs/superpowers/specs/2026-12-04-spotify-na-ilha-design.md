@@ -1,6 +1,6 @@
 # Spotify na ilha (Linux) — design
 
-> Seções 1, 2 e 5 substituídas por `2026-12-04-spotify-controle-remoto-design.md` (controle remoto pelo go-librespot).
+> Seção 5 substituída por `2026-12-04-spotify-soloist-design.md` (player do frodo pelo Spotify Soloist).
 
 Data: 2026-12-04. Só Linux (`linux/`); o macOS não acompanha nesta rodada.
 

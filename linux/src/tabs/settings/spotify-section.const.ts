@@ -1,15 +1,50 @@
-export const REMOVE_QUESTION = 'Remover o player? O programa e o login dele são apagados deste computador.';
+import type {SpotifyStatus} from '../../features/spotify/spotify-service.types.js';
+import type {NumberOption} from './settings-rows.types.js';
+
+export const SOLOIST_DASHBOARD_URL = 'https://developer.spotify.com/dashboard/soloist';
+
+export const IDLE_OPTIONS: readonly NumberOption[] = [
+    {id: 5, label: '5 min'},
+    {id: 15, label: '15 min'},
+    {id: 30, label: '30 min'},
+    {id: 60, label: '1 h'},
+];
+
+export const ACCOUNT_TEXT: Record<SpotifyStatus, string> = {
+    'no-client-id': 'Salve o Client ID abaixo para conectar',
+    'signed-out': 'Não conectado',
+    connecting: 'Esperando o login no navegador…',
+    ready: 'Conectado · pesquisa, playlists e player',
+    error: 'Sem conexão com o Spotify',
+};
+
+export const DISCONNECT_QUESTION =
+    'Desconectar o Spotify? A pesquisa e as playlists somem da aba e o login é apagado do chaveiro. O player deste computador continua funcionando.';
+
+export const REMOVE_QUESTION = 'Remover o player? O programa, a chave e o pareamento dele são apagados deste computador.';
 
 export const PLAYER_NOTE =
-    'O frodo controla o Spotify que já toca no celular, no app oficial ou numa caixa da sua conta. Ele usa o go-librespot, um programa não oficial de uns 25 MB, só para entrar na conta: liga quando a aba Spotify aparece e desliga 5 min depois que ela sai de vista. Exige Premium.';
+    'O player é o Spotify Soloist, o cliente oficial do Spotify sem janela: uns 30 MB parado e 50 MB tocando. O frodo baixa do servidor do Spotify e troca a versão sozinho antes de ela expirar (a cada 90 dias). A chave é sua: crie em developer.spotify.com/dashboard/soloist com a conta Premium.';
 
-export const STATUS_TEXT = {
-    missing: 'Não instalado',
-    installing: 'Baixando e conferindo a assinatura…',
-    unsupported: 'Sem player pronto para este processador',
-    signedOut: 'Instalado · falta entrar com a sua conta',
-    authenticating: 'Esperando o login no navegador…',
-    ready: 'Conectado',
-    crashed: 'O player parou · liga de novo ao abrir a aba',
-    failed: 'O player parou duas vezes seguidas',
+export const KEY_HINTS = {
+    empty: 'Cole a chave do Soloist e salve. Ela fica só neste computador.',
+    saved: 'Chave salva. Para trocar, cole a nova e salve.',
 };
+
+export const PAIR_HINT = 'Escolha "frodo" nos dispositivos do app do Spotify (celular ou computador, mesma rede). É uma vez só.';
+
+export const STEPS = [
+    '1. Crie um app no painel de desenvolvedor do Spotify e marque Web API.',
+    '2. Em Redirect URIs, cadastre o endereço de retorno abaixo.',
+    '3. Copie o Client ID do app e cole aqui.',
+].join('\n');
+
+export const CLIENT_ID_HINTS = {
+    invalid: 'O Client ID tem 32 caracteres, só números e letras de a a f.',
+    saved: 'Salvo. O Client ID não é segredo; o login fica no chaveiro do GNOME.',
+    empty: 'Fica em Settings, no app que você criou no painel.',
+};
+
+export const COPIED_MS = 2000;
+
+export const RECONNECT_TEXT = 'Conectado · reconecte para liberar as músicas curtidas';
