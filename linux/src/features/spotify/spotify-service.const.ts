@@ -2,6 +2,10 @@ export const LOGIN_TIMEOUT_MS = 5 * 60_000;
 
 export const WATCH_SECONDS = 5;
 
+export const PATCH_MS = 4_000;
+
+export const RECHECK_MS = 1_200;
+
 export const DEVICE_WAIT_MS = 10_000;
 
 export const DEVICE_POLL_MS = 1_000;

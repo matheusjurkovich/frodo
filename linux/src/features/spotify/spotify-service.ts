@@ -32,6 +32,7 @@ import {
     parseSearch,
     playBody,
     searchUrl,
+    withPatch,
 } from './spotify.js';
 import {PLAYLIST_ITEMS_LIMIT, PLAYLISTS_LIMIT, SAVED_LIMIT, SPOTIFY_API} from './spotify.const.js';
 import {
@@ -40,12 +41,15 @@ import {
     LOGIN_FAILED,
     LOGIN_TIMEOUT_MS,
     NO_DEVICE,
+    PATCH_MS,
+    RECHECK_MS,
     PLAYLIST_PAGES_MAX,
     PORT_BUSY,
     WATCH_SECONDS,
 } from './spotify-service.const.js';
 import type {LocalPlayer, SpotifyServiceDependencies, SpotifyServiceEvents, SpotifyStatus} from './spotify-service.types.js';
 import type {
+    PlayerPatch,
     PlayerState,
     PlaylistTrack,
     PlayTarget,
@@ -81,6 +85,9 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     #refreshing: Promise<TokenSet | null> | null = null;
     #account: SpotifyAccount | null = null;
     #player: PlayerState | null = null;
+    #playerAt = 0;
+    #patch: PlayerPatch = {};
+    #patchUntil = 0;
     #devices: SpotifyDevice[] = [];
     #verifier = '';
     #state = '';
@@ -162,6 +169,8 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         this.#tokens = null;
         this.#account = null;
         this.#player = null;
+        this.#patch = {};
+        this.#patchUntil = 0;
         this.#devices = [];
         this.#loginTimer.stop();
         this.#backend.stopListening();
@@ -388,12 +397,40 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         try {
             const [player, devices] = await Promise.all([this.#api('GET', '/me/player'), this.#api('GET', '/me/player/devices')]);
             if (this.#destroyed) return;
-            this.#player = parsePlayer(player);
+            this.#player = this.#patched(parsePlayer(player));
+            this.#playerAt = this.#now();
             this.#devices = parseDevices(devices);
             this.emit('changed');
         } catch {
             return;
         }
+    }
+
+    #patched(player: PlayerState | null): PlayerState | null {
+        if (this.#now() >= this.#patchUntil) this.#patch = {};
+        return withPatch(player, this.#patch, 0);
+    }
+
+    #optimistic(patch: PlayerPatch): void {
+        if (Object.keys(patch).length === 0) return;
+        const now = this.#now();
+        this.#patch = {...this.#patch, ...patch};
+        this.#patchUntil = now + PATCH_MS;
+        this.#player = withPatch(this.#player, patch, now - this.#playerAt);
+        this.#playerAt = now;
+        this.emit('changed');
+    }
+
+    #recheck(): void {
+        void this.#sleep(RECHECK_MS).then(() => {
+            if (!this.#destroyed) void this.refreshPlayer();
+        });
+    }
+
+    #dropPatch(): void {
+        this.#patch = {};
+        this.#patchUntil = 0;
+        void this.refreshPlayer();
     }
 
     ensureAccount(): void {
@@ -491,6 +528,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     play(target: PlayTarget, deviceId: string | null = null): Promise<boolean | null> {
+        this.#optimistic({playing: true});
         return this.#withNotice(async () => {
             try {
                 await this.#api('PUT', `/me/player/play${this.#query(deviceId)}`, playBody(target));
@@ -500,44 +538,56 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
                 await this.#api('PUT', `/me/player/play${this.#query(device.id)}`, playBody(target));
             }
             await this.refreshPlayer();
+            this.#recheck();
             return true;
+        }).then(result => {
+            if (result === null) this.#dropPatch();
+            return result;
         });
     }
 
-    #command(method: HttpMethod, path: string): Promise<boolean | null> {
+    #command(method: HttpMethod, path: string, patch: PlayerPatch = {}, recheck = false): Promise<boolean | null> {
+        this.#optimistic(patch);
         return this.#withNotice(async () => {
-            await this.#api(method, path);
+            try {
+                await this.#api(method, path);
+            } catch (error) {
+                this.#dropPatch();
+                throw error;
+            }
             await this.refreshPlayer();
+            if (recheck) this.#recheck();
             return true;
         });
     }
 
     pause(): Promise<boolean | null> {
-        return this.#command('PUT', '/me/player/pause');
+        return this.#command('PUT', '/me/player/pause', {playing: false});
     }
 
     resume(): Promise<boolean | null> {
-        return this.#command('PUT', '/me/player/play');
+        return this.#command('PUT', '/me/player/play', {playing: true});
     }
 
     next(): Promise<boolean | null> {
-        return this.#command('POST', '/me/player/next');
+        return this.#command('POST', '/me/player/next', {}, true);
     }
 
     previous(): Promise<boolean | null> {
-        return this.#command('POST', '/me/player/previous');
+        return this.#command('POST', '/me/player/previous', {}, true);
     }
 
     setShuffle(on: boolean): Promise<boolean | null> {
-        return this.#command('PUT', `/me/player/shuffle?state=${String(on)}`);
+        return this.#command('PUT', `/me/player/shuffle?state=${String(on)}`, {shuffle: on});
     }
 
     setRepeat(mode: RepeatMode): Promise<boolean | null> {
-        return this.#command('PUT', `/me/player/repeat?state=${mode}`);
+        return this.#command('PUT', `/me/player/repeat?state=${mode}`, {repeat: mode});
     }
 
     setVolume(percent: number): Promise<boolean | null> {
-        return this.#command('PUT', `/me/player/volume?volume_percent=${String(Math.round(Math.min(100, Math.max(0, percent))))}`);
+        const volume = Math.round(Math.min(100, Math.max(0, percent)));
+        return this.#command('PUT', `/me/player/volume?volume_percent=${String(volume)}`, {volume});
     }
 
     transfer(deviceId: string): Promise<boolean | null> {

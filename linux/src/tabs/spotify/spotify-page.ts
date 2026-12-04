@@ -138,9 +138,7 @@ export class SpotifyPage implements Component {
 
         this.#playlists = new PlaylistList({
             spotify,
-            play: target => {
-                this.#play(target);
-            },
+            play: target => this.#play(target),
             isPlaying: playlist => this.#isPlaylistPlaying(playlist),
         });
 
@@ -298,9 +296,7 @@ export class SpotifyPage implements Component {
                 round: item.kind === 'artist',
                 accessibleName: `${PLAY_PREFIX[item.kind]} ${name}`,
             },
-            () => {
-                this.#play(playTargetFor(item));
-            },
+            () => this.#play(playTargetFor(item)),
         );
     }
 
@@ -338,11 +334,11 @@ export class SpotifyPage implements Component {
         this.#playlists.syncPlaying();
     }
 
-    #play(target: PlayTarget): void {
+    #play(target: PlayTarget): Promise<unknown> {
         const local = !this.#spotify.devices.some(device => device.active);
         this.#starting = local;
         this.#now.sync();
-        void this.#spotify.play(target).finally(() => {
+        return this.#spotify.play(target).finally(() => {
             this.#starting = false;
             this.#now.sync();
         });

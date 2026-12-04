@@ -389,6 +389,65 @@ describe('SpotifyService', () => {
         expect(created.notice).not.toBeNull();
     });
 
+    function playerJson(playing: boolean, volume = 50): unknown {
+        return {
+            device: {id: 'd1', name: 'PC', type: 'Computer', is_active: true, is_restricted: false, volume_percent: volume},
+            is_playing: playing,
+            shuffle_state: false,
+            repeat_state: 'off',
+            progress_ms: 1000,
+            item: null,
+        };
+    }
+
+    it('pausar muda o player na hora e a leitura atrasada do Spotify não desfaz', async () => {
+        let answer: (reply: SpotifyHttpResponse) => void = () => undefined;
+        backend.route = call => {
+            if (call.url.endsWith('/me/player')) return ok(playerJson(true));
+            if (call.url.endsWith('/devices')) return ok({devices: []});
+            return new Promise<SpotifyHttpResponse>(resolve => {
+                answer = resolve;
+            });
+        };
+        const created = await ready();
+        await created.refreshPlayer();
+        expect(created.player?.playing).toBeTrue();
+        const pausing = created.pause();
+        expect(created.player?.playing).toBeFalse();
+        await settle(2);
+        answer(ok(null, 204));
+        expect(await pausing).toBeTrue();
+        expect(created.player?.playing).toBeFalse();
+    });
+
+    it('volume novo fica no player enquanto o Spotify ainda devolve o antigo', async () => {
+        backend.route = call => {
+            if (call.url.endsWith('/me/player')) return ok(playerJson(true, 30));
+            if (call.url.endsWith('/devices')) return ok({devices: []});
+            return ok(null, 204);
+        };
+        const created = await ready();
+        await created.refreshPlayer();
+        const changing = created.setVolume(72);
+        expect(created.player?.device?.volume).toBe(72);
+        await changing;
+        await created.refreshPlayer();
+        expect(created.player?.device?.volume).toBe(72);
+    });
+
+    it('comando recusado volta o player para o estado do Spotify', async () => {
+        backend.route = call => {
+            if (call.url.endsWith('/me/player')) return ok(playerJson(true));
+            if (call.url.endsWith('/devices')) return ok({devices: []});
+            return ok({error: {status: 403, reason: 'PREMIUM_REQUIRED'}}, 403);
+        };
+        const created = await ready();
+        await created.refreshPlayer();
+        expect(await created.pause()).toBeNull();
+        await waitFor(created, () => created.player?.playing === true);
+        expect(created.notice).not.toBeNull();
+    });
+
     it('destroy descarta resposta que chega depois', async () => {
         backend.route = () => later(20, ok({id: 'eu'}));
         const created = await ready();

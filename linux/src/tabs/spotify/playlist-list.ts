@@ -3,7 +3,7 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {formatDuration} from '../../features/spotify/spotify.js';
 import type {PlaylistTrack, PlayTarget, SavedTracks, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
-import {contentButton, iconButton} from '../../shared/ui/buttons.js';
+import {contentButton, iconButton, runBusy} from '../../shared/ui/buttons.js';
 import {emptyState} from '../../shared/ui/card.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
@@ -89,9 +89,7 @@ export class PlaylistList implements Component {
                 round: false,
                 accessibleName: `Tocar ${SAVED_TITLE}`,
             },
-            () => {
-                if (uris.length > 0) this.#deps.play({kind: 'tracks', uris});
-            },
+            () => (uris.length > 0 ? this.#deps.play({kind: 'tracks', uris}) : Promise.resolve()),
         );
         line.add_child(item.actor);
         const box = column('frodo-spotify-tracks');
@@ -137,16 +135,15 @@ export class PlaylistList implements Component {
             name.x_expand = true;
             const duration = label(formatDuration(track.durationMs), 'frodo-spotify-row-meta frodo-mono');
             for (const child of [number, name, duration]) content.add_child(child);
-            box.add_child(
-                contentButton(
-                    'frodo-spotify-row',
-                    content,
-                    () => {
-                        this.#deps.play(target(track));
-                    },
-                    {x_expand: true, accessible_name: `Tocar ${track.title} de ${from}`},
-                ),
+            const button = contentButton(
+                'frodo-spotify-row',
+                content,
+                () => {
+                    runBusy(button, () => this.#deps.play(target(track)));
+                },
+                {x_expand: true, accessible_name: `Tocar ${track.title} de ${from}`},
             );
+            box.add_child(button);
         });
     }
 
@@ -167,9 +164,7 @@ export class PlaylistList implements Component {
                     round: false,
                     accessibleName: `Tocar a playlist ${playlist.title}`,
                 },
-                () => {
-                    this.#deps.play({kind: 'context', uri: playlist.uri});
-                },
+                () => this.#deps.play({kind: 'context', uri: playlist.uri}),
             );
             line.add_child(item.actor);
             const tracks = column('frodo-spotify-tracks');

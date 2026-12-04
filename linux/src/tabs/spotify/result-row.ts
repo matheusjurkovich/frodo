@@ -1,7 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import type St from 'gi://St';
-import {chip, contentButton} from '../../shared/ui/buttons.js';
+import {chip, contentButton, runBusy} from '../../shared/ui/buttons.js';
 import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {cover, setCover} from './cover.js';
@@ -12,7 +12,7 @@ export class ResultRow implements Component {
     readonly #title: St.Label;
     readonly #playing = chip('Tocando', 'accent');
 
-    constructor(data: ResultRowData, onPlay: () => void) {
+    constructor(data: ResultRowData, onPlay: () => Promise<unknown>) {
         const content = row('frodo-spotify-row-content');
         const art = cover(data.round ? 'frodo-spotify-cover-round' : 'frodo-spotify-cover-small');
         setCover(art, data.imageUrl);
@@ -32,7 +32,14 @@ export class ResultRow implements Component {
         this.#playing.y_align = Clutter.ActorAlign.CENTER;
         this.#playing.visible = false;
         for (const child of [art, text, this.#playing, meta]) content.add_child(child);
-        this.actor = contentButton('frodo-spotify-row', content, onPlay, {x_expand: true, accessible_name: data.accessibleName});
+        this.actor = contentButton(
+            'frodo-spotify-row',
+            content,
+            () => {
+                runBusy(this.actor, onPlay);
+            },
+            {x_expand: true, accessible_name: data.accessibleName},
+        );
     }
 
     set playing(value: boolean) {

@@ -1,6 +1,7 @@
 import {count, isRecord, text} from '../../shared/json.js';
 import {DEFAULT_RETRY_SECONDS, ERROR_TEXT, IMAGE_MIN_WIDTH, SEARCH_KINDS, SEARCH_LIMIT, SPOTIFY_API} from './spotify.const.js';
 import type {
+    PlayerPatch,
     PlayerState,
     PlaylistPage,
     PlaylistTrack,
@@ -214,6 +215,15 @@ export function parsePlayer(json: unknown): PlayerState | null {
         item: parseTrack(field(json, 'item')),
         contextUri: text(field(json, 'context', 'uri')),
     };
+}
+
+export function withPatch(player: PlayerState | null, patch: PlayerPatch, elapsedMs: number): PlayerState | null {
+    if (player === null) return null;
+    const {volume, ...rest} = patch;
+    const device = volume === undefined || player.device === null ? player.device : {...player.device, volume};
+    const moving = patch.playing !== undefined && player.playing;
+    const progressMs = moving && player.progressMs !== null ? player.progressMs + elapsedMs : player.progressMs;
+    return {...player, ...rest, device, progressMs};
 }
 
 export function parseAccount(json: unknown): SpotifyAccount | null {

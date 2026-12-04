@@ -14,6 +14,7 @@ import {
     playBody,
     playTargetFor,
     searchUrl,
+    withPatch,
 } from './spotify.js';
 
 const track = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
@@ -180,5 +181,33 @@ describe('regra pura do Spotify', () => {
         expect(formatDuration(221000)).toBe('3:41');
         expect(formatDuration(5000)).toBe('0:05');
         expect(formatDuration(null)).toBe('');
+    });
+
+    describe('withPatch', () => {
+        const base = parsePlayer({
+            device: {id: 'd1', name: 'PC', type: 'Computer', is_active: true, is_restricted: false, volume_percent: 40},
+            is_playing: true,
+            shuffle_state: false,
+            repeat_state: 'off',
+            progress_ms: 10000,
+            item: track(),
+        });
+
+        it('pausar congela o progresso no ponto em que a música estava', () => {
+            const paused = withPatch(base, {playing: false}, 1500);
+            expect(paused?.playing).toBeFalse();
+            expect(paused?.progressMs).toBe(11500);
+        });
+
+        it('volume vai para o dispositivo e o resto fica igual', () => {
+            const louder = withPatch(base, {volume: 80}, 1500);
+            expect(louder?.device?.volume).toBe(80);
+            expect(louder?.progressMs).toBe(10000);
+            expect(louder?.playing).toBeTrue();
+        });
+
+        it('sem player continua sem player', () => {
+            expect(withPatch(null, {playing: true}, 0)).toBeNull();
+        });
     });
 });
