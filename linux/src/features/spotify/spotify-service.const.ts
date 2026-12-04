@@ -4,7 +4,9 @@ export const WATCH_SECONDS = 5;
 
 export const PATCH_MS = 4_000;
 
-export const RECHECK_MS = 1_200;
+export const CONFIRM_MS = 8_000;
+
+export const CONFIRM_POLL_MS = 400;
 
 export const DEVICE_WAIT_MS = 10_000;
 

@@ -23,6 +23,7 @@ import {
     canListItems,
     classifyError,
     findLocalDevice,
+    isPlayingTarget,
     parseAccount,
     parseDevices,
     parsePlayer,
@@ -40,9 +41,10 @@ import {
     DEVICE_WAIT_MS,
     LOGIN_FAILED,
     LOGIN_TIMEOUT_MS,
+    CONFIRM_MS,
+    CONFIRM_POLL_MS,
     NO_DEVICE,
     PATCH_MS,
-    RECHECK_MS,
     PLAYLIST_PAGES_MAX,
     PORT_BUSY,
     WATCH_SECONDS,
@@ -421,10 +423,12 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         this.emit('changed');
     }
 
-    #recheck(): void {
-        void this.#sleep(RECHECK_MS).then(() => {
-            if (!this.#destroyed) void this.refreshPlayer();
-        });
+    async #until(done: (player: PlayerState | null) => boolean): Promise<void> {
+        for (let waited = 0; waited < CONFIRM_MS; waited += CONFIRM_POLL_MS) {
+            await this.refreshPlayer();
+            if (this.#destroyed || done(this.#player)) return;
+            await this.#sleep(CONFIRM_POLL_MS);
+        }
     }
 
     #dropPatch(): void {
@@ -537,8 +541,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
                 const device = await this.#startAndWait(error);
                 await this.#api('PUT', `/me/player/play${this.#query(device.id)}`, playBody(target));
             }
-            await this.refreshPlayer();
-            this.#recheck();
+            await this.#until(player => isPlayingTarget(player, target));
             return true;
         }).then(result => {
             if (result === null) this.#dropPatch();
@@ -546,7 +549,12 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         });
     }
 
-    #command(method: HttpMethod, path: string, patch: PlayerPatch = {}, recheck = false): Promise<boolean | null> {
+    #command(
+        method: HttpMethod,
+        path: string,
+        patch: PlayerPatch = {},
+        done: (player: PlayerState | null) => boolean = () => true,
+    ): Promise<boolean | null> {
         this.#optimistic(patch);
         return this.#withNotice(async () => {
             try {
@@ -555,8 +563,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
                 this.#dropPatch();
                 throw error;
             }
-            await this.refreshPlayer();
-            if (recheck) this.#recheck();
+            await this.#until(done);
             return true;
         });
     }
@@ -569,12 +576,17 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         return this.#command('PUT', '/me/player/play', {playing: true});
     }
 
+    #trackChanged(): (player: PlayerState | null) => boolean {
+        const before = this.#player?.item?.uri ?? null;
+        return player => (player?.item?.uri ?? null) !== before;
+    }
+
     next(): Promise<boolean | null> {
-        return this.#command('POST', '/me/player/next', {}, true);
+        return this.#command('POST', '/me/player/next', {}, this.#trackChanged());
     }
 
     previous(): Promise<boolean | null> {
-        return this.#command('POST', '/me/player/previous', {}, true);
+        return this.#command('POST', '/me/player/previous', {}, this.#trackChanged());
     }
 
     setShuffle(on: boolean): Promise<boolean | null> {

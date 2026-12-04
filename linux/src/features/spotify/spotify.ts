@@ -217,6 +217,13 @@ export function parsePlayer(json: unknown): PlayerState | null {
     };
 }
 
+export function isPlayingTarget(player: PlayerState | null, target: PlayTarget): boolean {
+    if (player === null || !player.playing || player.item === null) return false;
+    const track = target.offsetUri ?? (target.kind === 'tracks' ? target.uris[0] : undefined);
+    if (track !== undefined && player.item.uri !== track) return false;
+    return target.kind === 'tracks' || player.contextUri === target.uri;
+}
+
 export function withPatch(player: PlayerState | null, patch: PlayerPatch, elapsedMs: number): PlayerState | null {
     if (player === null) return null;
     const {volume, ...rest} = patch;

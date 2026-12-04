@@ -13,6 +13,7 @@ import {
     pickImage,
     playBody,
     playTargetFor,
+    isPlayingTarget,
     searchUrl,
     withPatch,
 } from './spotify.js';
@@ -208,6 +209,15 @@ describe('regra pura do Spotify', () => {
 
         it('sem player continua sem player', () => {
             expect(withPatch(null, {playing: true}, 0)).toBeNull();
+        });
+
+        it('alvo tocando: música pela uri, playlist pelo contexto e pela faixa escolhida', () => {
+            const playing = {...base, contextUri: 'spotify:playlist:p1'} as typeof base;
+            expect(isPlayingTarget(playing, {kind: 'tracks', uris: ['spotify:track:t1']})).toBeTrue();
+            expect(isPlayingTarget(playing, {kind: 'tracks', uris: ['spotify:track:t2']})).toBeFalse();
+            expect(isPlayingTarget(playing, {kind: 'context', uri: 'spotify:playlist:p1'})).toBeTrue();
+            expect(isPlayingTarget(playing, {kind: 'context', uri: 'spotify:playlist:p1', offsetUri: 'spotify:track:t9'})).toBeFalse();
+            expect(isPlayingTarget(withPatch(playing, {playing: false}, 0), {kind: 'tracks', uris: ['spotify:track:t1']})).toBeFalse();
         });
     });
 });
