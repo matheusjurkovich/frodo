@@ -93,15 +93,18 @@ public final class ClaudeService: Destroyable, MeterSource {
 
     private func load() async {
         let snapshot = entries
-        await withTaskGroup(of: (Int, ProfileUsage).self) { group in
+        let results = await withTaskGroup(of: (Int, ProfileUsage).self) { group in
             for (index, entry) in snapshot.enumerated() {
                 group.addTask { (index, await Self.fetch(entry.client, current: entry.usage, now: self.now())) }
             }
-            for await (index, usage) in group where !destroyed && index < entries.count && entries[index].usage.profile == usage.profile {
-                entries[index].usage = usage
-            }
+            var results: [(Int, ProfileUsage)] = []
+            for await result in group { results.append(result) }
+            return results
         }
         if destroyed { return }
+        for (index, usage) in results where index < entries.count && entries[index].usage.profile == usage.profile {
+            entries[index].usage = usage
+        }
         lastFailed = !entries.isEmpty && entries.allSatisfy { $0.usage.status == .error }
         changed.emit()
     }
