@@ -27,11 +27,12 @@ import {
     parsePlayer,
     parsePlaylistItems,
     parsePlaylists,
+    parseSavedTracks,
     parseSearch,
     playBody,
     searchUrl,
 } from './spotify.js';
-import {PLAYLIST_ITEMS_LIMIT, PLAYLISTS_LIMIT, SPOTIFY_API} from './spotify.const.js';
+import {PLAYLIST_ITEMS_LIMIT, PLAYLISTS_LIMIT, SAVED_LIMIT, SPOTIFY_API} from './spotify.const.js';
 import {
     DEVICE_POLL_MS,
     DEVICE_WAIT_MS,
@@ -48,6 +49,7 @@ import type {
     PlaylistTrack,
     PlayTarget,
     RepeatMode,
+    SavedTracks,
     SearchResults,
     SpotifyAccount,
     SpotifyDevice,
@@ -364,6 +366,10 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             url = parsed.next;
         }
         return all;
+    }
+
+    async savedTracks(): Promise<SavedTracks> {
+        return parseSavedTracks(await this.#api('GET', `/me/tracks?limit=${String(SAVED_LIMIT)}`));
     }
 
     canListItems(playlist: SpotifyPlaylist): boolean {

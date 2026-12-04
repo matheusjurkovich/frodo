@@ -68,11 +68,16 @@ export interface SpotifyAccount {
 }
 
 export type PlayTarget =
-    | {readonly kind: 'tracks'; readonly uris: readonly string[]}
+    | {readonly kind: 'tracks'; readonly uris: readonly string[]; readonly offsetUri?: string}
     | {readonly kind: 'context'; readonly uri: string; readonly offsetUri?: string};
 
 export interface SpotifyError {
     readonly kind: SpotifyErrorKind;
     readonly message: string;
     readonly retryAfterSeconds: number | null;
+}
+
+export interface SavedTracks {
+    readonly tracks: PlaylistTrack[];
+    readonly total: number;
 }

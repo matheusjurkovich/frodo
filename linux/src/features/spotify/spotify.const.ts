@@ -10,6 +10,8 @@ export const PLAYLISTS_LIMIT = 50;
 
 export const PLAYLIST_ITEMS_LIMIT = 50;
 
+export const SAVED_LIMIT = 50;
+
 export const IMAGE_MIN_WIDTH = 64;
 
 export const ERROR_TEXT: Record<SpotifyErrorKind, string> = {
