@@ -62,6 +62,13 @@ export interface PlayerState {
     readonly contextUri: string | null;
 }
 
+export interface PlayerPatch {
+    readonly playing?: boolean;
+    readonly shuffle?: boolean;
+    readonly repeat?: RepeatMode;
+    readonly volume?: number;
+}
+
 export interface SpotifyAccount {
     readonly id: string;
     readonly name: string;

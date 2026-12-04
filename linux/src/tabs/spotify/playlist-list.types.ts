@@ -3,6 +3,6 @@ import type {PlayTarget, SpotifyPlaylist} from '../../features/spotify/spotify.t
 
 export interface PlaylistListDependencies {
     readonly spotify: SpotifyService;
-    readonly play: (target: PlayTarget) => void;
+    readonly play: (target: PlayTarget) => Promise<unknown>;
     readonly isPlaying: (playlist: SpotifyPlaylist) => boolean;
 }
