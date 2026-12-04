@@ -8,5 +8,6 @@ export const SECTIONS: readonly {id: SectionId; label: string; icon: FrodoIconNa
     {id: 'tabs', label: 'Abas', icon: 'app-window'},
     {id: 'ai', label: 'IA', icon: 'sparkle'},
     {id: 'github', label: 'GitHub', icon: 'github'},
+    {id: 'spotify', label: 'Spotify', icon: 'music'},
     {id: 'agenda', label: 'Agenda', icon: 'calendar'},
 ];

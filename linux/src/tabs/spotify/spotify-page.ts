@@ -1,0 +1,438 @@
+import Clutter from 'gi://Clutter';
+import St from 'gi://St';
+import type {SpotifyService} from '../../features/spotify/spotify-service.js';
+import type {SpotifydService} from '../../features/spotify/spotifyd-service.js';
+import type {PlayTarget, SearchResults, SpotifyItem, SpotifyKind, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
+import {formatDuration, playTargetFor} from '../../features/spotify/spotify.js';
+import type {FrodoSettings} from '../../settings/frodo-settings.js';
+import {Disposables} from '../../shared/disposables.js';
+import {Timer} from '../../shared/timer.js';
+import {iconButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
+import {card, cardHeading, emptyState} from '../../shared/ui/card.js';
+import {frodoIcon} from '../../shared/ui/icons.js';
+import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
+import {whileMapped} from '../../shared/ui/lifecycle.js';
+import type {Component} from '../../shared/ui/lifecycle.types.js';
+import {Segmented} from '../../shared/ui/segmented.js';
+import {DevicePicker} from './device-picker.js';
+import type {DeviceChoice} from './device-picker.types.js';
+import {NowPlayingCard} from './now-playing-card.js';
+import {PlaylistList} from './playlist-list.js';
+import {ResultRow} from './result-row.js';
+import {
+    GATE,
+    KIND_OPTIONS,
+    LOADING_MORE,
+    LOCAL_NAMES,
+    LOCAL_SUBS,
+    LOGIN_EXPIRES,
+    MIN_QUERY,
+    MORE_RESULTS,
+    NO_RESULTS,
+    PLAY_PREFIX,
+    SEARCH_DELAY_MS,
+    SEARCH_FAILED,
+} from './spotify-page.const.js';
+import type {SpotifyPageDependencies} from './spotify-page.types.js';
+
+export class SpotifyPage implements Component {
+    readonly actor = row('frodo-section frodo-spotify');
+    readonly #spotify: SpotifyService;
+    readonly #spotifyd: SpotifydService;
+    readonly #settings: FrodoSettings;
+    readonly #openSettings: () => void;
+    readonly #disposables = new Disposables();
+    readonly #live = new Disposables();
+    readonly #searchTimer = this.#disposables.own(new Timer());
+    readonly #note = label('', 'frodo-dim');
+    readonly #notice = wrappedLabel('', 'frodo-github-error');
+    readonly #searchBox = row('frodo-spotify-search');
+    readonly #entry = new St.Entry({
+        style_class: 'frodo-entry',
+        hint_text: 'Pesquisar músicas, artistas, álbuns e playlists',
+        can_focus: true,
+        x_expand: true,
+    });
+    readonly #clear: St.Button;
+    readonly #kinds = new Segmented<SpotifyKind>(KIND_OPTIONS, 'track', 'frodo-filters', true);
+    readonly #resultsBox = column('frodo-spotify-results');
+    readonly #resultList = column('frodo-spotify-list');
+    readonly #resultEmpty = emptyState(NO_RESULTS);
+    readonly #more: St.Button;
+    readonly #playlists: PlaylistList;
+    readonly #gate = column('frodo-github-state');
+    readonly #gateTitle = wrappedLabel('', 'frodo-spotify-gate-title');
+    readonly #gateBody = wrappedLabel('', 'frodo-github-state-text');
+    readonly #gatePrimary: St.Button;
+    readonly #gateCancel: St.Button;
+    readonly #gateStatus = wrappedLabel(LOGIN_EXPIRES, 'frodo-settings-hint');
+    readonly #now: NowPlayingCard;
+    readonly #devices: DevicePicker;
+    readonly #avatar = label('', 'frodo-github-avatar');
+    readonly #accountName = label('', 'frodo-github-login');
+    readonly #accountSub = wrappedLabel('', 'frodo-dim');
+    #rows: {item: SpotifyItem; row: ResultRow}[] = [];
+    #results: SearchResults | null = null;
+    #query = '';
+    #kind: SpotifyKind = 'track';
+    #loadingMore = false;
+    #starting = false;
+    #ready = false;
+
+    constructor({spotify, spotifyd, settings, island, actions}: SpotifyPageDependencies) {
+        this.#spotify = spotify;
+        this.#spotifyd = spotifyd;
+        this.#settings = settings;
+        this.#openSettings = actions.openSettings;
+
+        const main = card('frodo-spotify-main');
+        main.x_expand = true;
+        main.y_align = Clutter.ActorAlign.START;
+        const head = row('frodo-spotify-head');
+        const heading = cardHeading('Spotify');
+        heading.x_expand = true;
+        heading.y_align = Clutter.ActorAlign.CENTER;
+        this.#note.y_align = Clutter.ActorAlign.CENTER;
+        head.add_child(heading);
+        head.add_child(this.#note);
+
+        const searchIcon = new St.Icon({gicon: frodoIcon('search'), style_class: 'frodo-spotify-search-icon'});
+        searchIcon.y_align = Clutter.ActorAlign.CENTER;
+        this.#clear = iconButton(
+            frodoIcon('close'),
+            'Limpar pesquisa',
+            () => {
+                this.#entry.text = '';
+            },
+            'ghost',
+            32,
+        );
+        for (const child of [searchIcon, this.#entry, this.#clear]) this.#searchBox.add_child(child);
+        this.#entry.clutter_text.connect('key-focus-in', () => {
+            island.grabKeyboard(this.#entry.clutter_text);
+        });
+        this.#entry.clutter_text.connect('text-changed', () => {
+            this.#onQuery();
+        });
+        this.#entry.clutter_text.connect('activate', () => {
+            this.#searchTimer.stop();
+            void this.#search();
+        });
+
+        this.#disposables.add(
+            this.#kinds.on('changed', kind => {
+                this.#kind = kind;
+                this.#renderResults();
+            }),
+        );
+        this.#more = textButton(MORE_RESULTS, () => {
+            void this.#loadMore();
+        });
+        this.#more.x_align = Clutter.ActorAlign.START;
+        for (const child of [this.#kinds.actor, this.#resultList, this.#resultEmpty, this.#more]) this.#resultsBox.add_child(child);
+
+        this.#playlists = new PlaylistList({
+            spotify,
+            play: target => {
+                this.#play(target);
+            },
+            isPlaying: playlist => this.#isPlaylistPlaying(playlist),
+        });
+
+        this.#gateTitle.x_align = Clutter.ActorAlign.START;
+        this.#gatePrimary = textButton(
+            GATE.signedOut.primary,
+            () => {
+                this.#onGate();
+            },
+            'primary',
+        );
+        this.#gateCancel = textButton('Cancelar', () => {
+            spotify.cancelConnect();
+        });
+        const gateButtons = row('frodo-spotify-gate-buttons');
+        gateButtons.add_child(this.#gatePrimary);
+        gateButtons.add_child(this.#gateCancel);
+        for (const child of [this.#gateTitle, this.#gateBody, gateButtons, this.#gateStatus]) this.#gate.add_child(child);
+
+        for (const child of [head, this.#notice, this.#searchBox, this.#resultsBox, this.#playlists.actor, this.#gate])
+            main.add_child(child);
+
+        const side = column('frodo-spotify-side');
+        side.y_align = Clutter.ActorAlign.START;
+        this.#now = new NowPlayingCard({spotify, starting: () => this.#starting});
+        this.#devices = new DevicePicker(
+            island,
+            () => this.#deviceChoices(),
+            choice => {
+                this.#choose(choice);
+            },
+        );
+        const account = card('frodo-github-account-card');
+        const accountRow = row('frodo-github-account');
+        const who = column('frodo-github-who');
+        who.x_expand = true;
+        who.add_child(this.#accountName);
+        who.add_child(this.#accountSub);
+        this.#avatar.y_align = Clutter.ActorAlign.CENTER;
+        accountRow.add_child(this.#avatar);
+        accountRow.add_child(who);
+        accountRow.add_child(
+            iconButton(
+                frodoIcon('gear'),
+                'Configurações do Spotify',
+                () => {
+                    actions.openSettings();
+                },
+                'ghost',
+                32,
+            ),
+        );
+        account.add_child(accountRow);
+        for (const child of [this.#now.actor, this.#devices.actor, account]) side.add_child(child);
+
+        this.actor.add_child(main);
+        this.actor.add_child(side);
+
+        this.#disposables.add(
+            whileMapped(
+                this.actor,
+                () => {
+                    spotify.setWatching(true);
+                    spotifyd.refresh();
+                    this.#sync();
+                    this.#now.start();
+                    for (const source of [spotify, spotifyd]) {
+                        this.#live.add(
+                            source.on('changed', () => {
+                                this.#sync();
+                            }),
+                        );
+                    }
+                },
+                () => {
+                    spotify.setWatching(false);
+                    this.#now.stop();
+                    this.#live.dispose();
+                },
+            ),
+        );
+    }
+
+    #onGate(): void {
+        const status = this.#spotify.status;
+        if (status === 'connecting') this.#spotify.reopenLogin();
+        else if (status === 'no-client-id') this.#openSettings();
+        else this.#spotify.connect();
+    }
+
+    #onQuery(): void {
+        const query = this.#entry.text.trim();
+        this.#clear.visible = this.#entry.text !== '';
+        if (query.length < MIN_QUERY) {
+            this.#searchTimer.stop();
+            this.#spotify.cancelSearch();
+            this.#query = '';
+            this.#results = null;
+            this.#syncMode();
+            return;
+        }
+        this.#searchTimer.once(SEARCH_DELAY_MS, () => {
+            void this.#search();
+        });
+    }
+
+    async #search(): Promise<void> {
+        const query = this.#entry.text.trim();
+        if (query.length < MIN_QUERY) return;
+        try {
+            const results = await this.#spotify.search(query);
+            if (results === null) return;
+            this.#query = query;
+            this.#results = results;
+            this.#notice.visible = false;
+        } catch (error) {
+            this.#notice.text = error instanceof Error ? error.message : SEARCH_FAILED;
+            this.#notice.visible = true;
+            return;
+        }
+        this.#syncMode();
+        this.#renderResults();
+    }
+
+    async #loadMore(): Promise<void> {
+        const current = this.#results;
+        if (current === null || this.#loadingMore) return;
+        this.#loadingMore = true;
+        setButtonText(this.#more, LOADING_MORE);
+        const offset = current[this.#kind].length;
+        try {
+            const next = await this.#spotify.search(this.#query, offset);
+            if (next === null || this.#results !== current) return;
+            this.#results = {...current, [this.#kind]: [...current[this.#kind], ...next[this.#kind]]};
+            this.#renderResults();
+        } catch (error) {
+            this.#notice.text = error instanceof Error ? error.message : SEARCH_FAILED;
+            this.#notice.visible = true;
+        } finally {
+            this.#loadingMore = false;
+            setButtonText(this.#more, MORE_RESULTS);
+        }
+    }
+
+    #rowFor(item: SpotifyItem): ResultRow {
+        const meta = item.kind === 'track' ? formatDuration(item.durationMs) : '';
+        const name = item.kind === 'track' ? `${item.title}, ${item.subtitle}` : item.title;
+        return new ResultRow(
+            {
+                title: item.title,
+                subtitle: item.subtitle,
+                meta,
+                imageUrl: item.imageUrl,
+                round: item.kind === 'artist',
+                accessibleName: `${PLAY_PREFIX[item.kind]} ${name}`,
+            },
+            () => {
+                this.#play(playTargetFor(item));
+            },
+        );
+    }
+
+    #renderResults(): void {
+        for (const {row: item} of this.#rows) item.destroy();
+        this.#rows = [];
+        const results = this.#results;
+        if (results === null) return;
+        this.#kinds.setCounts({
+            track: results.total.track,
+            artist: results.total.artist,
+            album: results.total.album,
+            playlist: results.total.playlist,
+        });
+        const items = results[this.#kind];
+        for (const item of items) {
+            const view = this.#rowFor(item);
+            this.#rows.push({item, row: view});
+            this.#resultList.add_child(view.actor);
+        }
+        this.#resultEmpty.visible = items.length === 0;
+        this.#more.visible = items.length > 0 && items.length < results.total[this.#kind];
+        this.#syncPlaying();
+    }
+
+    #isPlaylistPlaying(playlist: SpotifyPlaylist): boolean {
+        return this.#spotify.player?.contextUri === playlist.uri;
+    }
+
+    #syncPlaying(): void {
+        const player = this.#spotify.player;
+        for (const {item, row: view} of this.#rows) {
+            view.playing = item.kind === 'track' ? player?.item?.uri === item.uri : player?.contextUri === item.uri;
+        }
+        this.#playlists.syncPlaying();
+    }
+
+    #play(target: PlayTarget): void {
+        const local = !this.#spotify.devices.some(device => device.active);
+        this.#starting = local;
+        this.#now.sync();
+        void this.#spotify.play(target).finally(() => {
+            this.#starting = false;
+            this.#now.sync();
+        });
+    }
+
+    #localName(): string {
+        return LOCAL_NAMES[this.#settings.spotifyPlayer];
+    }
+
+    #deviceChoices(): DeviceChoice[] {
+        const devices = this.#spotify.devices;
+        const localName = this.#spotifyd.deviceName;
+        const choices: DeviceChoice[] = devices.map(device => ({
+            id: device.id,
+            name: device.name === localName ? LOCAL_NAMES.spotifyd : device.name,
+            subtitle: device.active ? 'tocando' : device.type,
+            active: device.active,
+        }));
+        const hasLocal = this.#settings.spotifyPlayer === 'spotifyd' ? devices.some(device => device.name === localName) : false;
+        if (!hasLocal) choices.push({id: null, name: this.#localName(), subtitle: LOCAL_SUBS[this.#settings.spotifyPlayer], active: false});
+        return choices;
+    }
+
+    #choose(choice: DeviceChoice): void {
+        if (choice.active) return;
+        if (choice.id === null) {
+            this.#starting = true;
+            this.#now.sync();
+            void this.#spotify.playLocal().finally(() => {
+                this.#starting = false;
+                this.#now.sync();
+            });
+            return;
+        }
+        void this.#spotify.transfer(choice.id);
+    }
+
+    #syncMode(): void {
+        const ready = this.#spotify.status === 'ready' || this.#spotify.status === 'error';
+        const searching = ready && this.#results !== null;
+        this.#searchBox.visible = ready;
+        this.#resultsBox.visible = searching;
+        this.#playlists.actor.visible = ready && !searching;
+        this.#gate.visible = !ready;
+        this.#note.text = searching ? `Resultados para “${this.#query}”` : ready ? '' : 'Só o player deste computador';
+        this.#note.visible = this.#note.text !== '';
+        if (ready && !searching) void this.#playlists.load();
+    }
+
+    #sync(): void {
+        const spotify = this.#spotify;
+        const ready = spotify.status === 'ready' || spotify.status === 'error';
+        if (ready !== this.#ready) {
+            this.#ready = ready;
+            if (!ready) {
+                this.#playlists.reset();
+                this.#results = null;
+                this.#entry.text = '';
+            }
+        }
+        const gate =
+            spotify.status === 'connecting' ? GATE.connecting : spotify.status === 'no-client-id' ? GATE.noClientId : GATE.signedOut;
+        this.#gateTitle.text = gate.title;
+        this.#gateBody.text = spotify.error ?? gate.body;
+        setButtonText(this.#gatePrimary, gate.primary);
+        this.#gateCancel.visible = spotify.status === 'connecting';
+        this.#gateStatus.visible = spotify.status === 'connecting';
+        this.#notice.text = spotify.notice ?? '';
+        this.#notice.visible = spotify.notice !== null;
+        this.#clear.visible = this.#entry.text !== '';
+        this.#syncMode();
+
+        const name = spotify.account?.name ?? 'Spotify';
+        this.#accountName.text = ready ? name : 'Spotify';
+        this.#avatar.text = ready ? name.slice(0, 2).toUpperCase() : '?';
+        this.#accountSub.text = ready
+            ? 'Conectado ao Spotify'
+            : spotify.status === 'connecting'
+              ? 'Esperando o login no navegador'
+              : 'Não conectado';
+
+        const active = spotify.devices.find(device => device.active) ?? spotify.player?.device ?? null;
+        this.#devices.device =
+            active === null ? this.#localName() : active.name === this.#spotifyd.deviceName ? LOCAL_NAMES.spotifyd : active.name;
+        this.#devices.actor.visible = ready;
+        this.#now.sync();
+        this.#syncPlaying();
+    }
+
+    destroy(): void {
+        this.#live.dispose();
+        this.#disposables.dispose();
+        for (const {row: item} of this.#rows) item.destroy();
+        this.#playlists.destroy();
+        this.#now.destroy();
+        this.#devices.destroy();
+        this.actor.destroy();
+    }
+}

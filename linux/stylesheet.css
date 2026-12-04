@@ -2502,6 +2502,8 @@
 
 .frodo-surface-glass .frodo-more:hover,
 .frodo-surface-glass .frodo-overview:hover,
+.frodo-surface-glass .frodo-spotify-row:hover,
+.frodo-surface-glass .frodo-spotify-row:checked,
 .frodo-surface-glass .frodo-collapsible-header:hover,
 .frodo-surface-glass .frodo-workspace:hover,
 .frodo-surface-glass .frodo-github-pr {
@@ -3656,4 +3658,177 @@
 .frodo-fault-banner-done {
     font-size: 12px;
     color: #86efac;
+}
+
+.frodo-spotify {
+    spacing: 10px;
+}
+
+.frodo-spotify-main {
+    spacing: 12px;
+}
+
+.frodo-spotify-side {
+    width: 320px;
+    spacing: 10px;
+}
+
+.frodo-spotify-head {
+    spacing: 8px;
+}
+
+.frodo-spotify-search {
+    spacing: 8px;
+}
+
+.frodo-spotify-search-icon {
+    icon-size: 16px;
+    color: #a1a1aa;
+}
+
+.frodo-spotify-results,
+.frodo-spotify-playlists {
+    spacing: 10px;
+}
+
+.frodo-spotify-list,
+.frodo-spotify-tracks {
+    spacing: 2px;
+}
+
+.frodo-spotify-tracks {
+    padding-left: 52px;
+}
+
+.frodo-spotify-playlist-line {
+    spacing: 4px;
+}
+
+.frodo-spotify-row {
+    padding: 6px 8px;
+    border-radius: 12px;
+}
+
+.frodo-spotify-row:hover,
+.frodo-spotify-row:checked {
+    background-color: #1f1f23;
+}
+
+.frodo-spotify-row-content {
+    spacing: 10px;
+}
+
+.frodo-spotify-row-text {
+    spacing: 2px;
+}
+
+.frodo-spotify-row-title {
+    font-size: 14px;
+    color: #f4f4f5;
+}
+
+.frodo-spotify-row:checked .frodo-spotify-row-title {
+    color: #86efac;
+}
+
+.frodo-spotify-row-subtitle,
+.frodo-spotify-row-meta {
+    font-size: 12px;
+    color: #a1a1aa;
+}
+
+.frodo-spotify-track {
+    spacing: 10px;
+}
+
+.frodo-spotify-track-title {
+    font-size: 14px;
+    color: #d4d4d8;
+}
+
+.frodo-spotify-cover {
+    border-radius: 8px;
+    background-size: cover;
+    background-position: center;
+}
+
+.frodo-spotify-cover-small,
+.frodo-spotify-cover-round {
+    width: 40px;
+    height: 40px;
+}
+
+.frodo-spotify-cover-round {
+    border-radius: 999px;
+}
+
+.frodo-spotify-cover-large {
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
+}
+
+.frodo-spotify-cover-empty {
+    background-color: #1e7a45;
+    color: #ffffff;
+}
+
+.frodo-spotify-cover-empty StIcon {
+    icon-size: 18px;
+}
+
+.frodo-spotify-cover-large.frodo-spotify-cover-empty StIcon {
+    icon-size: 28px;
+}
+
+.frodo-spotify-now {
+    spacing: 12px;
+}
+
+.frodo-spotify-now-top {
+    spacing: 12px;
+}
+
+.frodo-spotify-now-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #f4f4f5;
+}
+
+.frodo-spotify-controls {
+    spacing: 6px;
+}
+
+.frodo-spotify-toggle-on {
+    color: #86efac;
+}
+
+.frodo-spotify-volume {
+    spacing: 10px;
+}
+
+.frodo-spotify-volume-icon,
+.frodo-spotify-device-icon {
+    icon-size: 16px;
+    color: #a1a1aa;
+}
+
+.frodo-spotify-gate-title {
+    font-size: 18px;
+    font-weight: 500;
+    color: #f4f4f5;
+}
+
+.frodo-spotify-gate-buttons {
+    spacing: 8px;
+}
+
+.frodo-spotify-player-box,
+.frodo-spotify-client {
+    spacing: 8px;
+}
+
+.frodo-spotify-client {
+    padding: 10px 16px 12px;
+    border-top: 1px solid #232327;
 }

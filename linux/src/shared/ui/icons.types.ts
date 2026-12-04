@@ -62,4 +62,8 @@ export type FrodoIconName =
     | 'cpu'
     | 'memory'
     | 'graphics-card'
-    | 'hard-drives';
+    | 'hard-drives'
+    | 'shuffle'
+    | 'repeat'
+    | 'repeat-once'
+    | 'search';
