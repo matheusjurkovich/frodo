@@ -1,0 +1,175 @@
+import {
+    canListItems,
+    classifyError,
+    findLocalDevice,
+    formatDuration,
+    parseAccount,
+    parseDevices,
+    parsePlayer,
+    parsePlaylistItems,
+    parsePlaylists,
+    parseSearch,
+    pickImage,
+    playBody,
+    playTargetFor,
+    searchUrl,
+} from './spotify.js';
+
+const track = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id: 't1',
+    uri: 'spotify:track:t1',
+    name: 'Chuva de verão',
+    duration_ms: 221000,
+    artists: [{name: 'Banda Aurora'}, {name: 'Lia Marés'}],
+    album: {
+        name: 'Estações',
+        images: [
+            {url: 'g', width: 640},
+            {url: 'p', width: 64},
+            {url: 'm', width: 300},
+        ],
+    },
+    ...overrides,
+});
+
+describe('regra pura do Spotify', () => {
+    it('monta a pesquisa com no máximo 10 itens por tipo', () => {
+        expect(searchUrl(' chuva de verão ', 20)).toBe(
+            'https://api.spotify.com/v1/search?q=chuva%20de%20ver%C3%A3o&type=track,artist,album,playlist&limit=10&offset=20',
+        );
+        expect(searchUrl('a', -3)).toContain('offset=0');
+    });
+
+    it('lê os resultados da pesquisa e ignora itens quebrados ou nulos', () => {
+        const results = parseSearch({
+            tracks: {total: 120, items: [track(), null, {name: 'sem id'}]},
+            artists: {total: 2, items: [{id: 'a1', uri: 'spotify:artist:a1', name: 'Banda Aurora', images: []}]},
+            albums: {
+                total: 1,
+                items: [
+                    {id: 'b1', uri: 'spotify:album:b1', name: 'Estações', release_date: '2024-03-01', artists: [{name: 'Banda Aurora'}]},
+                ],
+            },
+            playlists: {
+                total: 1,
+                items: [
+                    null,
+                    {id: 'p1', uri: 'spotify:playlist:p1', name: 'Foco', owner: {id: 'u', display_name: 'Ana'}, items: {total: 1}},
+                ],
+            },
+        });
+        expect(results.track.length).toBe(1);
+        expect(results.track[0]?.subtitle).toBe('Banda Aurora, Lia Marés · Estações');
+        expect(results.track[0]?.imageUrl).toBe('p');
+        expect(results.artist[0]?.subtitle).toBe('Artista');
+        expect(results.album[0]?.subtitle).toBe('Álbum · Banda Aurora · 2024');
+        expect(results.playlist[0]?.subtitle).toBe('1 faixa · de Ana');
+        expect(results.total.track).toBe(120);
+    });
+
+    it('escolhe a menor capa que ainda tem a largura mínima, ou a maior que houver', () => {
+        expect(
+            pickImage([
+                {url: 'g', width: 640},
+                {url: 'm', width: 300},
+            ]),
+        ).toBe('m');
+        expect(
+            pickImage([
+                {url: 'a', width: 32},
+                {url: 'b', width: 48},
+            ]),
+        ).toBe('b');
+        expect(pickImage([{url: 'x'}])).toBe('x');
+        expect(pickImage(null)).toBeNull();
+    });
+
+    it('lê suas playlists com dono, colaborativa e total de faixas no formato novo e no antigo', () => {
+        const page = parsePlaylists({
+            next: 'https://api.spotify.com/v1/me/playlists?offset=50',
+            items: [
+                {id: 'p1', uri: 'spotify:playlist:p1', name: 'Foco', owner: {id: 'eu'}, items: {total: 42}},
+                {id: 'p2', uri: 'spotify:playlist:p2', name: 'Velha', owner: {id: 'outro'}, collaborative: true, tracks: {total: 3}},
+            ],
+        });
+        expect(page.items.map(item => item.trackCount)).toEqual([42, 3]);
+        expect(page.next).toContain('offset=50');
+        const [mine, shared] = page.items;
+        if (!mine || !shared) throw new Error('sem playlists');
+        expect(canListItems(mine, 'eu')).toBeTrue();
+        expect(canListItems(mine, 'outro')).toBeFalse();
+        expect(canListItems(shared, 'eu')).toBeTrue();
+        expect(canListItems(mine, '')).toBeFalse();
+    });
+
+    it('lê as faixas da playlist em items.item e cai para track', () => {
+        const tracks = parsePlaylistItems({
+            items: [{item: track()}, {track: track({id: 't2', uri: 'spotify:track:t2', name: 'Outra'})}, {item: null}],
+        });
+        expect(tracks.map(item => item.title)).toEqual(['Chuva de verão', 'Outra']);
+        expect(tracks[0]?.artist).toBe('Banda Aurora, Lia Marés');
+    });
+
+    it('lê o player e os dispositivos', () => {
+        const state = parsePlayer({
+            is_playing: true,
+            shuffle_state: true,
+            repeat_state: 'track',
+            progress_ms: 1000,
+            item: track(),
+            context: {uri: 'spotify:playlist:p1'},
+            device: {id: 'd1', name: 'frodo', type: 'Computer', is_active: true, volume_percent: 70},
+        });
+        expect(state?.repeat).toBe('track');
+        expect(state?.device?.volume).toBe(70);
+        expect(state?.contextUri).toBe('spotify:playlist:p1');
+        expect(parsePlayer(null)).toBeNull();
+        expect(parsePlayer({repeat_state: 'xyz'})?.repeat).toBe('off');
+        const devices = parseDevices({
+            devices: [{id: 'd1', name: 'frodo'}, {name: 'sem id'}, {id: 'd2', name: 'Celular', is_restricted: true}],
+        });
+        expect(devices.map(device => device.id)).toEqual(['d1', 'd2']);
+        expect(findLocalDevice(devices, ['frodo'])?.id).toBe('d1');
+        expect(findLocalDevice(devices, ['Celular'])).toBeNull();
+    });
+
+    it('lê a conta mesmo sem nome de exibição', () => {
+        expect(parseAccount({id: 'u1', display_name: 'Ana'})).toEqual({id: 'u1', name: 'Ana'});
+        expect(parseAccount({id: 'u1'})).toEqual({id: 'u1', name: 'u1'});
+        expect(parseAccount({})).toBeNull();
+    });
+
+    it('monta o corpo do play para música, contexto e contexto a partir de uma faixa', () => {
+        expect(playBody({kind: 'tracks', uris: ['spotify:track:t1']})).toBe('{"uris":["spotify:track:t1"]}');
+        expect(playBody({kind: 'context', uri: 'spotify:album:b1'})).toBe('{"context_uri":"spotify:album:b1"}');
+        expect(playBody({kind: 'context', uri: 'spotify:playlist:p1', offsetUri: 'spotify:track:t1'})).toBe(
+            '{"context_uri":"spotify:playlist:p1","offset":{"uri":"spotify:track:t1"}}',
+        );
+        const item = parseSearch({artists: {items: [{id: 'a1', uri: 'spotify:artist:a1', name: 'A'}]}}).artist[0];
+        if (!item) throw new Error('sem artista');
+        expect(playTargetFor(item)).toEqual({kind: 'context', uri: 'spotify:artist:a1'});
+    });
+
+    it('classifica os erros da API', () => {
+        const body = (reason: string, message = ''): string => JSON.stringify({error: {status: 0, message, reason}});
+        expect(classifyError(401, '', null).kind).toBe('unauthorized');
+        expect(classifyError(403, body('PREMIUM_REQUIRED'), null).message).toBe('O Spotify só deixa controlar o player com Premium.');
+        expect(classifyError(403, body('', 'User not registered in the Developer Dashboard'), null).kind).toBe('not-allowed');
+        expect(classifyError(404, body('NO_ACTIVE_DEVICE'), null).kind).toBe('no-device');
+        expect(classifyError(429, '{"error":{"reason":"QUOTA_EXCEEDED"}}', '12')).toEqual({
+            kind: 'rate-limited',
+            message: 'Muitas chamadas ao Spotify, aguarde.',
+            retryAfterSeconds: 12,
+        });
+        expect(classifyError(429, 'não é json', null).retryAfterSeconds).toBe(5);
+        expect(classifyError(0, '', null).kind).toBe('offline');
+        expect(classifyError(503, '', null).kind).toBe('offline');
+        expect(classifyError(400, '', null).kind).toBe('other');
+    });
+
+    it('formata a duração', () => {
+        expect(formatDuration(221000)).toBe('3:41');
+        expect(formatDuration(5000)).toBe('0:05');
+        expect(formatDuration(null)).toBe('');
+    });
+});
