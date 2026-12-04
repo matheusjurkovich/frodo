@@ -477,7 +477,17 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         return error.detail.kind === 'other' && !this.#devices.some(device => device.active);
     }
 
+    async #openLocal(): Promise<SpotifyDevice | null> {
+        try {
+            return findLocalDevice(parseDevices(await this.#api('GET', '/me/player/devices')), this.#localNamesNow());
+        } catch {
+            return null;
+        }
+    }
+
     async #startAndWait(cause?: unknown): Promise<SpotifyDevice> {
+        const open = await this.#openLocal();
+        if (open !== null) return open;
         const device = (await this.#startLocal()) ? await this.#waitForDevice() : null;
         if (device === null) throw new Error(NO_DEVICE, {cause});
         return device;
