@@ -367,6 +367,33 @@ describe('SpotifyService', () => {
         expect(backend.paths()).toContain('/me/player/play?device_id=d2');
     });
 
+    it('play sem dispositivo ativo usa o app já aberto neste computador sem abrir outro', async () => {
+        let opened = 0;
+        backend.route = call => {
+            if (call.url.endsWith('/me/player/devices')) return ok({devices: [device('d3', 'meu-pc')]});
+            if (call.url.includes('/me/player/play') && !call.url.includes('device_id')) {
+                return ok({error: {status: 404, reason: 'NO_ACTIVE_DEVICE'}}, 404);
+            }
+            return ok(null, 204);
+        };
+        const created = new SpotifyService({
+            settings,
+            backend,
+            launchApp: () => {
+                opened++;
+                return false;
+            },
+            localNames: ['meu-pc'],
+            sleep: () => settle(1),
+        });
+        service = created;
+        await waitFor(created, () => created.status === 'ready');
+        expect(await created.play({kind: 'tracks', uris: ['spotify:track:1']})).toBeTrue();
+        expect(opened).toBe(0);
+        expect(backend.paths()).toContain('/me/player/play?device_id=d3');
+        expect(created.notice).toBeNull();
+    });
+
     it('erro de comando vira aviso e não estoura', async () => {
         backend.route = () => ok({error: {status: 403, reason: 'PREMIUM_REQUIRED'}}, 403);
         const created = await ready();
