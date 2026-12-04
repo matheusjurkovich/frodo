@@ -285,6 +285,21 @@ describe('SpotifydService', () => {
         expect(await created.start()).toBeTrue();
     });
 
+    it('quando o Spotify recusa a chave das faixas, desliga e deixa de estar pronto', async () => {
+        const created = ready();
+        await created.start();
+        host.last().handlers.onStderr('[ERROR librespot_core::audio_key] error audio key 0 1');
+        await settle(1);
+        expect(created.status).toBe('refused');
+        expect(created.error).toContain('recusou');
+        expect(created.running).toBeFalse();
+        expect(created.ready).toBeFalse();
+        expect(await created.start()).toBeFalse();
+        expect(host.spawned.length).toBe(1);
+        await created.remove();
+        expect(created.status).toBe('missing');
+    });
+
     it('desliga por ociosidade depois dos minutos configurados sem tocar', async () => {
         let tick: () => void = () => undefined;
         spyOn(Timer.prototype, 'every').and.callFake((_seconds: number, callback: () => void) => {

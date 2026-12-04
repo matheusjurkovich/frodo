@@ -255,6 +255,8 @@ e `tabs/spotify`, aba nova na lista) e regravar as imagens com `npm run screensh
 
 ## Decisões na implementação
 
+- Player do frodo é experimental: o Spotify recusa a chave das faixas para o librespot em muitas contas recentes (librespot#1649). O frodo reconhece a recusa no stderr do spotifyd, desliga o player, fica no estado "recusado" até Remover e transfere o play para o app.
+- Músicas curtidas (`GET /me/tracks`, escopo `user-library-read`) entram como a primeira linha das playlists; quem já estava conectado precisa reconectar para dar o escopo novo.
 - Capas: a URL `https` da Web API vai direto no `background-image` do St, como o card de mídia já faz; sem cache próprio.
 - "Tocando agora" lê o estado da Web API (poll de 5 s com a aba à vista, progresso interpolado a cada segundo) e controla
   tudo pela Web API, inclusive o player local. O card de mídia da aba Geral segue no MPRIS.

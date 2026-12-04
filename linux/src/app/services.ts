@@ -76,6 +76,14 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
             if (spotify.status === 'signed-out' || spotify.status === 'no-client-id') void spotifyd.stop();
         }),
     );
+    let refused = false;
+    disposables.add(
+        spotifyd.on('changed', () => {
+            const now = spotifyd.status === 'refused';
+            if (now && !refused) void spotify.playLocal();
+            refused = now;
+        }),
+    );
     disposables.own(new MemoryAlert(state));
     disposables.own(new BatteryAlert(state));
     const notifier = disposables.own(new ProviderNotifier());

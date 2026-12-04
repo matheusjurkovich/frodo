@@ -5,6 +5,7 @@ import {
     EXIT_LIMIT,
     EXIT_WINDOW_MS,
     INITIAL_VOLUME,
+    KEY_REFUSED_PATTERN,
     MPRIS_PREFIX,
     SPOTIFYD_RELEASE,
     SPOTIFYD_SHA512,
@@ -48,6 +49,10 @@ export function authenticateArgs(binary: string, cacheDir: string): string[] {
 
 export function authUrl(line: string): string | null {
     return AUTH_URL_PATTERN.exec(line)?.[0] ?? null;
+}
+
+export function isKeyRefused(line: string): boolean {
+    return KEY_REFUSED_PATTERN.test(line);
 }
 
 export function mprisName(pid: string): string {

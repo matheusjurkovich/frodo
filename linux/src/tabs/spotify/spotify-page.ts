@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import type {SpotifyPlayer} from '../../settings/schema-values.types.js';
 import type {SpotifyService} from '../../features/spotify/spotify-service.js';
 import type {SpotifydService} from '../../features/spotify/spotifyd-service.js';
 import type {PlayTarget, SearchResults, SpotifyItem, SpotifyKind, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
@@ -342,8 +343,12 @@ export class SpotifyPage implements Component {
         });
     }
 
+    #localMode(): SpotifyPlayer {
+        return this.#settings.spotifyPlayer === 'spotifyd' && this.#spotifyd.status !== 'refused' ? 'spotifyd' : 'app';
+    }
+
     #localName(): string {
-        return LOCAL_NAMES[this.#settings.spotifyPlayer];
+        return LOCAL_NAMES[this.#localMode()];
     }
 
     #deviceChoices(): DeviceChoice[] {
@@ -355,8 +360,8 @@ export class SpotifyPage implements Component {
             subtitle: device.active ? 'tocando' : device.type,
             active: device.active,
         }));
-        const hasLocal = this.#settings.spotifyPlayer === 'spotifyd' ? devices.some(device => device.name === localName) : false;
-        if (!hasLocal) choices.push({id: null, name: this.#localName(), subtitle: LOCAL_SUBS[this.#settings.spotifyPlayer], active: false});
+        const hasLocal = this.#localMode() === 'spotifyd' ? devices.some(device => device.name === localName) : false;
+        if (!hasLocal) choices.push({id: null, name: this.#localName(), subtitle: LOCAL_SUBS[this.#localMode()], active: false});
         return choices;
     }
 

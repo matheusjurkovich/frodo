@@ -12,4 +12,6 @@ export const EXTRACT_FAILED = 'Não deu para instalar o player.';
 
 export const AUTH_FAILED = 'O login do player não terminou. Tente de novo.';
 
+export const REFUSED = 'O Spotify recusou a chave das faixas para o player do frodo nesta conta.';
+
 export const GAVE_UP = 'O player parou duas vezes seguidas.';
