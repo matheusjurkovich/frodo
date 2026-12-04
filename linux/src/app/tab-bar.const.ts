@@ -7,6 +7,7 @@ export const TAB_SPECS: readonly TabSpec[] = [
     {id: 'workspaces', icon: 'workspaces', label: 'Áreas'},
     {id: 'claude', icon: 'sparkle', label: TAB_LABELS.claude},
     {id: 'github', icon: 'github', label: TAB_LABELS.github},
+    {id: 'spotify', icon: 'music', label: TAB_LABELS.spotify},
     {id: 'notifications', icon: 'bell', label: TAB_LABELS.notifications},
     {id: 'performance', icon: 'performance', label: TAB_LABELS.performance},
     {id: 'mixer', icon: 'volume', label: 'Volume'},

@@ -9,4 +9,5 @@ export const TAB_LABELS: Record<TabId, string> = {
     performance: 'Desempenho',
     mixer: 'Volume por app',
     github: 'GitHub',
+    spotify: 'Spotify',
 };
