@@ -56,7 +56,7 @@ export class SettingsPage implements Component {
             tabs: () => new TabsSection({settings, overlay: actions.overlay}),
             ai: () => new AiSection({settings, sessions, grabKeyboard}),
             github: () => new GitHubSection({settings, github, grabKeyboard}),
-            spotify: () => new SpotifySection({settings, spotify, librespot, grabKeyboard}),
+            spotify: () => new SpotifySection({spotify, librespot}),
             agenda: () => new AgendaSection({settings, close: actions.close}),
         };
 

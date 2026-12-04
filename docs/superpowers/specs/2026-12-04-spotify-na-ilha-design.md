@@ -1,5 +1,7 @@
 # Spotify na ilha (Linux) — design
 
+> Seções 1, 2 e 5 substituídas por `2026-12-04-spotify-controle-remoto-design.md` (controle remoto pelo go-librespot).
+
 Data: 2026-12-04. Só Linux (`linux/`); o macOS não acompanha nesta rodada.
 
 Design visual: canvas "Dynamic Island Ubuntu", https://claude.ai/artifact/Qaxnc6pbjZPvZFU6ndEDK4, seção 8 (artboards `Spotify`,

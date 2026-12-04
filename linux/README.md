@@ -26,7 +26,7 @@ Roda dentro do próprio gnome-shell (sem processo extra). Escrita em TypeScript 
 | Desempenho        | CPU, memória, GPU e disco, com histórico de 60 s; os 5 processos que mais gastam, ordenáveis por CPU, RAM ou GPU, com botão para encerrar (pede confirmação; processos de outro usuário ou essenciais à sessão têm cadeado). Só lê `/proc` com a aba aberta                                                                                                                                                                                                                      |
 | Mixer             | Volume e silenciar de cada app com som aberto (mais Sons do sistema), a saída e o microfone com troca de dispositivo e os apps usando o microfone, cada um com Silenciar/Ativar                                                                                                                                                                                                                                                                                                  |
 | GitHub            | Seus pull requests abertos que precisam de algo (conflito, alterações pedidas, CI falhando, pronto para merge) e as revisões pedidas a você, numa coluna só, com filtros, detalhe de cada PR, checks, a conta no rodapé e o contador de alertas no cabeçalho. Veja [GitHub](#github)                                                                                                                                                                                             |
-| Spotify           | Pesquisa de músicas, artistas, álbuns e playlists, Suas playlists (com as faixas das suas e das colaborativas), Tocando agora com controles e volume, Tocando em para trocar o dispositivo e a conta no rodapé. Veja [Spotify](#spotify)                                                                                                                                                                                                                                         |
+| Spotify           | Controle remoto do Spotify: Suas playlists e Músicas curtidas com as faixas, Tocando agora com controles e volume, Tocando em para trocar o dispositivo e a conta no rodapé. Veja [Spotify](#spotify)                                                                                                                                                                                                                                                                            |
 
 A ordem padrão é Geral, Spotify, IA, GitHub, Notificações e Calendário; Áreas de trabalho, Mixer ("Volume" no cabeçalho) e Desempenho vêm desligadas, porque o GNOME já cobre o básico delas, e ligam em Configurações › Abas. Com até 5 abas visíveis, todas mostram o nome no cabeçalho; com mais, só a selecionada, e as outras ficam só com o ícone (e o contador, quando há).
 
@@ -49,7 +49,7 @@ A ordem padrão é Geral, Spotify, IA, GitHub, Notificações e Calendário; Ár
   </tr>
 </table>
 
-A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa barra lateral com oito seções: Geral (comportamento e atalhos), Tela e posição (grade 3×3, monitores, fundo e barra superior), Pílula, Abas, IA (intervalo de atualização, restante ou usado, e um grupo por assistente com o switch Acompanhar, perfis do Claude, hooks do Codex e do Gemini e limite diário do Gemini), GitHub (conta, repositórios, alertas e onde avisar), Spotify (conta, tocar neste computador e app do Spotify) e Agenda (Google Agenda e aviso antes da reunião); não há janela de preferências separada. O botão ao lado dela abre o menu de energia (suspender, encerrar sessão, reiniciar e desligar). Durante uma gravação de tela, o cabeçalho mostra Parar gravação. Em Configurações › Abas dá para ocultar cada aba e mudar a ordem delas arrastando pela alça (ou com ↑ ↓ na alça focada); a ilha abre na primeira aba visível. Se todas forem ocultadas, a primeira continua visível.
+A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa barra lateral com oito seções: Geral (comportamento e atalhos), Tela e posição (grade 3×3, monitores, fundo e barra superior), Pílula, Abas, IA (intervalo de atualização, restante ou usado, e um grupo por assistente com o switch Acompanhar, perfis do Claude, hooks do Codex e do Gemini e limite diário do Gemini), GitHub (conta, repositórios, alertas e onde avisar), Spotify (conta e player) e Agenda (Google Agenda e aviso antes da reunião); não há janela de preferências separada. O botão ao lado dela abre o menu de energia (suspender, encerrar sessão, reiniciar e desligar). Durante uma gravação de tela, o cabeçalho mostra Parar gravação. Em Configurações › Abas dá para ocultar cada aba e mudar a ordem delas arrastando pela alça (ou com ↑ ↓ na alça focada); a ilha abre na primeira aba visível. Se todas forem ocultadas, a primeira continua visível.
 
 <p align="center"><img src="docs/configuracoes.png" alt="Configurações dentro da ilha: barra lateral com seções e a seção Geral aberta" width="640"></p>
 
@@ -65,20 +65,11 @@ Um alerta sai quando um PR entra num tipo ligado em "Alertar quando" (conflito, 
 
 ## Spotify
 
-A aba Spotify fala com a Web API do Spotify pela sua própria conta e exige Spotify Premium (o Spotify só deixa controlar o player com Premium). Ela pesquisa músicas, artistas, álbuns e playlists (10 por vez, com "Mais resultados"), lista Suas playlists, toca qualquer resultado e mostra Tocando agora (capa, progresso, aleatório, repetir e volume) e Tocando em, para passar a música para outro dispositivo. O Spotify só entrega a lista de faixas das suas playlists e das colaborativas; as de outras pessoas tocam inteiras.
+A aba Spotify é um controle remoto: o som sai do Spotify que já está aberto no celular, no app oficial ou numa caixa da sua conta, e a ilha escolhe o que tocar e onde. Exige Spotify Premium. Ela lista Suas playlists e as Músicas curtidas (com as faixas de qualquer uma delas), toca qualquer playlist, faixa ou resultado, mostra Tocando agora (música, progresso, anterior, tocar/pausar, próxima e volume) e Tocando em, para passar a música de um dispositivo para outro. A pesquisa de músicas, artistas, álbuns e playlists chega com a próxima versão do go-librespot (a 0.10.7 ainda não tem busca); até lá a aba avisa.
 
-Para conectar, o Spotify pede um app seu no [painel de desenvolvedor](https://developer.spotify.com/dashboard), em modo de desenvolvimento (até 5 usuários, todos com Premium):
+O frodo entra na sua conta pelo [go-librespot](https://github.com/devgianlu/go-librespot) 0.10.7, um cliente Spotify Connect não oficial de uns 25 MB, usado só como sessão: ele não toca som, porque o Spotify recusa a chave de áudio para clientes não oficiais em muitas contas. Em Configurações › Spotify, o botão Instalar baixa o binário da release, confere o SHA-256 fixo no código e instala em `~/.local/share/frodo/bin/` (com `go-librespot` no `PATH`, usa esse). Entrar abre o pareamento em `spotify.com/pair`, uma vez; o login fica em `~/.config/frodo/librespot/`. Não precisa de app no painel de desenvolvedor nem de Client ID.
 
-1. Crie um app e marque Web API.
-2. Em Redirect URIs, cadastre `http://127.0.0.1:43117/callback`.
-3. Copie o Client ID e cole em Configurações › Spotify › App do Spotify. Depois, Conta › Conectar.
-
-O login usa OAuth com PKCE: o frodo abre o navegador e escuta só em `127.0.0.1:43117` enquanto o login está aberto (até 5 min). O token de renovação fica no chaveiro do GNOME (nunca no GSettings ou em arquivo do frodo) e é apagado em Desconectar ou ao trocar o Client ID. Nenhuma chamada à API acontece com a ilha fechada; com a aba à vista, o player é lido a cada 5 s.
-
-Para tocar, o Spotify precisa de um dispositivo. Em Configurações › Spotify › Tocar neste computador dá para escolher:
-
-- **App do Spotify** (padrão): ao dar play sem nada tocando, o frodo abre o app oficial e espera ele aparecer.
-- **Player do frodo**: o [go-librespot](https://github.com/devgianlu/go-librespot) 0.10.7, um cliente Spotify Connect sem janela e não oficial, toca com o app fechado e gasta uns 25 MB de memória. O botão Instalar baixa o binário da release, confere o SHA-256 fixo no código e instala em `~/.local/share/frodo/bin/` (com `go-librespot` no `PATH`, usa esse). Entrar no player abre o pareamento em `spotify.com/pair`, uma vez; o login fica em `~/.config/frodo/librespot/`. O frodo liga o player só quando você dá play e desliga no Remover, ao desconectar, ao trocar para o app, ao desligar a extensão e depois de 5, 15, 30 ou 60 min parado. Duas quedas em um minuto viram erro, sem religar em laço. Precisa de Premium. Se o Spotify recusar a chave de três faixas seguidas, o frodo desliga o player, passa a tocar pelo app e avisa nas configurações.
+O go-librespot liga quando a aba Spotify aparece e desliga 5 min depois que ela sai de vista, ao desligar a extensão e no Remover. A extensão fala com ele só por `localhost:43118`; com a aba à vista, os dispositivos e o que toca são lidos a cada 5 s. Duas quedas em um minuto viram erro, sem religar em laço.
 
 ## Estados da pílula
 
@@ -142,7 +133,7 @@ As trocas de estado seguem a Dynamic Island do iPhone. A pílula muda de tamanho
 curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh
 ```
 
-O `get.sh` baixa o zip da release `linux-v*` mais nova, instala com `gnome-extensions`, compila o schema, liga a extensão e instala o player do frodo para a aba Spotify (veja [Spotify](#spotify)); não precisa clonar o repositório nem de Node. Rodar de novo atualiza. No Wayland, saia e entre na sessão para carregar. Se a extensão estiver instalada pelo `install.sh` (link para `dist/`), ele para sem mexer.
+O `get.sh` baixa o zip da release `linux-v*` mais nova, instala com `gnome-extensions`, compila o schema e liga a extensão; não precisa clonar o repositório nem de Node. Rodar de novo atualiza. No Wayland, saia e entre na sessão para carregar. Se a extensão estiver instalada pelo `install.sh` (link para `dist/`), ele para sem mexer.
 
 ### Pela release
 
@@ -371,7 +362,7 @@ Fontes de dados em `src/features/`:
 - Mídia (`media/media-service.ts`): MPRIS com proxies próprios.
 - Áreas de trabalho (`workspaces/workspaces-service.ts`), gravação de tela (`system/recording-service.ts`), volume (`system/volume-service.ts`) e reuniões (`meetings/meetings-service.ts`, com o link do Meet por `meetings/meet-link-client.ts`).
 - Mixer (`system/mixer-service.ts`): streams de cada app, saída, microfone e apps gravando pelo `Gvc.MixerControl` do shell, só por sinais.
-- Spotify (`spotify/spotify-service.ts`, `spotify/spotify-client.ts`): Web API pelo `Soup`, login PKCE com `Soup.Server` só durante o login e token de renovação pelo `libsecret`. Player do frodo (`spotify/librespot-service.ts`, `spotify/librespot-client.ts`): instala, liga e desliga o `go-librespot` por `Gio.Subprocess` e lê o MPRIS dele para a ociosidade.
+- Spotify (`spotify/spotify-service.ts`, `spotify/spotify-client.ts`): playlists, faixas, dispositivos e comandos remotos pela API local do `go-librespot` (`Soup`, só `localhost`). Sessão (`spotify/librespot-service.ts`, `spotify/librespot-client.ts`): instala, liga e desliga o `go-librespot` por `Gio.Subprocess`.
 - Desempenho (`system/performance-service.ts`): CPU, memória, disco e processos por `/proc`, GPU pelo `fdinfo` do DRM (Intel e AMD; NVIDIA proprietária não expõe), a cada 2 s só com a aba aberta.
 
 Regras da arquitetura:

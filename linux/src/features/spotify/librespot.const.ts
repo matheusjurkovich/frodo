@@ -18,18 +18,14 @@ export const ARCH_ALIASES: Record<string, LibrespotArch> = {
 
 export const DEVICE_NAME = 'frodo';
 
-export const INITIAL_VOLUME = 70;
+export const API_PORT = 43118;
+
+export const IDLE_MINUTES = 5;
 
 export const EXIT_WINDOW_MS = 60_000;
 
 export const EXIT_LIMIT = 2;
 
 export const STDERR_LINES = 20;
-
-export const KEY_REFUSED_LIMIT = 3;
-
-export const MPRIS_NAME = 'org.mpris.MediaPlayer2.go-librespot';
-
-export const KEY_REFUSED_PATTERN = /failed retrieving (audio|aes) key/i;
 
 export const AUTH_URL_PATTERN = /https:\/\/(?:www\.)?spotify\.com\/pair\S*/;

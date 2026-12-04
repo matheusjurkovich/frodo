@@ -19,10 +19,7 @@ export interface LibrespotHost {
     sha256(bytes: Uint8Array): string;
     extract(bytes: Uint8Array, version: string): Promise<boolean>;
     remove(): Promise<void>;
-    authenticate(argv: string[], onLine: (line: string) => void): Promise<boolean>;
-    cancelAuthenticate(): void;
     spawn(argv: string[], handlers: LibrespotChildHandlers): LibrespotChild | null;
-    isPlaying(): Promise<boolean>;
     openUri(uri: string): void;
     destroy(): void;
 }

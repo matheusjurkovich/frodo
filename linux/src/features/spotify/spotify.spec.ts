@@ -1,184 +1,221 @@
 import {
-    canListItems,
-    classifyError,
-    findLocalDevice,
+    commandBody,
+    errorMessage,
     formatDuration,
-    parseAccount,
-    parseDevices,
-    parsePlayer,
-    parsePlaylistItems,
-    parsePlaylists,
-    parseSavedTracks,
-    parseSearch,
-    pickImage,
-    playBody,
+    parseCluster,
+    parseContextTracks,
+    parseLibraryPlaylists,
+    parseSearchPage,
+    parseUsername,
     playTargetFor,
-    searchUrl,
+    remoteUri,
+    searchPath,
+    targetDevice,
+    volumeFromPercent,
+    volumePercent,
 } from './spotify.js';
+import type {SpotifyDevice} from './spotify.types.js';
 
-const track = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
-    id: 't1',
-    uri: 'spotify:track:t1',
-    name: 'Chuva de verão',
-    duration_ms: 221000,
-    artists: [{name: 'Banda Aurora'}, {name: 'Lia Marés'}],
-    album: {
-        name: 'Estações',
-        images: [
-            {url: 'g', width: 640},
-            {url: 'p', width: 64},
-            {url: 'm', width: 300},
-        ],
-    },
-    ...overrides,
+const device = (id: string, active: boolean, restricted = false): SpotifyDevice => ({
+    id,
+    name: id,
+    type: 'smartphone',
+    active,
+    restricted,
+    volume: 50,
 });
 
-describe('regra pura do Spotify', () => {
-    it('monta a pesquisa com no máximo 10 itens por tipo', () => {
-        expect(searchUrl(' chuva de verão ', 20)).toBe(
-            'https://api.spotify.com/v1/search?q=chuva%20de%20ver%C3%A3o&type=track,artist,album,playlist&limit=10&offset=20',
-        );
-        expect(searchUrl('a', -3)).toContain('offset=0');
+describe('spotify', () => {
+    it('monta o caminho da busca com a consulta codificada', () => {
+        expect(searchPath('track', '  daft punk ', 10.7)).toBe('/search/tracks?q=daft%20punk&offset=10&limit=10');
+        expect(searchPath('artist', 'x', -3)).toBe('/search/artists?q=x&offset=0&limit=10');
     });
 
-    it('lê os resultados da pesquisa e ignora itens quebrados ou nulos', () => {
-        const results = parseSearch({
-            tracks: {total: 120, items: [track(), null, {name: 'sem id'}]},
-            artists: {total: 2, items: [{id: 'a1', uri: 'spotify:artist:a1', name: 'Banda Aurora', images: []}]},
-            albums: {
-                total: 1,
-                items: [
-                    {id: 'b1', uri: 'spotify:album:b1', name: 'Estações', release_date: '2024-03-01', artists: [{name: 'Banda Aurora'}]},
-                ],
-            },
-            playlists: {
-                total: 1,
-                items: [
-                    null,
-                    {id: 'p1', uri: 'spotify:playlist:p1', name: 'Foco', owner: {id: 'u', display_name: 'Ana'}, items: {total: 1}},
-                ],
-            },
-        });
-        expect(results.track.length).toBe(1);
-        expect(results.track[0]?.subtitle).toBe('Banda Aurora, Lia Marés · Estações');
-        expect(results.track[0]?.imageUrl).toBe('p');
-        expect(results.artist[0]?.subtitle).toBe('Artista');
-        expect(results.album[0]?.subtitle).toBe('Álbum · Banda Aurora · 2024');
-        expect(results.playlist[0]?.subtitle).toBe('1 faixa · de Ana');
-        expect(results.total.track).toBe(120);
-    });
-
-    it('escolhe a menor capa que ainda tem a largura mínima, ou a maior que houver', () => {
-        expect(
-            pickImage([
-                {url: 'g', width: 640},
-                {url: 'm', width: 300},
-            ]),
-        ).toBe('m');
-        expect(
-            pickImage([
-                {url: 'a', width: 32},
-                {url: 'b', width: 48},
-            ]),
-        ).toBe('b');
-        expect(pickImage([{url: 'x'}])).toBe('x');
-        expect(pickImage(null)).toBeNull();
-    });
-
-    it('lê suas playlists com dono, colaborativa e total de faixas no formato novo e no antigo', () => {
-        const page = parsePlaylists({
-            next: 'https://api.spotify.com/v1/me/playlists?offset=50',
+    it('lê faixas da busca com artistas, álbum e o álbum como contexto', () => {
+        const page = parseSearchPage('track', {
+            total: 42,
             items: [
-                {id: 'p1', uri: 'spotify:playlist:p1', name: 'Foco', owner: {id: 'eu'}, items: {total: 42}},
-                {id: 'p2', uri: 'spotify:playlist:p2', name: 'Velha', owner: {id: 'outro'}, collaborative: true, tracks: {total: 3}},
+                {
+                    uri: 'spotify:track:1',
+                    name: 'One More Time',
+                    artist_names: ['Daft Punk'],
+                    album_name: 'Discovery',
+                    album_uri: 'spotify:album:9',
+                    album_cover_url: 'https://i/1',
+                    duration: 320000,
+                },
+                {name: 'sem uri'},
             ],
         });
-        expect(page.items.map(item => item.trackCount)).toEqual([42, 3]);
-        expect(page.next).toContain('offset=50');
-        const [mine, shared] = page.items;
-        if (!mine || !shared) throw new Error('sem playlists');
-        expect(canListItems(mine, 'eu')).toBeTrue();
-        expect(canListItems(mine, 'outro')).toBeFalse();
-        expect(canListItems(shared, 'eu')).toBeTrue();
-        expect(canListItems(mine, '')).toBeFalse();
+        expect(page.total).toBe(42);
+        expect(page.items).toEqual([
+            {
+                kind: 'track',
+                uri: 'spotify:track:1',
+                title: 'One More Time',
+                subtitle: 'Daft Punk · Discovery',
+                durationMs: 320000,
+                imageUrl: 'https://i/1',
+                contextUri: 'spotify:album:9',
+            },
+        ]);
     });
 
-    it('lê as faixas da playlist em items.item e cai para track', () => {
-        const tracks = parsePlaylistItems({
-            items: [{item: track()}, {track: track({id: 't2', uri: 'spotify:track:t2', name: 'Outra'})}, {item: null}],
+    it('lê álbuns, artistas e playlists da busca', () => {
+        expect(
+            parseSearchPage('album', {items: [{uri: 'a', name: 'Discovery', artist_names: ['Daft Punk'], year: 2001}]}).items[0]?.subtitle,
+        ).toBe('Daft Punk · 2001');
+        expect(parseSearchPage('artist', {items: [{uri: 'r', name: 'Daft Punk', image_url: null}]}).items[0]?.subtitle).toBe('Artista');
+        expect(parseSearchPage('playlist', {items: [{uri: 'p', name: 'Mix', owner_username: 'ana'}]}).items[0]?.subtitle).toBe('de ana');
+    });
+
+    it('lê as playlists da biblioteca com contagem e dono', () => {
+        const page = parseLibraryPlaylists({
+            total: 2,
+            items: [
+                {uri: 'spotify:playlist:1', name: 'Rock', length: 1, owner_username: 'ana', image_url: 'https://i/p'},
+                {uri: 'spotify:playlist:2', name: 'Vazia', length: 0, owner_username: '', image_url: null},
+            ],
         });
-        expect(tracks.map(item => item.title)).toEqual(['Chuva de verão', 'Outra']);
-        expect(tracks[0]?.artist).toBe('Banda Aurora, Lia Marés');
+        expect(page.total).toBe(2);
+        expect(page.items.map(item => item.subtitle)).toEqual(['1 faixa · de ana', '0 faixas']);
+        expect(page.items[0]?.trackCount).toBe(1);
     });
 
-    it('lê as músicas curtidas com o total', () => {
-        const saved = parseSavedTracks({total: 321, items: [{added_at: 'x', track: track()}, {track: null}]});
-        expect(saved.total).toBe(321);
-        expect(saved.tracks.map(item => item.uri)).toEqual(['spotify:track:t1']);
-        expect(parseSavedTracks(null)).toEqual({tracks: [], total: 0});
-    });
-
-    it('lê o player e os dispositivos', () => {
-        const state = parsePlayer({
-            is_playing: true,
-            shuffle_state: true,
-            repeat_state: 'track',
-            progress_ms: 1000,
-            item: track(),
-            context: {uri: 'spotify:playlist:p1'},
-            device: {id: 'd1', name: 'frodo', type: 'Computer', is_active: true, volume_percent: 70},
+    it('lista as faixas de um contexto, pulando as ainda sem metadados', () => {
+        const listing = parseContextTracks({
+            ready: true,
+            length: 2,
+            cached: 1,
+            tracks: [
+                {uri: 'spotify:track:1', track: {uri: 'spotify:track:1', name: 'A', artist_names: ['X', 'Y'], duration: 1000}},
+                {uri: 'spotify:track:2', track: null},
+            ],
         });
-        expect(state?.repeat).toBe('track');
-        expect(state?.device?.volume).toBe(70);
-        expect(state?.contextUri).toBe('spotify:playlist:p1');
-        expect(parsePlayer(null)).toBeNull();
-        expect(parsePlayer({repeat_state: 'xyz'})?.repeat).toBe('off');
-        const devices = parseDevices({
-            devices: [{id: 'd1', name: 'frodo'}, {name: 'sem id'}, {id: 'd2', name: 'Celular', is_restricted: true}],
+        expect(listing).toEqual({
+            ready: true,
+            length: 2,
+            cached: 1,
+            tracks: [{uri: 'spotify:track:1', title: 'A', artist: 'X, Y', durationMs: 1000}],
         });
-        expect(devices.map(device => device.id)).toEqual(['d1', 'd2']);
-        expect(findLocalDevice(devices, ['frodo'])?.id).toBe('d1');
-        expect(findLocalDevice(devices, ['Celular'])).toBeNull();
+        expect(parseContextTracks({ready: false, length: 0, cached: 0, tracks: []}).ready).toBeFalse();
     });
 
-    it('lê a conta mesmo sem nome de exibição', () => {
-        expect(parseAccount({id: 'u1', display_name: 'Ana'})).toEqual({id: 'u1', name: 'Ana'});
-        expect(parseAccount({id: 'u1'})).toEqual({id: 'u1', name: 'u1'});
-        expect(parseAccount({})).toBeNull();
-    });
-
-    it('monta o corpo do play para música, contexto e contexto a partir de uma faixa', () => {
-        expect(playBody({kind: 'tracks', uris: ['spotify:track:t1']})).toBe('{"uris":["spotify:track:t1"]}');
-        expect(playBody({kind: 'tracks', uris: ['a', 'b'], offsetUri: 'b'})).toBe('{"uris":["a","b"],"offset":{"uri":"b"}}');
-        expect(playBody({kind: 'context', uri: 'spotify:album:b1'})).toBe('{"context_uri":"spotify:album:b1"}');
-        expect(playBody({kind: 'context', uri: 'spotify:playlist:p1', offsetUri: 'spotify:track:t1'})).toBe(
-            '{"context_uri":"spotify:playlist:p1","offset":{"uri":"spotify:track:t1"}}',
-        );
-        const item = parseSearch({artists: {items: [{id: 'a1', uri: 'spotify:artist:a1', name: 'A'}]}}).artist[0];
-        if (!item) throw new Error('sem artista');
-        expect(playTargetFor(item)).toEqual({kind: 'context', uri: 'spotify:artist:a1'});
-    });
-
-    it('classifica os erros da API', () => {
-        const body = (reason: string, message = ''): string => JSON.stringify({error: {status: 0, message, reason}});
-        expect(classifyError(401, '', null).kind).toBe('unauthorized');
-        expect(classifyError(403, body('PREMIUM_REQUIRED'), null).message).toBe('O Spotify só deixa controlar o player com Premium.');
-        expect(classifyError(403, body('', 'User not registered in the Developer Dashboard'), null).kind).toBe('not-allowed');
-        expect(classifyError(404, body('NO_ACTIVE_DEVICE'), null).kind).toBe('no-device');
-        expect(classifyError(429, '{"error":{"reason":"QUOTA_EXCEEDED"}}', '12')).toEqual({
-            kind: 'rate-limited',
-            message: 'Muitas chamadas ao Spotify, aguarde.',
-            retryAfterSeconds: 12,
+    it('lê o cluster sem o próprio frodo e o que toca no dispositivo ativo', () => {
+        const cluster = parseCluster({
+            active_device_id: 'phone',
+            devices: [
+                {
+                    id: 'self',
+                    name: 'frodo',
+                    type: 'computer',
+                    volume: 0,
+                    is_self: true,
+                    is_active: false,
+                    is_offline: false,
+                    can_transfer: true,
+                },
+                {
+                    id: 'phone',
+                    name: 'Celular',
+                    type: 'smartphone',
+                    volume: 65535,
+                    is_self: false,
+                    is_active: true,
+                    is_offline: false,
+                    can_transfer: true,
+                },
+                {id: 'tv', name: 'TV', type: 'tv', volume: 0, is_self: false, is_active: false, is_offline: true, can_transfer: true},
+            ],
+            now_playing: {
+                context_uri: 'spotify:playlist:1',
+                track_uri: 'spotify:track:1',
+                track_name: 'A',
+                artist_name: 'X',
+                album_name: 'Y',
+                paused: false,
+                playing: true,
+                position: 1500,
+                duration: 3000,
+            },
         });
-        expect(classifyError(429, 'não é json', null).retryAfterSeconds).toBe(5);
-        expect(classifyError(0, '', null).kind).toBe('offline');
-        expect(classifyError(503, '', null).kind).toBe('offline');
-        expect(classifyError(400, '', null).kind).toBe('other');
+        expect(cluster.devices.map(item => [item.id, item.active, item.restricted, item.volume])).toEqual([
+            ['phone', true, false, 100],
+            ['tv', false, true, 0],
+        ]);
+        expect(cluster.player?.playing).toBeTrue();
+        expect(cluster.player?.progressMs).toBe(1500);
+        expect(cluster.player?.item?.subtitle).toBe('X · Y');
+        expect(cluster.player?.contextUri).toBe('spotify:playlist:1');
+    });
+
+    it('sem dispositivo ativo não há player', () => {
+        expect(parseCluster({devices: [], now_playing: {track_uri: 'x', playing: true}}).player).toBeNull();
+        expect(parseCluster(null)).toEqual({devices: [], player: null});
+    });
+
+    it('lê o usuário do status', () => {
+        expect(parseUsername({username: 'ana'})).toBe('ana');
+        expect(parseUsername({username: ''})).toBeNull();
+    });
+
+    it('escolhe o ativo, senão o primeiro que aceita transferência', () => {
+        expect(targetDevice([device('a', false), device('b', true)])?.id).toBe('b');
+        expect(targetDevice([device('a', false, true), device('b', false)])?.id).toBe('b');
+        expect(targetDevice([device('a', false, true)])).toBeNull();
+    });
+
+    it('curtidas tocam como coleção do usuário', () => {
+        expect(remoteUri('spotify:collection:tracks', 'ana')).toBe('spotify:user:ana:collection');
+        expect(remoteUri('spotify:collection:tracks', null)).toBe('spotify:collection:tracks');
+        expect(remoteUri('spotify:playlist:1', 'ana')).toBe('spotify:playlist:1');
+    });
+
+    it('música da busca toca no álbum dela; o resto toca o próprio contexto', () => {
+        expect(
+            playTargetFor({
+                kind: 'track',
+                uri: 't',
+                title: '',
+                subtitle: '',
+                durationMs: null,
+                imageUrl: null,
+                contextUri: 'spotify:album:1',
+            }),
+        ).toEqual({uri: 'spotify:album:1', skipTo: 't'});
+        expect(
+            playTargetFor({kind: 'track', uri: 't', title: '', subtitle: '', durationMs: null, imageUrl: null, contextUri: null}),
+        ).toEqual({
+            uri: 't',
+        });
+        expect(
+            playTargetFor({kind: 'album', uri: 'a', title: '', subtitle: '', durationMs: null, imageUrl: null, contextUri: null}),
+        ).toEqual({
+            uri: 'a',
+        });
+    });
+
+    it('monta o comando remoto', () => {
+        expect(JSON.parse(commandBody('d', 'set_volume', {volume: 10}))).toEqual({device_id: 'd', endpoint: 'set_volume', volume: 10});
+    });
+
+    it('converte o volume do cluster em porcentagem e de volta', () => {
+        expect(volumePercent(32768)).toBe(50);
+        expect(volumePercent(-1)).toBe(0);
+        expect(volumeFromPercent(100)).toBe(65535);
+        expect(volumeFromPercent(150)).toBe(65535);
+    });
+
+    it('traduz o status HTTP num aviso', () => {
+        expect(errorMessage(404, '/search/tracks?q=x')).toContain('busca');
+        expect(errorMessage(429, '/connect/command')).toContain('aguarde');
+        expect(errorMessage(0, '/status')).toContain('não respondeu');
+        expect(errorMessage(502, '/connect/command')).toContain('não respondeu');
+        expect(errorMessage(400, '/connect/command')).toContain('recusou');
     });
 
     it('formata a duração', () => {
-        expect(formatDuration(221000)).toBe('3:41');
-        expect(formatDuration(5000)).toBe('0:05');
         expect(formatDuration(null)).toBe('');
+        expect(formatDuration(61_000)).toBe('1:01');
     });
 });

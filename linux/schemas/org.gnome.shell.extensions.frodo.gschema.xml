@@ -172,19 +172,5 @@
       <range min="2" max="15"/>
       <default>5</default>
     </key>
-    <key name="spotify-client-id" type="s">
-      <default>''</default>
-    </key>
-    <key name="spotify-player" type="s">
-      <choices>
-        <choice value="app"/>
-        <choice value="librespot"/>
-      </choices>
-      <default>'app'</default>
-    </key>
-    <key name="librespot-idle-minutes" type="i">
-      <range min="5" max="60"/>
-      <default>15</default>
-    </key>
   </schema>
 </schemalist>

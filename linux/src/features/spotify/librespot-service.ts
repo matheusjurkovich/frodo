@@ -1,30 +1,30 @@
 import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Timer} from '../../shared/timer.js';
-import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import type {LibrespotChild, LibrespotHost} from './librespot-client.types.js';
 import {
+    AUTH_CHECK_SECONDS,
     AUTH_FAILED,
+    AUTH_TIMEOUT_MS,
     DOWNLOAD_FAILED,
     EXTRACT_FAILED,
     GAVE_UP,
     HASH_MISMATCH,
-    REFUSED,
     IDLE_CHECK_SECONDS,
     STOP_GRACE_MS,
     UNSUPPORTED,
 } from './librespot-service.const.js';
 import type {LibrespotServiceDependencies, LibrespotServiceEvents, LibrespotStatus} from './librespot-service.types.js';
-import {assetFor, authUrl, idleExpired, isKeyRefused, keepLines, recentExits, recordExit, runArgs, sha256Matches} from './librespot.js';
-import {DEVICE_NAME, EXIT_LIMIT, KEY_REFUSED_LIMIT, LIBRESPOT_VERSION} from './librespot.const.js';
+import {assetFor, authUrl, idleExpired, keepLines, recentExits, recordExit, runArgs, sha256Matches} from './librespot.js';
+import {DEVICE_NAME, EXIT_LIMIT, IDLE_MINUTES, LIBRESPOT_VERSION} from './librespot.const.js';
 
 export class LibrespotService extends Emitter<LibrespotServiceEvents> {
     readonly deviceName = DEVICE_NAME;
-    readonly #settings: FrodoSettings;
     readonly #host: LibrespotHost;
     readonly #now: () => number;
     readonly #disposables = new Disposables();
     readonly #idleTimer = this.#disposables.own(new Timer());
+    readonly #authTimer = this.#disposables.own(new Timer());
     #status: LibrespotStatus = 'missing';
     #error: string | null = null;
     #progress = 0;
@@ -33,21 +33,16 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
     #stopped: LibrespotChild | null = null;
     #exits: number[] = [];
     #stderr: string[] = [];
-    #lastActive = 0;
-    #keyRefusals = 0;
-    #refused = false;
+    #loginUrl: string | null = null;
+    #authSince = 0;
+    #held = false;
+    #lastHeld = 0;
     #destroyed = false;
 
-    constructor({settings, host, now}: LibrespotServiceDependencies) {
+    constructor({host, now}: LibrespotServiceDependencies) {
         super();
-        this.#settings = settings;
         this.#host = host;
         this.#now = now ?? Date.now;
-        this.#disposables.add(
-            settings.onChanged('spotify-player', () => {
-                if (settings.spotifyPlayer !== 'librespot') void this.stop();
-            }),
-        );
         this.#status = this.#idleStatus();
     }
 
@@ -75,10 +70,6 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
         return this.#host.ownBinary();
     }
 
-    get ready(): boolean {
-        return !this.#refused && this.#host.binary() !== null && this.#host.hasCredentials();
-    }
-
     get running(): boolean {
         return this.#child !== null;
     }
@@ -89,18 +80,17 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
 
     #set(status: LibrespotStatus, error: string | null = null): void {
         this.#status = status;
-        this.#error = status === 'refused' ? (error ?? REFUSED) : error;
+        this.#error = error;
         this.emit('changed');
     }
 
     #idleStatus(): LibrespotStatus {
-        if (this.#refused) return 'refused';
         if (this.#host.binary() === null) return 'missing';
         return this.#host.hasCredentials() ? 'ready' : 'signed-out';
     }
 
     refresh(): void {
-        if (this.#child !== null || this.#status === 'installing' || this.#status === 'authenticating') return;
+        if (this.#child !== null || this.#status === 'installing') return;
         if (this.#status === 'failed' || this.#status === 'crashed' || this.#status === 'unsupported') return;
         const next = this.#idleStatus();
         if (next !== this.#status) this.#set(next);
@@ -135,35 +125,21 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
         return ok;
     }
 
-    async authenticate(): Promise<boolean> {
-        const binary = this.#host.binary();
-        if (binary === null || this.#status === 'authenticating') return false;
-        this.#set('authenticating');
-        let opened = false;
-        const ok = await this.#host.authenticate(runArgs(binary, this.#host.configDir), line => {
-            const url = authUrl(line);
-            if (url === null || opened) return;
-            opened = true;
-            this.#host.openUri(url);
-        });
-        if (this.#gone()) return false;
-        const ready = ok && this.#host.hasCredentials();
-        this.#set(this.#idleStatus(), ready ? null : AUTH_FAILED);
-        return ready;
+    hold(on: boolean): void {
+        this.#held = on;
+        this.#lastHeld = this.#now();
     }
 
-    cancelAuthenticate(): void {
-        if (this.#status !== 'authenticating') return;
-        this.#host.cancelAuthenticate();
+    reopenLogin(): void {
+        if (this.#status === 'authenticating' && this.#loginUrl !== null) this.#host.openUri(this.#loginUrl);
     }
 
     async start(): Promise<boolean> {
         if (this.#gone()) return false;
         if (this.#child !== null) return true;
         if (this.#stopping !== null) await this.#stopping;
-        if (this.#refused) return false;
         const binary = this.#host.binary();
-        if (binary === null || !this.#host.hasCredentials()) {
+        if (binary === null) {
             this.#set(this.#idleStatus());
             return false;
         }
@@ -171,14 +147,14 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
             this.#set('failed', this.#failure());
             return false;
         }
-        this.#set('starting');
-        this.#keyRefusals = 0;
+        this.#loginUrl = null;
         const child = this.#host.spawn(runArgs(binary, this.#host.configDir), {
             onStderr: line => {
                 this.#stderr = keepLines(this.#stderr, line);
-                if (!isKeyRefused(line)) return;
-                this.#keyRefusals += 1;
-                if (this.#keyRefusals >= KEY_REFUSED_LIMIT) this.#refuse();
+                const url = authUrl(line);
+                if (url === null || this.#loginUrl !== null) return;
+                this.#loginUrl = url;
+                if (this.#status === 'authenticating') this.#host.openUri(url);
             },
             onExit: () => {
                 this.#onExit(child);
@@ -189,19 +165,42 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
             return false;
         }
         this.#child = child;
-        this.#lastActive = this.#now();
+        this.#lastHeld = this.#now();
         this.#idleTimer.every(IDLE_CHECK_SECONDS, () => {
-            void this.#checkIdle();
+            this.#checkIdle();
         });
-        this.#set('running');
+        if (this.#host.hasCredentials()) {
+            this.#set('running');
+            return true;
+        }
+        this.#authSince = this.#now();
+        this.#authTimer.every(AUTH_CHECK_SECONDS, () => {
+            this.#checkAuth();
+        });
+        this.#set('authenticating');
         return true;
     }
 
-    #refuse(): void {
-        if (this.#refused) return;
-        this.#refused = true;
-        this.#set('refused');
-        void this.stop();
+    #checkAuth(): void {
+        if (this.#status !== 'authenticating') {
+            this.#authTimer.stop();
+            return;
+        }
+        if (this.#host.hasCredentials()) {
+            this.#authTimer.stop();
+            this.#set('running');
+            return;
+        }
+        if (this.#now() - this.#authSince < AUTH_TIMEOUT_MS) return;
+        this.#authTimer.stop();
+        void this.stop().then(() => {
+            if (!this.#destroyed) this.#set(this.#idleStatus(), AUTH_FAILED);
+        });
+    }
+
+    #checkIdle(): void {
+        if (this.#child === null || this.#held || this.#status === 'authenticating') return;
+        if (idleExpired(this.#lastHeld, this.#now(), IDLE_MINUTES)) void this.stop();
     }
 
     #failure(): string {
@@ -213,6 +212,7 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
         if (child === null || this.#child !== child) return;
         this.#child = null;
         this.#idleTimer.stop();
+        this.#authTimer.stop();
         if (this.#destroyed) return;
         if (this.#stopped === child) {
             this.#stopped = null;
@@ -223,17 +223,6 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
         this.#exits = record.exits;
         if (record.giveUp) this.#set('failed', this.#failure());
         else this.#set('crashed');
-    }
-
-    async #checkIdle(): Promise<void> {
-        const child = this.#child;
-        if (child === null) return;
-        if (await this.#host.isPlaying()) {
-            this.#lastActive = this.#now();
-            return;
-        }
-        if (child !== this.#child) return;
-        if (idleExpired(this.#lastActive, this.#now(), this.#settings.librespotIdleMinutes)) void this.stop();
     }
 
     stop(): Promise<void> {
@@ -262,10 +251,8 @@ export class LibrespotService extends Emitter<LibrespotServiceEvents> {
 
     async remove(): Promise<void> {
         await this.stop();
-        this.#host.cancelAuthenticate();
         await this.#host.remove();
         this.#exits = [];
-        this.#refused = false;
         if (this.#destroyed) return;
         this.#set(this.#idleStatus());
     }

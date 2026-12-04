@@ -66,7 +66,6 @@ export function createTabPages({
             new SpotifyPage({
                 spotify,
                 librespot,
-                settings,
                 island,
                 actions: {
                     openSettings: () => {

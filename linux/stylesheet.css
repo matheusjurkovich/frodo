@@ -3799,10 +3799,6 @@
     spacing: 6px;
 }
 
-.frodo-spotify-toggle-on {
-    color: #86efac;
-}
-
 .frodo-spotify-volume {
     spacing: 10px;
 }
@@ -3821,14 +3817,4 @@
 
 .frodo-spotify-gate-buttons {
     spacing: 8px;
-}
-
-.frodo-spotify-player-box,
-.frodo-spotify-client {
-    spacing: 8px;
-}
-
-.frodo-spotify-client {
-    padding: 10px 16px 12px;
-    border-top: 1px solid #232327;
 }
