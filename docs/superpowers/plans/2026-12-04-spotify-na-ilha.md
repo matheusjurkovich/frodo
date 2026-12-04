@@ -37,6 +37,7 @@ Spotify.
 6. Login abandonado: servidor fecha em 5 min, no Cancelar e no `disable()` da extensão; `npm run smoke` religa sem porta presa
    (Tarefas 3 e 7).
 7. Nenhuma chamada à Web API com a ilha fechada (Tarefa 6).
+8. Nenhum `spotifyd` sobra depois do `disable()`, do Remover ou da ociosidade; nada liga sem clique (Tarefa 4b).
 
 ---
 
@@ -91,15 +92,32 @@ Mover o `settle` do `github-client.ts` para `src/shared/` se for reaproveitado.
 - [ ] **Step 1: Specs com cliente e chaveiro falsos** cobrindo os itens 2 a 5 do Review Focus, troca de Client ID (vira
       `signed-out`), `invalid_grant` (apaga o refresh) e `setWatching(false)` (nenhuma chamada).
 - [ ] **Step 2:** implementar; `#destroyed` descarta respostas tardias; um `Gio.Cancellable` por pesquisa.
-- [ ] **Step 3:** abrir o app quando não há dispositivo (`Gio.DesktopAppInfo.new('spotify.desktop')`, depois
-      `com.spotify.Client.desktop` do Flatpak) e esperar o dispositivo até 15 s.
+- [ ] **Step 3:** sem dispositivo: pedir ao `SpotifydService` (Task 4b) para ligar e esperar o dispositivo até 10 s;
+      sem player pronto, abrir o app oficial (`spotify.desktop`, depois `com.spotify.Client.desktop`).
 - [ ] **Step 4:** `npm run check` passa. Commit `feat: serviço do spotify`.
+
+### Task 4b: Player do frodo (spotifyd)
+
+**Files:** criar `src/features/spotify/spotifyd.ts` (+ `.const` com versão, assets e hashes; `.types`; `.spec`) e
+`spotifyd-service.ts` (+ `.spec`); chave `spotifyd-idle-minutes` no schema e em `frodo-settings.ts`; `install.sh`, `get.sh` e
+`tools/get.test.sh`; regra nova no `linux/CLAUDE.md` (exceção do processo residente).
+
+- [ ] **Step 1: Specs puras:** argumentos do `spotifyd` (spec, seção 5); asset por `uname -m`; validação do `.sha512`; quando
+      desligar por ociosidade; limite de duas saídas por minuto.
+- [ ] **Step 2:** serviço com `Gio.Subprocess` falso nos testes: `status` (`missing` | `signed-out` | `ready` | `starting` |
+      `running` | `crashed`), `install()`, `authenticate()`, `start()`, `stop()`, `remove()`, `destroy()` (SIGTERM e SIGKILL
+      em 3 s). Teste: `destroy()` sempre encerra o filho.
+- [ ] **Step 3:** `install.sh`/`get.sh` baixam e conferem; `get.test.sh` cobre hash errado (não instala) e arquitetura sem asset
+      (segue sem player).
+- [ ] **Step 4:** `npm run check`; `npm run smoke` com o player ligado não deixa processo `spotifyd` depois do desligar.
+      Commit `feat: player do frodo com spotifyd`.
 
 ### Task 5: Configurações › Spotify
 
 **Files:** criar `src/tabs/settings/spotify-section.ts` (+ `.const`, `.types`); `settings-page.const.ts` e
 `settings-page.types.ts` (seção `spotify` depois de `github`); `stylesheet.css` se precisar.
 
+- [ ] **Step 0:** grupo "Player do frodo" (spec, seção 5): estado, Instalar, Entrar no player, Remover e o tempo para desligar.
 - [ ] **Step 1:** grupos "App do Spotify" (passo a passo, botão do painel, endereço com Copiar por `St.Clipboard`, campo
       Client ID com validação de 32 hex) e "Conta" (estado e Conectar/Desconectar/Cancelar).
 - [ ] **Step 2:** conferir no headless (`linux/CLAUDE.md` › Verificar no shell), sem `JS ERROR`.
