@@ -31,6 +31,8 @@ export const KEY_HINTS = {
     saved: 'Chave salva. Para trocar, cole a nova e salve.',
 };
 
+export const KEY_PLACEHOLDER = {empty: 'Chave do Soloist', saved: '\u25cf'.repeat(16)};
+
 export const PAIR_HINT = 'Escolha "frodo" nos dispositivos do app do Spotify (celular ou computador, mesma rede). É uma vez só.';
 
 export const STEPS = [
