@@ -1,11 +1,8 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
-import type {SpotifyPlayer} from '../../settings/schema-values.types.js';
 import type {SpotifyService} from '../../features/spotify/spotify-service.js';
-import type {LibrespotService} from '../../features/spotify/librespot-service.js';
 import type {PlayTarget, SearchResults, SpotifyItem, SpotifyKind, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
 import {formatDuration, playTargetFor} from '../../features/spotify/spotify.js';
-import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
 import {iconButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
@@ -24,11 +21,10 @@ import {
     GATE,
     KIND_OPTIONS,
     LOADING_MORE,
-    LOCAL_NAMES,
-    LOCAL_SUBS,
     LOGIN_EXPIRES,
     MIN_QUERY,
     MORE_RESULTS,
+    NO_DEVICES,
     NO_RESULTS,
     PLAY_PREFIX,
     SEARCH_DELAY_MS,
@@ -39,8 +35,6 @@ import type {SpotifyPageDependencies} from './spotify-page.types.js';
 export class SpotifyPage implements Component {
     readonly actor = row('frodo-section frodo-spotify');
     readonly #spotify: SpotifyService;
-    readonly #librespot: LibrespotService;
-    readonly #settings: FrodoSettings;
     readonly #openSettings: () => void;
     readonly #disposables = new Disposables();
     readonly #live = new Disposables();
@@ -77,13 +71,10 @@ export class SpotifyPage implements Component {
     #query = '';
     #kind: SpotifyKind = 'track';
     #loadingMore = false;
-    #starting = false;
     #ready = false;
 
-    constructor({spotify, librespot, settings, island, actions}: SpotifyPageDependencies) {
+    constructor({spotify, librespot, island, actions}: SpotifyPageDependencies) {
         this.#spotify = spotify;
-        this.#librespot = librespot;
-        this.#settings = settings;
         this.#openSettings = actions.openSettings;
 
         const main = card('frodo-spotify-main');
@@ -161,7 +152,7 @@ export class SpotifyPage implements Component {
 
         const side = column('frodo-spotify-side');
         side.y_align = Clutter.ActorAlign.START;
-        this.#now = new NowPlayingCard({spotify, starting: () => this.#starting});
+        this.#now = new NowPlayingCard({spotify});
         this.#devices = new DevicePicker(
             island,
             () => this.#deviceChoices(),
@@ -203,13 +194,11 @@ export class SpotifyPage implements Component {
                     librespot.refresh();
                     this.#sync();
                     this.#now.start();
-                    for (const source of [spotify, librespot]) {
-                        this.#live.add(
-                            source.on('changed', () => {
-                                this.#sync();
-                            }),
-                        );
-                    }
+                    this.#live.add(
+                        spotify.on('changed', () => {
+                            this.#sync();
+                        }),
+                    );
                 },
                 () => {
                     spotify.setWatching(false);
@@ -223,7 +212,7 @@ export class SpotifyPage implements Component {
     #onGate(): void {
         const status = this.#spotify.status;
         if (status === 'connecting') this.#spotify.reopenLogin();
-        else if (status === 'no-client-id') this.#openSettings();
+        else if (status === 'no-player') this.#openSettings();
         else this.#spotify.connect();
     }
 
@@ -334,51 +323,17 @@ export class SpotifyPage implements Component {
     }
 
     #play(target: PlayTarget): void {
-        const local = !this.#spotify.devices.some(device => device.active);
-        this.#starting = local;
-        this.#now.sync();
-        void this.#spotify.play(target).finally(() => {
-            this.#starting = false;
-            this.#now.sync();
-        });
-    }
-
-    #localMode(): SpotifyPlayer {
-        const mode = this.#settings.spotifyPlayer;
-        if (mode === 'librespot' && this.#librespot.status !== 'refused') return 'librespot';
-        return 'app';
-    }
-
-    #localName(): string {
-        return LOCAL_NAMES[this.#localMode()];
+        void this.#spotify.play(target);
     }
 
     #deviceChoices(): DeviceChoice[] {
-        const devices = this.#spotify.devices;
-        const localName = this.#librespot.deviceName;
-        const choices: DeviceChoice[] = devices.map(device => ({
-            id: device.id,
-            name: device.name === localName ? LOCAL_NAMES.librespot : device.name,
-            subtitle: device.active ? 'tocando' : device.type,
-            active: device.active,
-        }));
-        const hasLocal = this.#localMode() !== 'app' ? devices.some(device => device.name === localName) : false;
-        if (!hasLocal) choices.push({id: null, name: this.#localName(), subtitle: LOCAL_SUBS[this.#localMode()], active: false});
-        return choices;
+        return this.#spotify.devices
+            .filter(device => !device.restricted || device.active)
+            .map(device => ({id: device.id, name: device.name, subtitle: device.active ? 'tocando' : device.type, active: device.active}));
     }
 
     #choose(choice: DeviceChoice): void {
-        if (choice.active) return;
-        if (choice.id === null) {
-            this.#starting = true;
-            this.#now.sync();
-            void this.#spotify.playLocal().finally(() => {
-                this.#starting = false;
-                this.#now.sync();
-            });
-            return;
-        }
-        void this.#spotify.transfer(choice.id);
+        if (!choice.active) void this.#spotify.transfer(choice.id);
     }
 
     #syncMode(): void {
@@ -388,7 +343,7 @@ export class SpotifyPage implements Component {
         this.#resultsBox.visible = searching;
         this.#playlists.actor.visible = ready && !searching;
         this.#gate.visible = !ready;
-        this.#note.text = searching ? `Resultados para “${this.#query}”` : ready ? '' : 'Só o player deste computador';
+        this.#note.text = searching ? `Resultados para “${this.#query}”` : '';
         this.#note.visible = this.#note.text !== '';
         if (ready && !searching) void this.#playlists.load();
     }
@@ -404,8 +359,7 @@ export class SpotifyPage implements Component {
                 this.#entry.text = '';
             }
         }
-        const gate =
-            spotify.status === 'connecting' ? GATE.connecting : spotify.status === 'no-client-id' ? GATE.noClientId : GATE.signedOut;
+        const gate = spotify.status === 'connecting' ? GATE.connecting : spotify.status === 'no-player' ? GATE.noPlayer : GATE.signedOut;
         this.#gateTitle.text = gate.title;
         this.#gateBody.text = spotify.error ?? gate.body;
         setButtonText(this.#gatePrimary, gate.primary);
@@ -425,9 +379,7 @@ export class SpotifyPage implements Component {
               ? 'Esperando o login no navegador'
               : 'Não conectado';
 
-        const active = spotify.devices.find(device => device.active) ?? spotify.player?.device ?? null;
-        this.#devices.device =
-            active === null ? this.#localName() : active.name === this.#librespot.deviceName ? LOCAL_NAMES.librespot : active.name;
+        this.#devices.device = spotify.devices.find(device => device.active)?.name ?? NO_DEVICES;
         this.#devices.actor.visible = ready;
         this.#now.sync();
         this.#syncPlaying();

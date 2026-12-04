@@ -8,7 +8,7 @@ import {CodexUsage} from '../features/codex/codex-service.js';
 import {GeminiUsage} from '../features/gemini/gemini-service.js';
 import {GitHubClient} from '../features/github/github-client.js';
 import {GitHubService} from '../features/github/github-service.js';
-import {launchSpotifyApp, localDeviceNames, SpotifyClient} from '../features/spotify/spotify-client.js';
+import {SpotifyClient} from '../features/spotify/spotify-client.js';
 import {SpotifyService} from '../features/spotify/spotify-service.js';
 import {LibrespotClient} from '../features/spotify/librespot-client.js';
 import {LibrespotService} from '../features/spotify/librespot-service.js';
@@ -61,30 +61,8 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const wifi = disposables.own(new WifiFailure());
     const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
-    const librespot = disposables.own(new LibrespotService({settings, host: new LibrespotClient()}));
-    const spotify = disposables.own(
-        new SpotifyService({
-            settings,
-            backend: new SpotifyClient(),
-            launchApp: launchSpotifyApp,
-            localPlayers: {librespot},
-            localNames: localDeviceNames(),
-        }),
-    );
-    disposables.add(
-        spotify.on('changed', () => {
-            if (spotify.status !== 'signed-out' && spotify.status !== 'no-client-id') return;
-            void librespot.stop();
-        }),
-    );
-    let refused = false;
-    disposables.add(
-        librespot.on('changed', () => {
-            const now = librespot.status === 'refused';
-            if (now && !refused) void spotify.playLocal();
-            refused = now;
-        }),
-    );
+    const librespot = disposables.own(new LibrespotService({host: new LibrespotClient()}));
+    const spotify = disposables.own(new SpotifyService({player: librespot, backend: new SpotifyClient()}));
     disposables.own(new MemoryAlert(state));
     disposables.own(new BatteryAlert(state));
     const notifier = disposables.own(new ProviderNotifier());

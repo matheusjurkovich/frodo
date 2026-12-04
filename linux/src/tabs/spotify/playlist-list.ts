@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {formatDuration} from '../../features/spotify/spotify.js';
+import {SAVED_URI} from '../../features/spotify/spotify.const.js';
 import type {PlaylistTrack, PlayTarget, SavedTracks, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
 import {contentButton, iconButton} from '../../shared/ui/buttons.js';
 import {emptyState} from '../../shared/ui/card.js';
@@ -10,7 +11,7 @@ import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import type {PlaylistListDependencies} from './playlist-list.types.js';
 import {ResultRow} from './result-row.js';
-import {NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE} from './spotify-page.const.js';
+import {NO_PLAYLISTS, SAVED_TITLE} from './spotify-page.const.js';
 
 export class PlaylistList implements Component {
     readonly actor = column('frodo-spotify-playlists');
@@ -34,8 +35,7 @@ export class PlaylistList implements Component {
         head.add_child(this.#count);
         this.#empty.visible = false;
         this.#error.visible = false;
-        for (const child of [head, this.#error, this.#list, this.#empty, wrappedLabel(PLAYLISTS_HINT, 'frodo-settings-hint')])
-            this.actor.add_child(child);
+        for (const child of [head, this.#error, this.#list, this.#empty]) this.actor.add_child(child);
     }
 
     async load(): Promise<void> {
@@ -79,18 +79,17 @@ export class PlaylistList implements Component {
     #renderSaved(saved: SavedTracks | null): void {
         const entry = column('frodo-spotify-playlist');
         const line = row('frodo-spotify-playlist-line');
-        const uris = saved?.tracks.map(track => track.uri) ?? [];
         const item = new ResultRow(
             {
                 title: SAVED_TITLE,
-                subtitle: saved === null ? SAVED_RECONNECT : `${String(saved.total)} ${saved.total === 1 ? 'faixa' : 'faixas'}`,
+                subtitle: saved === null ? '' : `${String(saved.total)} ${saved.total === 1 ? 'faixa' : 'faixas'}`,
                 meta: '',
                 imageUrl: null,
                 round: false,
                 accessibleName: `Tocar ${SAVED_TITLE}`,
             },
             () => {
-                if (uris.length > 0) this.#deps.play({kind: 'tracks', uris});
+                this.#deps.play({uri: SAVED_URI});
             },
         );
         line.add_child(item.actor);
@@ -99,7 +98,7 @@ export class PlaylistList implements Component {
         if (saved !== null && saved.tracks.length > 0) {
             const toggle = this.#toggleButton(SAVED_TITLE, box, () => {
                 if (box.get_n_children() > 0) return;
-                this.#fillTracks(box, saved.tracks, track => ({kind: 'tracks', uris, offsetUri: track.uri}), SAVED_TITLE);
+                this.#fillTracks(box, saved.tracks, track => ({uri: SAVED_URI, skipTo: track.uri}), SAVED_TITLE);
             });
             line.add_child(toggle);
         }
@@ -168,19 +167,17 @@ export class PlaylistList implements Component {
                     accessibleName: `Tocar a playlist ${playlist.title}`,
                 },
                 () => {
-                    this.#deps.play({kind: 'context', uri: playlist.uri});
+                    this.#deps.play({uri: playlist.uri});
                 },
             );
             line.add_child(item.actor);
             const tracks = column('frodo-spotify-tracks');
             tracks.visible = false;
-            if (this.#deps.spotify.canListItems(playlist)) {
-                line.add_child(
-                    this.#toggleButton(playlist.title, tracks, () => {
-                        this.#loadItems(playlist, tracks);
-                    }),
-                );
-            }
+            line.add_child(
+                this.#toggleButton(playlist.title, tracks, () => {
+                    this.#loadItems(playlist, tracks);
+                }),
+            );
             entry.add_child(line);
             entry.add_child(tracks);
             this.#list.add_child(entry);
@@ -194,7 +191,7 @@ export class PlaylistList implements Component {
         void this.#deps.spotify.playlistItems(playlist).then(
             tracks => {
                 if (this.#destroyed) return;
-                this.#fillTracks(box, tracks, track => ({kind: 'context', uri: playlist.uri, offsetUri: track.uri}), playlist.title);
+                this.#fillTracks(box, tracks, track => ({uri: playlist.uri, skipTo: track.uri}), playlist.title);
             },
             (error: unknown) => {
                 if (this.#destroyed) return;

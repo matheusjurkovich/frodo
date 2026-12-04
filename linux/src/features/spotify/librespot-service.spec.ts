@@ -1,20 +1,18 @@
 import {LibrespotService} from './librespot-service.js';
 import type {LibrespotChild, LibrespotChildHandlers, LibrespotHost} from './librespot-client.types.js';
 import {LIBRESPOT_SHA256, LIBRESPOT_VERSION} from './librespot.const.js';
-import {createSettings, settle} from '../../../tests/fixtures.js';
-import type {FrodoSettings} from '../../settings/frodo-settings.js';
+import {settle} from '../../../tests/fixtures.js';
 import {Timer} from '../../shared/timer.js';
 
 class FakeChild implements LibrespotChild {
     signals: string[] = [];
     alive = true;
-    exitOnTerm = true;
 
     constructor(readonly handlers: LibrespotChildHandlers) {}
 
     terminate(): void {
         this.signals.push('TERM');
-        if (this.exitOnTerm) this.exit();
+        this.exit();
     }
 
     kill(): void {
@@ -39,12 +37,9 @@ class FakeHost implements LibrespotHost {
     hash = LIBRESPOT_SHA256.x86_64;
     extracted: string[] = [];
     removed = 0;
-    authLines: string[] = [];
-    authOk = true;
     opened: string[] = [];
     spawned: string[][] = [];
     children: FakeChild[] = [];
-    playing = false;
     destroyed = false;
 
     machine(): Promise<string> {
@@ -89,25 +84,11 @@ class FakeHost implements LibrespotHost {
         return Promise.resolve();
     }
 
-    authenticate(_argv: string[], onLine: (line: string) => void): Promise<boolean> {
-        for (const line of this.authLines) onLine(line);
-        if (this.authOk) this.credentials = true;
-        return Promise.resolve(this.authOk);
-    }
-
-    cancelAuthenticate(): void {
-        this.authOk = false;
-    }
-
     spawn(argv: string[], handlers: LibrespotChildHandlers): LibrespotChild {
         this.spawned.push(argv);
         const child = new FakeChild(handlers);
         this.children.push(child);
         return child;
-    }
-
-    isPlaying(): Promise<boolean> {
-        return Promise.resolve(this.playing);
     }
 
     openUri(uri: string): void {
@@ -126,44 +107,55 @@ class FakeHost implements LibrespotHost {
 }
 
 describe('LibrespotService', () => {
-    let settings: FrodoSettings;
     let host: FakeHost;
     let now: number;
     let service: LibrespotService | null;
+    let ticks: Map<number, () => void>;
 
     function create(): LibrespotService {
-        service = new LibrespotService({settings, host, now: () => now});
+        service = new LibrespotService({host, now: () => now});
         return service;
     }
 
-    function ready(): LibrespotService {
+    function signedIn(): LibrespotService {
         host.installed = true;
         host.credentials = true;
         return create();
     }
 
+    function tick(seconds: number): void {
+        const callback = ticks.get(seconds);
+        if (callback === undefined) throw new Error(`nenhum timer de ${String(seconds)} s`);
+        callback();
+    }
+
     beforeEach(() => {
-        settings = createSettings();
-        settings.spotifyPlayer = 'librespot';
         host = new FakeHost();
         now = 1_000_000;
         service = null;
+        ticks = new Map();
+        spyOn(Timer.prototype, 'every').and.callFake((seconds: number, callback: () => void) => {
+            ticks.set(seconds, callback);
+        });
     });
 
     afterEach(() => {
         service?.destroy();
     });
 
-    it('sem binário fica missing; com binário e sem login, signed-out', () => {
+    it('sem binário fica missing; com binário e sem login, signed-out; com login, ready', () => {
         expect(create().status).toBe('missing');
         service?.destroy();
-        host.pathBinary = '/usr/bin/librespot';
+        host.pathBinary = '/usr/bin/go-librespot';
         const fromPath = create();
         expect(fromPath.status).toBe('signed-out');
         expect(fromPath.removable).toBeFalse();
+        service?.destroy();
+        host.credentials = true;
+        expect(create().status).toBe('ready');
     });
 
-    it('instala conferindo o SHA-512 da release', async () => {
+    it('instala conferindo o SHA-256 da release', async () => {
         const created = create();
         expect(await created.install()).toBeTrue();
         expect(host.extracted).toEqual([LIBRESPOT_VERSION]);
@@ -172,176 +164,108 @@ describe('LibrespotService', () => {
     });
 
     it('hash diferente não instala e avisa', async () => {
-        host.hash = '0'.repeat(128);
+        host.hash = '0'.repeat(64);
         const created = create();
         expect(await created.install()).toBeFalse();
         expect(host.extracted).toEqual([]);
         expect(created.status).toBe('missing');
-        expect(created.error).toBe('O download não bateu com a assinatura da release.');
+        expect(created.error).toContain('assinatura');
     });
 
-    it('arquitetura sem asset não baixa nada', async () => {
-        host.arch = 'armv7l';
-        const download = spyOn(host, 'download').and.callThrough();
+    it('processador sem asset fica unsupported', async () => {
+        host.arch = 'riscv64';
         const created = create();
         expect(await created.install()).toBeFalse();
-        expect(download).not.toHaveBeenCalled();
         expect(created.status).toBe('unsupported');
     });
 
-    it('login do player abre o endereço que o librespot imprime e fica pronto', async () => {
-        host.installed = true;
-        host.authLines = [
-            'running go-librespot',
-            'to complete authentication visit https://spotify.com/pair?code=AB12 and, if prompted, enter code AB12',
-            'https://spotify.com/pair?code=CD34',
-        ];
-        const created = create();
-        expect(await created.authenticate()).toBeTrue();
-        expect(host.opened).toEqual(['https://spotify.com/pair?code=AB12']);
-        expect(created.status).toBe('ready');
-        expect(created.ready).toBeTrue();
-    });
-
-    it('nada liga sem pedido', async () => {
-        ready();
-        await settle(5);
-        expect(host.spawned).toEqual([]);
-    });
-
-    it('start liga o librespot com os argumentos do frodo uma vez só', async () => {
-        const created = ready();
+    it('com login, liga direto com a API local', async () => {
+        const created = signedIn();
         expect(await created.start()).toBeTrue();
+        expect(created.status).toBe('running');
+        expect(host.spawned[0]).toContain('server.port=43118');
         expect(await created.start()).toBeTrue();
         expect(host.spawned.length).toBe(1);
-        expect(host.spawned[0]).toContain('--config_dir');
-        expect(host.spawned[0]).toContain('/config/frodo/librespot');
+    });
+
+    it('sem login, liga esperando o pareamento, abre o link uma vez e fica pronto ao gravar o login', async () => {
+        host.installed = true;
+        const created = create();
+        expect(await created.start()).toBeTrue();
+        expect(created.status).toBe('authenticating');
+        const line =
+            'level=info msg="to complete authentication visit https://spotify.com/pair?code=AB12 and, if prompted, enter code AB12"';
+        host.last().handlers.onStderr(line);
+        host.last().handlers.onStderr(line);
+        expect(host.opened).toEqual(['https://spotify.com/pair?code=AB12']);
+        created.reopenLogin();
+        expect(host.opened.length).toBe(2);
+        tick(1);
+        expect(created.status).toBe('authenticating');
+        host.credentials = true;
+        tick(1);
         expect(created.status).toBe('running');
     });
 
-    it('stop manda SIGTERM e o processo sai', async () => {
-        const created = ready();
+    it('pareamento que não termina em 5 min desliga e avisa', async () => {
+        host.installed = true;
+        const created = create();
         await created.start();
-        await created.stop();
+        now += 5 * 60_000;
+        tick(1);
+        await settle(2);
         expect(host.last().signals).toEqual(['TERM']);
+        expect(created.status).toBe('signed-out');
+        expect(created.error).toContain('login');
+    });
+
+    it('desliga 5 min depois de a aba sair de vista, nunca enquanto ela está à vista', async () => {
+        const created = signedIn();
+        created.hold(true);
+        await created.start();
+        now += 60 * 60_000;
+        tick(60);
+        expect(created.running).toBeTrue();
+        created.hold(false);
+        now += 4 * 60_000;
+        tick(60);
+        expect(created.running).toBeTrue();
+        now += 60_000;
+        tick(60);
+        await settle(1);
         expect(created.running).toBeFalse();
         expect(created.status).toBe('ready');
     });
 
-    it('stop manda SIGKILL se o SIGTERM não bastar em 3 s', async () => {
-        const once = spyOn(Timer.prototype, 'once').and.callFake((ms: number, callback: () => void) => {
-            if (ms === 3000) callback();
-        });
-        const created = ready();
+    it('duas quedas em um minuto viram erro com o fim do log', async () => {
+        const created = signedIn();
         await created.start();
-        host.last().exitOnTerm = false;
-        await created.stop();
-        expect(host.last().signals).toEqual(['TERM', 'KILL']);
-        once.and.callThrough();
-    });
-
-    it('destroy sempre encerra o filho', async () => {
-        const created = ready();
-        await created.start();
-        created.destroy();
-        service = null;
-        expect(host.last().signals).toContain('TERM');
-        expect(host.destroyed).toBeTrue();
-    });
-
-    it('destroy mata o filho que ignora o SIGTERM', async () => {
-        const once = spyOn(Timer.prototype, 'once').and.callFake((ms: number, callback: () => void) => {
-            if (ms === 3000) callback();
-        });
-        const created = ready();
-        await created.start();
-        host.last().exitOnTerm = false;
-        created.destroy();
-        service = null;
-        expect(host.last().signals).toEqual(['TERM', 'KILL']);
-        once.and.callThrough();
-    });
-
-    it('trocar para o app do Spotify desliga o player', async () => {
-        const created = ready();
-        await created.start();
-        settings.spotifyPlayer = 'app';
-        await settle(1);
-        expect(created.running).toBeFalse();
-    });
-
-    it('saída sozinha vira crashed; duas em um minuto viram erro com o stderr e não religa', async () => {
-        const created = ready();
-        await created.start();
-        host.last().handlers.onStderr('erro de áudio');
+        host.last().handlers.onStderr('linha final');
         host.last().exit();
         expect(created.status).toBe('crashed');
-        now += 10_000;
-        await created.start();
+        expect(await created.start()).toBeTrue();
         host.last().exit();
         expect(created.status).toBe('failed');
-        expect(created.error).toContain('erro de áudio');
-        now += 10_000;
+        expect(created.error).toContain('linha final');
         expect(await created.start()).toBeFalse();
-        expect(host.spawned.length).toBe(2);
-        now += 60_000;
-        expect(await created.start()).toBeTrue();
     });
 
-    it('uma faixa recusada não derruba o player', async () => {
-        const created = ready();
-        await created.start();
-        host.last().handlers.onStderr('level=warn msg="failed retrieving audio key: failed retrieving aes key with code 1"');
-        await settle(1);
-        expect(created.status).toBe('running');
-    });
-
-    it('quando o Spotify recusa a chave de várias faixas, desliga e deixa de estar pronto', async () => {
-        const created = ready();
-        await created.start();
-        for (let i = 0; i < 3; i++)
-            host.last().handlers.onStderr('level=warn msg="failed retrieving audio key: failed retrieving aes key with code 1"');
-        await settle(1);
-        expect(created.status).toBe('refused');
-        expect(created.error).toContain('recusou');
-        expect(created.running).toBeFalse();
-        expect(created.ready).toBeFalse();
-        expect(await created.start()).toBeFalse();
-        expect(host.spawned.length).toBe(1);
-        await created.remove();
-        expect(created.status).toBe('missing');
-    });
-
-    it('desliga por ociosidade depois dos minutos configurados sem tocar', async () => {
-        let tick: () => void = () => undefined;
-        spyOn(Timer.prototype, 'every').and.callFake((_seconds: number, callback: () => void) => {
-            tick = callback;
-        });
-        settings.librespotIdleMinutes = 5;
-        const created = ready();
-        await created.start();
-        host.playing = true;
-        now += 10 * 60_000;
-        tick();
-        await settle(1);
-        expect(created.running).toBeTrue();
-        host.playing = false;
-        now += 4 * 60_000;
-        tick();
-        await settle(1);
-        expect(created.running).toBeTrue();
-        now += 60_000;
-        tick();
-        await settle(1);
-        expect(created.running).toBeFalse();
-    });
-
-    it('remover desliga, apaga binário e login', async () => {
-        const created = ready();
+    it('remover desliga, apaga e volta para missing', async () => {
+        const created = signedIn();
         await created.start();
         await created.remove();
-        expect(host.last().alive).toBeFalse();
         expect(host.removed).toBe(1);
+        expect(created.running).toBeFalse();
         expect(created.status).toBe('missing');
+    });
+
+    it('destroy encerra o processo', async () => {
+        const created = signedIn();
+        await created.start();
+        const child = host.last();
+        created.destroy();
+        service = null;
+        expect(child.signals).toEqual(['TERM']);
+        expect(host.destroyed).toBeTrue();
     });
 });

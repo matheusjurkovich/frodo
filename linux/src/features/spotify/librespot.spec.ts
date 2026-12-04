@@ -3,7 +3,6 @@ import {
     authUrl,
     hasStoredCredentials,
     idleExpired,
-    isKeyRefused,
     keepLines,
     recentExits,
     recordExit,
@@ -57,9 +56,17 @@ describe('librespot', () => {
             '-c',
             'credentials.type=device_auth',
             '-c',
-            'mpris_enabled=true',
+            'mpris_enabled=false',
             '-c',
-            'initial_volume=70',
+            'server.enabled=true',
+            '-c',
+            'server.address=localhost',
+            '-c',
+            'server.port=43118',
+            '-c',
+            'metadata.enabled=true',
+            '-c',
+            'search.enabled=true',
         ]);
     });
 
@@ -70,11 +77,6 @@ describe('librespot', () => {
             ),
         ).toBe('https://spotify.com/pair?code=AB12');
         expect(authUrl('level=info msg="api server listening on 127.0.0.1:3678"')).toBeNull();
-    });
-
-    it('reconhece quando o Spotify recusa a chave da faixa', () => {
-        expect(isKeyRefused('level=error msg="failed retrieving audio key: failed retrieving aes key with code 1"')).toBeTrue();
-        expect(isKeyRefused('level=info msg="running go-librespot 0.10.7"')).toBeFalse();
     });
 
     it('só conta como logado com usuário gravado no state.json', () => {

@@ -1,12 +1,11 @@
 import {isObject, text} from '../../shared/json.js';
 import {
+    API_PORT,
     ARCH_ALIASES,
     AUTH_URL_PATTERN,
     DEVICE_NAME,
     EXIT_LIMIT,
     EXIT_WINDOW_MS,
-    INITIAL_VOLUME,
-    KEY_REFUSED_PATTERN,
     LIBRESPOT_RELEASE,
     LIBRESPOT_SHA256,
     STDERR_LINES,
@@ -31,18 +30,18 @@ export function runArgs(binary: string, configDir: string): string[] {
         'audio_backend=pulseaudio',
         'zeroconf_enabled=false',
         'credentials.type=device_auth',
-        'mpris_enabled=true',
-        `initial_volume=${String(INITIAL_VOLUME)}`,
+        'mpris_enabled=false',
+        'server.enabled=true',
+        'server.address=localhost',
+        `server.port=${String(API_PORT)}`,
+        'metadata.enabled=true',
+        'search.enabled=true',
     ];
     return [binary, '--config_dir', configDir, ...overrides.flatMap(value => ['-c', value])];
 }
 
 export function authUrl(line: string): string | null {
     return AUTH_URL_PATTERN.exec(line)?.[0] ?? null;
-}
-
-export function isKeyRefused(line: string): boolean {
-    return KEY_REFUSED_PATTERN.test(line);
 }
 
 export function hasStoredCredentials(stateJson: string): boolean {

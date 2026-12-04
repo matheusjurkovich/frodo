@@ -1,29 +1,14 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
-import {Timer} from '../../shared/timer.js';
-import {
-    AUTH_POLL_SECONDS,
-    AUTH_TIMEOUT_MS,
-    BIN_SUBDIR,
-    BINARY_NAME,
-    CONFIG_SUBDIR,
-    DOWNLOAD_TIMEOUT_SECONDS,
-    MPRIS_PATH,
-    MPRIS_PLAYER,
-    STATE_FILE,
-    VERSION_FILE,
-} from './librespot-client.const.js';
+import {BIN_SUBDIR, BINARY_NAME, CONFIG_SUBDIR, DOWNLOAD_TIMEOUT_SECONDS, STATE_FILE, VERSION_FILE} from './librespot-client.const.js';
 import type {LibrespotChild, LibrespotChildHandlers, LibrespotHost} from './librespot-client.types.js';
 import {hasStoredCredentials} from './librespot.js';
-import {MPRIS_NAME} from './librespot.const.js';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_check_async', 'wait_check_finish');
-Gio._promisify(Gio.Subprocess.prototype, 'wait_async', 'wait_finish');
 Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async', 'read_line_finish');
 Gio._promisify(Gio.InputStream.prototype, 'read_bytes_async', 'read_bytes_finish');
-Gio._promisify(Gio.DBusConnection.prototype, 'call', 'call_finish');
 Gio._promisify(Soup.Session.prototype, 'send_async', 'send_finish');
 
 async function readLines(stream: Gio.InputStream, onLine: (line: string) => void, cancellable: Gio.Cancellable): Promise<void> {
@@ -48,9 +33,6 @@ export class LibrespotClient implements LibrespotHost {
     readonly #binDir = GLib.build_filenamev([GLib.get_user_data_dir(), ...BIN_SUBDIR]);
     readonly #session = new Soup.Session({timeout: DOWNLOAD_TIMEOUT_SECONDS, user_agent: 'frodo'});
     readonly #cancellable = new Gio.Cancellable();
-    readonly #authTimer = new Timer();
-    readonly #authPoll = new Timer();
-    #auth: Gio.Subprocess | null = null;
 
     get #ownPath(): string {
         return GLib.build_filenamev([this.#binDir, BINARY_NAME]);
@@ -168,39 +150,6 @@ export class LibrespotClient implements LibrespotHost {
         return Promise.resolve();
     }
 
-    async authenticate(argv: string[], onLine: (line: string) => void): Promise<boolean> {
-        this.cancelAuthenticate();
-        try {
-            GLib.mkdir_with_parents(this.configDir, 0o700);
-            const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE);
-            this.#auth = process;
-            this.#authTimer.once(AUTH_TIMEOUT_MS, () => {
-                this.cancelAuthenticate();
-            });
-            this.#authPoll.every(AUTH_POLL_SECONDS, () => {
-                if (!this.hasCredentials()) return;
-                process.send_signal(15);
-            });
-            const stdout = process.get_stdout_pipe();
-            if (stdout !== null) void readLines(stdout, onLine, this.#cancellable);
-            await process.wait_async(this.#cancellable);
-            return this.hasCredentials();
-        } catch {
-            return false;
-        } finally {
-            this.#authTimer.stop();
-            this.#authPoll.stop();
-            this.#auth = null;
-        }
-    }
-
-    cancelAuthenticate(): void {
-        this.#auth?.force_exit();
-        this.#auth = null;
-        this.#authTimer.stop();
-        this.#authPoll.stop();
-    }
-
     spawn(argv: string[], handlers: LibrespotChildHandlers): LibrespotChild | null {
         try {
             const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE);
@@ -230,25 +179,6 @@ export class LibrespotClient implements LibrespotHost {
         }
     }
 
-    async isPlaying(): Promise<boolean> {
-        try {
-            const reply = await Gio.DBus.session.call(
-                MPRIS_NAME,
-                MPRIS_PATH,
-                'org.freedesktop.DBus.Properties',
-                'Get',
-                new GLib.Variant('(ss)', [MPRIS_PLAYER, 'PlaybackStatus']),
-                null,
-                Gio.DBusCallFlags.NONE,
-                2000,
-                this.#cancellable,
-            );
-            return JSON.stringify(reply.recursiveUnpack()) === '["Playing"]';
-        } catch {
-            return false;
-        }
-    }
-
     openUri(uri: string): void {
         try {
             Gio.AppInfo.launch_default_for_uri(uri, null);
@@ -258,9 +188,6 @@ export class LibrespotClient implements LibrespotHost {
     }
 
     destroy(): void {
-        this.cancelAuthenticate();
-        this.#authTimer.destroy();
-        this.#authPoll.destroy();
         this.#cancellable.cancel();
         this.#session.abort();
     }

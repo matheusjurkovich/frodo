@@ -63,8 +63,5 @@ export type FrodoIconName =
     | 'memory'
     | 'graphics-card'
     | 'hard-drives'
-    | 'shuffle'
-    | 'repeat'
-    | 'repeat-once'
     | 'search'
     | 'spotify';

@@ -12,7 +12,6 @@ import {
     GITHUB_ALERT_KINDS,
     GITHUB_AUTH_MODES,
     GITHUB_SCOPES,
-    SPOTIFY_PLAYERS,
 } from './schema-values.const.js';
 import type {TabId} from './schema-values.types.js';
 import {parseProfiles} from './claude-profile.js';
@@ -154,15 +153,6 @@ export const accessors = {
     githubNotify: bool('github-notify'),
     githubBadge: bool('github-badge'),
     githubPollMinutes: int('github-poll-minutes'),
-    spotifyClientId: accessor<'spotify-client-id', string>(
-        'spotify-client-id',
-        settings => settings.get_string('spotify-client-id').trim(),
-        (settings, value) => {
-            settings.set_string('spotify-client-id', value.trim());
-        },
-    ),
-    spotifyPlayer: choice('spotify-player', SPOTIFY_PLAYERS, 'app'),
-    librespotIdleMinutes: int('librespot-idle-minutes'),
 };
 
 const SettingsBase = class {
