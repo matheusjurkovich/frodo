@@ -160,7 +160,7 @@ npm run screenshots  # build + headless com dados de exemplo: regrava docs/*.png
   de release antes do merge.
 - `CHANGELOG.md` é gerado pelo release-please e fica fora do Prettier (`.prettierignore`).
 - O repositório precisa de Settings › Actions › General › "Allow GitHub Actions to create and approve pull requests" ligado.
-- O zip é o que vai para o extensions.gnome.org. Os logos do Claude, Codex e Google ficam no pacote por escolha do dono, mesmo
+- O zip é o que vai para o extensions.gnome.org. Os logos do Claude, Codex, Google e Spotify ficam no pacote por escolha do dono, mesmo
   que a revisão de lá possa pedir a troca.
 
 ## Verificar no shell
