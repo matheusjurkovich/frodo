@@ -1,0 +1,189 @@
+# Spotify na ilha (Linux) — design
+
+Data: 2026-12-04. Só Linux (`linux/`); o macOS não acompanha nesta rodada.
+
+Sem desenho no canvas ainda. A aba segue o layout de duas colunas das outras e os componentes de `src/shared/ui/`; onde este
+documento cala, vale a aba GitHub como referência visual.
+
+## Por quê
+
+O dono ouve Spotify o dia todo e hoje a ilha só mostra a faixa e play/pause/anterior/próxima no card de mídia da aba Geral
+(MPRIS). Para trocar de música ou de playlist ele precisa abrir o Spotify. A aba Spotify deixa pesquisar, escolher playlist e
+controlar o player sem sair da ilha.
+
+## Escopo
+
+| Item                    | Tipo | Resumo                                                                                        |
+| ----------------------- | ---- | --------------------------------------------------------------------------------------------- |
+| Login no Spotify        | feat | OAuth com PKCE pelo navegador, Client ID do próprio dono, refresh token no chaveiro           |
+| Serviço do Spotify      | feat | Web API pelo `Soup`: pesquisa, playlists, iniciar reprodução, dispositivos, aleatório/repetir |
+| Aba Spotify             | feat | Pesquisa, resultados, suas playlists, tocando agora e dispositivo                             |
+| Configurações › Spotify | feat | Client ID, endereço de retorno para copiar, conectar e desconectar                            |
+
+Não-objetivos: macOS; criar, editar ou seguir playlist; curtir música; fila (ver e reordenar); letras; podcasts e
+audiolivros; mostrar a lista de faixas de playlist de outra pessoa (a API não entrega desde fevereiro de 2026); mais de uma
+conta; distribuir um Client ID do Frodo.
+
+Anti-objetivos: guardar refresh token ou access token no GSettings, em arquivo do Frodo ou em log; servidor HTTP aberto fora
+do login; poll da Web API com a ilha fechada; reimplementar o que o MPRIS já faz bem (faixa, capa, play/pause, anterior,
+próxima do player local).
+
+## Restrições da Web API (fevereiro de 2026)
+
+Fonte: https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide
+
+- App em modo de desenvolvimento: o dono precisa de Premium (o dono tem), até 5 usuários por app. Por isso cada pessoa cria o
+  próprio app no painel de desenvolvedor e cola o Client ID; o Frodo não embute um.
+- `GET /search`: no máximo 10 itens por tipo (`limit` ≤ 10), paginar com `offset`.
+- `GET /me/playlists` continua. `GET /playlists/{id}/items` (antes `/tracks`) só para playlist que o usuário criou ou em que
+  colabora; nas outras vem só metadado. Tocar a playlist inteira (`context_uri`) funciona para todas.
+- `GET /me` perdeu `country`, `email`, `product` e outros: não dá para checar Premium pela API; tratar
+  `403 PREMIUM_REQUIRED` no player.
+- Cota contada por conta de desenvolvedor; estouro devolve `429` com `reason: QUOTA_EXCEEDED`.
+- Redirect URI: só `https` ou loopback literal (`http://127.0.0.1:<porta>`); `localhost` é recusado.
+
+## Abordagens consideradas
+
+| Abordagem                                                                 | Prós                                                                       | Contras                                                                                 |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **A. Web API para buscar e tocar, MPRIS para o estado local** (escolhida) | Pesquisa e playlists; tocar em qualquer dispositivo; estado local sem rede | Login e Client ID próprio; cota do modo dev                                             |
+| B. Web API para buscar, `OpenUri` do MPRIS para tocar                     | Tocar sem rede                                                             | `OpenUri` do Spotify no Linux é instável (relatos de abrir sem tocar); só no computador |
+| C. Só MPRIS (player grande, sem pesquisa)                                 | Sem login                                                                  | Não pesquisa nem lista playlists, que é o que o dono pediu                              |
+
+O dono escolheu Web API com Premium (A). `OpenUri` fica como alternativa de quem constrói, se o `PUT /me/player/play`
+der problema com o cliente local.
+
+## 1. Login
+
+Domínio novo `src/features/spotify/`, sem importar outra feature.
+
+- Chave `spotify-client-id` (`s`, padrão `''`). O Client ID não é segredo; pode ir para o GSettings.
+- Redirect URI fixo `http://127.0.0.1:43117/callback` (porta em `spotify-client.const.ts`). As configurações mostram o
+  endereço com botão Copiar, porque o dono precisa cadastrá-lo no app do Spotify.
+- Conectar (só por clique do usuário): gera `code_verifier` (64 bytes aleatórios em base64url) e `code_challenge` (SHA-256,
+  base64url, `GLib.Checksum`), `state` aleatório; sobe um `Soup.Server` em `127.0.0.1:43117` e abre no navegador
+  `https://accounts.spotify.com/authorize?response_type=code&client_id=…&scope=…&redirect_uri=…&code_challenge_method=S256&code_challenge=…&state=…`
+  (`Gio.AppInfo.launch_default_for_uri`).
+- O servidor aceita um só `GET /callback`: confere `state`, responde uma página curta em pt-BR ("Pode fechar esta aba e
+  voltar à ilha.") e para. Para também em 5 min sem resposta, no Cancelar e no `destroy()`. Porta ocupada: estado de erro
+  "A porta 43117 está ocupada".
+- Troca o `code` em `POST https://accounts.spotify.com/api/token` (`grant_type=authorization_code`, `code_verifier`,
+  `client_id`, `redirect_uri`, `application/x-www-form-urlencoded`).
+- Escopos: `user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private
+playlist-read-collaborative`.
+- Refresh token no chaveiro: `Secret.password_store`, schema `io.github.matheusjurkovich.frodo.Spotify`, atributo
+  `kind: 'refresh'`. Access token só em memória, renovado com `grant_type=refresh_token` quando falta menos de 60 s ou quando
+  a API devolve 401. O Spotify pode devolver refresh token novo; se vier, substitui o do chaveiro.
+- Refresh recusado (`invalid_grant`) ou Client ID trocado: apaga o refresh token, estado `signed-out`.
+- Desconectar apaga o refresh token e limpa o estado.
+
+Estados do serviço: `no-client-id`, `signed-out`, `connecting`, `ready`, `error` (com mensagem).
+
+## 2. Serviço do Spotify
+
+`spotify-client.ts` (`gi://Soup`, `gi://Secret`, servidor do login) e `spotify-service.ts` (estado, eventos), como no
+GitHub. Endpoint `https://api.spotify.com/v1`, `Authorization: Bearer <access>`. Parse de resposta, montagem de URL e
+classificação de erro são regra pura (`spotify.ts`) com spec.
+
+Chamadas:
+
+| Ação                      | Requisição                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| Conta                     | `GET /me` → `display_name`, `id`                                                    |
+| Pesquisar                 | `GET /search?q=…&type=track,playlist,album,artist&limit=10&offset=…`                |
+| Suas playlists            | `GET /me/playlists?limit=50` (paginar até 200)                                      |
+| Faixas da playlist        | `GET /playlists/{id}/items?limit=50` (só as do dono ou colaborativas)               |
+| Estado do player          | `GET /me/player`                                                                    |
+| Dispositivos              | `GET /me/player/devices`                                                            |
+| Tocar                     | `PUT /me/player/play?device_id=…` com `{uris: [...]}` ou `{context_uri, offset}`    |
+| Pausar, próxima, anterior | `PUT /me/player/pause`, `POST /me/player/next`, `POST /me/player/previous`          |
+| Aleatório, repetir        | `PUT /me/player/shuffle?state=…`, `PUT /me/player/repeat?state=off\|context\|track` |
+| Volume                    | `PUT /me/player/volume?volume_percent=…`                                            |
+| Trocar dispositivo        | `PUT /me/player` com `{device_ids: [id], play: true}`                               |
+
+Quando o player ativo é o Spotify deste computador (`org.mpris.MediaPlayer2.spotify` no MPRIS), faixa, capa, posição e
+play/pause/anterior/próxima vêm do `MediaService` que já existe, sem rede. A Web API entra para tocar algo escolhido,
+aleatório, repetir, volume e dispositivo, e para o estado quando o som está em outro dispositivo.
+
+Poll de `GET /me/player`: só com a aba Spotify à vista (`whileMapped`), a cada 5 s, e só quando o player local não é o
+ativo. Com a ilha fechada não há nenhuma chamada.
+
+Tocar sem dispositivo ativo (`404 NO_ACTIVE_DEVICE` ou lista vazia): se o Spotify não está aberto, abre o app (`spotify.desktop`
+pelo `Gio.DesktopAppInfo`, ação do usuário), espera o dispositivo deste computador aparecer em `/me/player/devices` (até 15 s,
+a cada 1 s) e repete o pedido. Sem aparecer: "Abra o Spotify neste computador ou no celular e tente de novo."
+
+Erros, regra pura:
+
+| Resposta                      | Estado / texto                                                    |
+| ----------------------------- | ----------------------------------------------------------------- |
+| 401 depois de renovar         | `signed-out`                                                      |
+| 403 `PREMIUM_REQUIRED`        | "O Spotify só deixa controlar o player com Premium."              |
+| 403 com o usuário fora do app | "Esta conta não está na lista de usuários do seu app do Spotify." |
+| 404 `NO_ACTIVE_DEVICE`        | fluxo acima                                                       |
+| 429 (`QUOTA_EXCEEDED` ou não) | respeita `Retry-After`; "Muitas chamadas ao Spotify, aguarde."    |
+| Rede fora, 5xx                | mantém os dados, "Sem conexão com o Spotify"                      |
+
+O serviço emite `changed`. Pesquisa e listas são pedidas pela aba e devolvidas por promessa; a última pesquisa vale (um
+`Gio.Cancellable` por pesquisa, a anterior é cancelada).
+
+## 3. Aba Spotify
+
+`src/tabs/spotify/`, `TabId` novo `spotify`, rótulo "Spotify", ícone `music` (já existe; o logo do Spotify fica de fora por
+causa das regras de marca). Entra no fim de `TAB_IDS`; no `tab-order` padrão depois de `general`. Quem já tem `tab-order`
+gravado recebe a aba no fim, visível.
+
+Coluna principal:
+
+- Campo de pesquisa (`St.Entry`, dica "Pesquisar músicas, artistas, álbuns e playlists"), com espera de 400 ms depois da
+  última tecla e mínimo de 2 caracteres. Enter pesquisa na hora.
+- Segmentado com contagem: Músicas, Artistas, Álbuns, Playlists.
+- Lista de resultados: capa pequena, título, subtítulo (artistas · álbum, ou dono da playlist), duração nas músicas. Clicar
+  toca: música → `{uris: [uri]}`; álbum ou playlist → `{context_uri}`; artista → `{context_uri}` do artista. Botão "Mais
+  resultados" pagina com `offset` de 10 em 10.
+- Sem pesquisa, a coluna mostra "Suas playlists": capa, nome, número de faixas. Clicar toca a playlist; o botão de
+  expandir mostra as faixas quando a API entrega (do dono ou colaborativa), e clicar numa faixa toca a playlist a partir dela
+  (`offset: {uri}`).
+
+Coluna lateral:
+
+- "Tocando agora": capa, título, artista, barra de progresso, anterior, play/pause, próxima, aleatório, repetir (três
+  estados) e volume. O card de mídia da aba Geral não pode ser importado (aba não importa aba): quem constrói extrai o que
+  for comum para `src/shared/ui/` recebendo uma interface, ou monta um card próprio.
+- "Tocando em": dispositivo atual e lista de dispositivos ao clicar (`islandMenu`); escolher transfere a reprodução.
+- Linha da conta: nome do usuário e engrenagem que abre Configurações › Spotify.
+
+Estados sem dados: `no-client-id` e `signed-out` ("Conecte o Spotify para pesquisar e tocar", botão que abre Configurações ›
+Spotify); `connecting` ("Termine o login no navegador", botão Cancelar); erro com o texto da tabela.
+
+Capas: baixar a menor imagem (`images` com a menor largura ≥ 64) para `GLib.get_user_cache_dir()/frodo/spotify/` pelo
+`Soup`, com nome pelo hash da URL, e mostrar com `St.Bin` + `background-image` como o card de mídia faz. Cache limitado
+(apagar as mais antigas acima de 200 arquivos).
+
+## 4. Configurações › Spotify
+
+Seção nova `src/tabs/settings/spotify-section.ts`, depois de GitHub:
+
+- **App do Spotify**: passo a passo curto ("Crie um app em developer.spotify.com/dashboard, marque Web API, cadastre o
+  endereço abaixo e cole o Client ID"), botão que abre o painel, o endereço de retorno com Copiar e o campo "Client ID" com
+  Salvar (32 caracteres hexadecimais; outro formato não entra).
+- **Conta**: "Não conectado" / "Conectado como <nome>" / erro; botão Conectar ou Desconectar.
+
+## Restrições
+
+- Regras do `linux/CLAUDE.md`: camadas, serviço sem UI, `Disposables`, cor só no CSS, texto em pt-BR, sem comentário, sem
+  dependência npm, `.const.ts` e `.types.ts`.
+- `gi://Soup` e `gi://Secret` só no `spotify-client.ts`/`spotify-service.ts`.
+- O `Soup.Server` existe só durante o login e escuta só em `127.0.0.1`.
+- PKCE, parse das respostas, classificação de erro, montagem de URL e escolha da imagem são regra pura com spec.
+- Serviço testado com transporte, chaveiro e servidor falsos; nada de rede ou chaveiro real nos testes.
+- O `settle` do `github-client.ts` vira helper em `src/shared/` se o Spotify precisar dele (feature não importa feature).
+
+## Deixado para quem constrói
+
+Nomes de arquivo e de classe; divisão entre cliente e serviço; se o card "Tocando agora" sai de `shared/ui/` ou é próprio;
+ordem dos commits; textos de erro além dos citados; tamanho exato das capas; se vale cachear "Suas playlists" entre aberturas
+da aba. Se `PUT /me/player/play` falhar com o cliente local mesmo com dispositivo ativo, testar `OpenUri` do MPRIS como
+alternativa e registrar aqui.
+
+Docs: atualizar `linux/README.md` (aba nova, como criar o app do Spotify), `linux/CLAUDE.md` (layout com `features/spotify`
+e `tabs/spotify`, aba nova na lista) e regravar as imagens com `npm run screenshots` se a aba aparecer nelas.
