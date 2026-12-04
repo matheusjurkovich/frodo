@@ -8,6 +8,7 @@ import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
 import {iconButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
 import {card, cardHeading, emptyState} from '../../shared/ui/card.js';
+import {FaultBanner} from '../../shared/ui/fault-banner.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {whileMapped} from '../../shared/ui/lifecycle.js';
@@ -19,6 +20,7 @@ import {NowPlayingCard} from './now-playing-card.js';
 import {PlaylistList} from './playlist-list.js';
 import {ResultRow} from './result-row.js';
 import {
+    DEVICE_TYPES,
     GATE,
     KIND_OPTIONS,
     LOADING_MORE,
@@ -29,7 +31,10 @@ import {
     MIN_QUERY,
     MORE_RESULTS,
     NO_RESULTS,
+    OTHER_DEVICE,
+    PLAY_FAILED,
     PLAY_PREFIX,
+    PLAYING_NOW,
     SEARCH_DELAY_MS,
     SEARCH_FAILED,
 } from './spotify-page.const.js';
@@ -44,7 +49,9 @@ export class SpotifyPage implements Component {
     readonly #live = new Disposables();
     readonly #searchTimer = this.#disposables.own(new Timer());
     readonly #note = label('', 'frodo-dim');
-    readonly #notice = wrappedLabel('', 'frodo-github-error');
+    readonly #banner = new FaultBanner();
+    #searchError: string | null = null;
+    #dismissed: string | null = null;
     readonly #searchBox = row('frodo-spotify-search');
     readonly #entry = new St.Entry({
         style_class: 'frodo-entry',
@@ -153,7 +160,7 @@ export class SpotifyPage implements Component {
         gateButtons.add_child(this.#gateCancel);
         for (const child of [this.#gateTitle, this.#gateBody, gateButtons, this.#gateStatus]) this.#gate.add_child(child);
 
-        for (const child of [head, this.#notice, this.#searchBox, this.#resultsBox, this.#playlists.actor, this.#gate])
+        for (const child of [head, this.#banner.actor, this.#searchBox, this.#resultsBox, this.#playlists.actor, this.#gate])
             main.add_child(child);
 
         const side = column('frodo-spotify-side');
@@ -248,10 +255,11 @@ export class SpotifyPage implements Component {
             if (results === null) return;
             this.#query = query;
             this.#results = results;
-            this.#notice.visible = false;
+            this.#searchError = null;
+            this.#syncBanner();
         } catch (error) {
-            this.#notice.text = error instanceof Error ? error.message : SEARCH_FAILED;
-            this.#notice.visible = true;
+            this.#searchError = error instanceof Error ? error.message : SEARCH_FAILED;
+            this.#syncBanner();
             return;
         }
         this.#syncMode();
@@ -270,8 +278,8 @@ export class SpotifyPage implements Component {
             this.#results = {...current, [this.#kind]: [...current[this.#kind], ...next[this.#kind]]};
             this.#renderResults();
         } catch (error) {
-            this.#notice.text = error instanceof Error ? error.message : SEARCH_FAILED;
-            this.#notice.visible = true;
+            this.#searchError = error instanceof Error ? error.message : SEARCH_FAILED;
+            this.#syncBanner();
         } finally {
             this.#loadingMore = false;
             setButtonText(this.#more, MORE_RESULTS);
@@ -346,7 +354,7 @@ export class SpotifyPage implements Component {
         const choices: DeviceChoice[] = devices.map(device => ({
             id: device.id,
             name: device.name === localName ? LOCAL_NAME : device.name,
-            subtitle: device.active ? 'tocando' : device.type,
+            subtitle: device.active ? PLAYING_NOW : (DEVICE_TYPES[device.type] ?? OTHER_DEVICE),
             active: device.active,
         }));
         if (!devices.some(device => device.name === localName)) {
@@ -376,7 +384,7 @@ export class SpotifyPage implements Component {
         this.#resultsBox.visible = searching;
         this.#playlists.actor.visible = ready && !searching;
         this.#gate.visible = !ready;
-        this.#note.text = searching ? `Resultados para “${this.#query}”` : ready ? '' : 'Só o player deste computador';
+        this.#note.text = searching ? `Resultados para “${this.#query}”` : '';
         this.#note.visible = this.#note.text !== '';
         if (ready && !searching) void this.#playlists.load();
     }
@@ -399,8 +407,7 @@ export class SpotifyPage implements Component {
         setButtonText(this.#gatePrimary, gate.primary);
         this.#gateCancel.visible = spotify.status === 'connecting';
         this.#gateStatus.visible = spotify.status === 'connecting';
-        this.#notice.text = spotify.notice ?? '';
-        this.#notice.visible = spotify.notice !== null;
+        this.#syncBanner();
         this.#clear.visible = this.#entry.text !== '';
         this.#syncMode();
 
@@ -416,11 +423,60 @@ export class SpotifyPage implements Component {
         const active = spotify.devices.find(device => device.active) ?? spotify.player?.device ?? null;
         this.#devices.device = active === null || active.name === this.#soloist.deviceName ? LOCAL_NAME : active.name;
         this.#devices.actor.visible = ready;
+        this.#now.actor.visible = ready;
         this.#now.sync();
         this.#syncPlaying();
     }
 
+    #syncBanner(): void {
+        const notice = this.#spotify.notice;
+        if (notice !== null && notice !== this.#dismissed) {
+            this.#banner.show({
+                tone: 'warn',
+                title: PLAY_FAILED,
+                body: notice,
+                primary: {label: 'Configurações do Spotify', run: this.#openSettings},
+                secondary: {
+                    label: 'Fechar',
+                    run: () => {
+                        this.#dismiss(notice);
+                    },
+                },
+            });
+            return;
+        }
+        const failed = this.#searchError;
+        if (failed !== null) {
+            this.#banner.show({
+                tone: 'warn',
+                title: SEARCH_FAILED,
+                body: failed,
+                primary: {
+                    label: 'Tentar de novo',
+                    run: () => {
+                        void this.#search();
+                    },
+                },
+                secondary: {
+                    label: 'Fechar',
+                    run: () => {
+                        this.#dismiss(null);
+                    },
+                },
+            });
+            return;
+        }
+        this.#banner.show(null);
+    }
+
+    #dismiss(notice: string | null): void {
+        if (notice === null) this.#searchError = null;
+        else this.#dismissed = notice;
+        this.#syncBanner();
+    }
+
     destroy(): void {
+        this.#banner.destroy();
         this.#live.dispose();
         this.#disposables.dispose();
         for (const {row: item} of this.#rows) item.destroy();

@@ -14,7 +14,7 @@ import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
 import {cover, setCover} from './cover.js';
-import {NEXT_REPEAT, REPEAT_NAMES} from './now-playing-card.const.js';
+import {NEXT_REPEAT, REPEAT_NAMES, SHUFFLE_NAMES} from './now-playing-card.const.js';
 import type {NowPlayingDependencies} from './now-playing-card.types.js';
 import {NOTHING_PLAYING, STARTING_PLAYER, TICK_SECONDS, VOLUME_DELAY_MS} from './spotify-page.const.js';
 
@@ -74,7 +74,7 @@ export class NowPlayingCard implements Component {
 
         this.#shuffle = iconButton(
             frodoIcon('shuffle'),
-            'Aleatório',
+            SHUFFLE_NAMES.off,
             () => {
                 void spotify.setShuffle(!(spotify.player?.shuffle ?? false));
             },
@@ -165,7 +165,9 @@ export class NowPlayingCard implements Component {
         const playing = player?.playing ?? false;
         setIcon(this.#playPause, playing ? 'pause' : 'play');
         this.#playPause.accessible_name = playing ? 'Pausar' : 'Tocar';
-        setOn(this.#shuffle, player?.shuffle ?? false);
+        const shuffle = player?.shuffle ?? false;
+        setOn(this.#shuffle, shuffle);
+        this.#shuffle.accessible_name = shuffle ? SHUFFLE_NAMES.on : SHUFFLE_NAMES.off;
         const repeat = player?.repeat ?? 'off';
         setIcon(this.#repeat, repeat === 'track' ? 'repeat-once' : 'repeat');
         setOn(this.#repeat, repeat !== 'off');

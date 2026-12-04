@@ -2427,6 +2427,7 @@
     background-color: rgba(23, 23, 26, 0.25);
 }
 
+.frodo-surface-glass .frodo-spotify-cover-empty,
 .frodo-surface-glass .frodo-button-control,
 .frodo-surface-glass .frodo-kbd,
 .frodo-surface-glass .frodo-chip-neutral,
@@ -3727,10 +3728,6 @@
     color: #f4f4f5;
 }
 
-.frodo-spotify-row:checked .frodo-spotify-row-title {
-    color: #86efac;
-}
-
 .frodo-spotify-row-subtitle,
 .frodo-spotify-row-meta {
     font-size: 12px;
@@ -3769,8 +3766,8 @@
 }
 
 .frodo-spotify-cover-empty {
-    background-color: #1e7a45;
-    color: #ffffff;
+    background-color: #232327;
+    color: #a1a1aa;
 }
 
 .frodo-spotify-cover-empty StIcon {
@@ -3800,7 +3797,7 @@
 }
 
 .frodo-spotify-toggle-on {
-    color: #86efac;
+    color: st-mix(-st-accent-color, #ffffff, 70%);
 }
 
 .frodo-spotify-volume {
@@ -3821,6 +3818,15 @@
 
 .frodo-spotify-gate-buttons {
     spacing: 8px;
+}
+
+.frodo-spotify-note {
+    margin-left: 0;
+    padding: 0 16px 12px;
+}
+
+.frodo-spotify-connect:insensitive {
+    color: #71717a;
 }
 
 .frodo-spotify-player-box,

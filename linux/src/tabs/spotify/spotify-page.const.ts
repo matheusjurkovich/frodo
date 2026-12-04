@@ -47,11 +47,33 @@ export const LOADING_MORE = 'Carregando mais 10…';
 
 export const SEARCH_FAILED = 'A pesquisa falhou.';
 
+export const PLAY_FAILED = 'Não deu para tocar';
+
+export const PLAYING_NOW = 'Tocando agora';
+
+export const DEVICE_TYPES: Record<string, string> = {
+    Computer: 'Computador',
+    Smartphone: 'Celular',
+    Tablet: 'Tablet',
+    Speaker: 'Caixa de som',
+    TV: 'TV',
+    AVR: 'Receiver',
+    STB: 'TV box',
+    AudioDongle: 'Adaptador de áudio',
+    GameConsole: 'Videogame',
+    CastVideo: 'Chromecast',
+    CastAudio: 'Chromecast de áudio',
+    Automobile: 'Carro',
+    Smartwatch: 'Relógio',
+};
+
+export const OTHER_DEVICE = 'Outro dispositivo';
+
 export const NO_RESULTS = 'Nada encontrado neste tipo.';
 
 export const NO_PLAYLISTS = 'Nenhuma playlist na sua conta.';
 
-export const NOTHING_PLAYING = 'Nada tocando. Pesquise ou escolha uma playlist.';
+export const NOTHING_PLAYING = 'Nada tocando agora.';
 
 export const STARTING_PLAYER = 'Ligando o player…';
 
