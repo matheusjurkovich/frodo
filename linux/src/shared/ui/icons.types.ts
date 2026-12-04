@@ -66,4 +66,5 @@ export type FrodoIconName =
     | 'shuffle'
     | 'repeat'
     | 'repeat-once'
-    | 'search';
+    | 'search'
+    | 'spotify';
