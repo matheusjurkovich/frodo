@@ -8,6 +8,8 @@ import {CodexUsage} from '../features/codex/codex-service.js';
 import {GeminiUsage} from '../features/gemini/gemini-service.js';
 import {GitHubClient} from '../features/github/github-client.js';
 import {GitHubService} from '../features/github/github-service.js';
+import {launchSpotifyApp, localDeviceNames, SpotifyClient} from '../features/spotify/spotify-client.js';
+import {SpotifyService} from '../features/spotify/spotify-service.js';
 import {MediaService} from '../features/media/media-service.js';
 import {CalendarAccounts} from '../features/meetings/calendar-accounts-service.js';
 import {UpcomingMeeting} from '../features/meetings/meetings-service.js';
@@ -57,6 +59,9 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const wifi = disposables.own(new WifiFailure());
     const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
+    const spotify = disposables.own(
+        new SpotifyService({settings, backend: new SpotifyClient(), launchApp: launchSpotifyApp, localNames: localDeviceNames()}),
+    );
     disposables.own(new MemoryAlert(state));
     disposables.own(new BatteryAlert(state));
     const notifier = disposables.own(new ProviderNotifier());
@@ -83,6 +88,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
         meetings,
         performance,
         github,
+        spotify,
         wifi,
         background,
         calendar,

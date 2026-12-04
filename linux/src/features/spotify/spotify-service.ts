@@ -1,0 +1,556 @@
+import {Disposables} from '../../shared/disposables.js';
+import {Emitter} from '../../shared/emitter.js';
+import {Timer} from '../../shared/timer.js';
+import type {FrodoSettings} from '../../settings/frodo-settings.js';
+import {
+    authorizeUrl,
+    base64url,
+    challengeFromSha256Hex,
+    codeExchangeBody,
+    isInvalidGrant,
+    isValidClientId,
+    needsRefresh,
+    parseCallback,
+    parseQuery,
+    parseTokenResponse,
+    refreshBody,
+} from './spotify-auth.js';
+import {TOKEN_URL} from './spotify-auth.const.js';
+import type {TokenSet} from './spotify-auth.types.js';
+import type {HttpMethod, SpotifyBackend} from './spotify-client.types.js';
+import {
+    canListItems,
+    classifyError,
+    findLocalDevice,
+    parseAccount,
+    parseDevices,
+    parsePlayer,
+    parsePlaylistItems,
+    parsePlaylists,
+    parseSearch,
+    playBody,
+    searchUrl,
+} from './spotify.js';
+import {PLAYLIST_ITEMS_LIMIT, PLAYLISTS_LIMIT, SPOTIFY_API} from './spotify.const.js';
+import {
+    DEVICE_POLL_MS,
+    DEVICE_WAIT_MS,
+    LOGIN_FAILED,
+    LOGIN_TIMEOUT_MS,
+    NO_DEVICE,
+    PLAYLIST_PAGES_MAX,
+    PORT_BUSY,
+    WATCH_SECONDS,
+} from './spotify-service.const.js';
+import type {LocalPlayer, SpotifyServiceDependencies, SpotifyServiceEvents, SpotifyStatus} from './spotify-service.types.js';
+import type {
+    PlayerState,
+    PlaylistTrack,
+    PlayTarget,
+    RepeatMode,
+    SearchResults,
+    SpotifyAccount,
+    SpotifyDevice,
+    SpotifyError,
+    SpotifyPlaylist,
+} from './spotify.types.js';
+
+export class SpotifyApiError extends Error {
+    constructor(readonly detail: SpotifyError) {
+        super(detail.message);
+        this.name = 'SpotifyApiError';
+    }
+}
+
+export class SpotifyService extends Emitter<SpotifyServiceEvents> {
+    readonly #settings: FrodoSettings;
+    readonly #backend: SpotifyBackend;
+    readonly #launchApp: () => boolean;
+    readonly #localPlayer: LocalPlayer | null;
+    readonly #localNames: readonly string[];
+    readonly #now: () => number;
+    readonly #sleep: (ms: number) => Promise<void>;
+    readonly #disposables = new Disposables();
+    readonly #loginTimer = this.#disposables.own(new Timer());
+    readonly #watchTimer = this.#disposables.own(new Timer());
+    #status: SpotifyStatus = 'signed-out';
+    #error: string | null = null;
+    #notice: string | null = null;
+    #tokens: TokenSet | null = null;
+    #refreshing: Promise<TokenSet | null> | null = null;
+    #account: SpotifyAccount | null = null;
+    #player: PlayerState | null = null;
+    #devices: SpotifyDevice[] = [];
+    #verifier = '';
+    #state = '';
+    #blockedUntil = 0;
+    #searchRun = 0;
+    #session = 0;
+    #watching = false;
+    #loadingAccount = false;
+    readonly #sleeps = new Set<Timer>();
+    #destroyed = false;
+
+    constructor({settings, backend, launchApp, localPlayer, localNames, now, sleep}: SpotifyServiceDependencies) {
+        super();
+        this.#settings = settings;
+        this.#backend = backend;
+        this.#launchApp = launchApp;
+        this.#localPlayer = localPlayer ?? null;
+        this.#localNames = localNames ?? [];
+        this.#now = now ?? Date.now;
+        this.#sleep = sleep ?? (ms => this.#wait(ms));
+        this.#disposables.add(() => {
+            for (const timer of this.#sleeps) timer.stop();
+            this.#sleeps.clear();
+        });
+        this.#disposables.add(
+            settings.onChanged('spotify-client-id', () => {
+                void this.#clientChanged();
+            }),
+        );
+        void this.#restore();
+    }
+
+    #wait(ms: number): Promise<void> {
+        return new Promise(resolve => {
+            const timer = new Timer();
+            this.#sleeps.add(timer);
+            timer.once(ms, () => {
+                this.#sleeps.delete(timer);
+                resolve();
+            });
+        });
+    }
+
+    get status(): SpotifyStatus {
+        return this.#status;
+    }
+
+    get error(): string | null {
+        return this.#error;
+    }
+
+    get notice(): string | null {
+        return this.#notice;
+    }
+
+    get account(): SpotifyAccount | null {
+        return this.#account;
+    }
+
+    get player(): PlayerState | null {
+        return this.#player;
+    }
+
+    get devices(): readonly SpotifyDevice[] {
+        return this.#devices;
+    }
+
+    #set(status: SpotifyStatus, error: string | null = null): void {
+        this.#status = status;
+        this.#error = error;
+        this.#syncWatch();
+        this.emit('changed');
+    }
+
+    #baseStatus(): SpotifyStatus {
+        return isValidClientId(this.#settings.spotifyClientId) ? 'signed-out' : 'no-client-id';
+    }
+
+    #forget(): void {
+        this.#session++;
+        this.#tokens = null;
+        this.#account = null;
+        this.#player = null;
+        this.#devices = [];
+        this.#loginTimer.stop();
+        this.#backend.stopListening();
+    }
+
+    async #restore(): Promise<void> {
+        const session = this.#session;
+        if (!isValidClientId(this.#settings.spotifyClientId)) {
+            this.#set('no-client-id');
+            return;
+        }
+        const refresh = await this.#backend.lookupRefresh();
+        if (this.#stale(session)) return;
+        if (refresh === null) {
+            this.#set('signed-out');
+            return;
+        }
+        this.#tokens = {accessToken: '', refreshToken: refresh, expiresAt: 0};
+        this.#set('ready');
+    }
+
+    async #clientChanged(): Promise<void> {
+        this.#forget();
+        this.#set(this.#baseStatus());
+        await this.#backend.clearRefresh().catch(() => undefined);
+    }
+
+    #stale(session: number): boolean {
+        return this.#destroyed || session !== this.#session;
+    }
+
+    connect(): void {
+        const clientId = this.#settings.spotifyClientId;
+        if (!isValidClientId(clientId)) {
+            this.#set('no-client-id');
+            return;
+        }
+        this.#forget();
+        const session = this.#session;
+        this.#verifier = base64url(this.#backend.randomBytes(64));
+        this.#state = base64url(this.#backend.randomBytes(16));
+        const listening = this.#backend.listen(query => {
+            void this.#onCallback(session, query);
+        });
+        if (!listening) {
+            this.#set(this.#baseStatus(), PORT_BUSY);
+            return;
+        }
+        this.#loginTimer.once(LOGIN_TIMEOUT_MS, () => {
+            this.cancelConnect();
+        });
+        this.#set('connecting');
+        this.reopenLogin();
+    }
+
+    reopenLogin(): void {
+        if (this.#status !== 'connecting') return;
+        const challenge = challengeFromSha256Hex(this.#backend.sha256Hex(this.#verifier));
+        this.#backend.openUri(authorizeUrl({clientId: this.#settings.spotifyClientId, challenge, state: this.#state}));
+    }
+
+    cancelConnect(): void {
+        if (this.#status !== 'connecting') return;
+        this.#forget();
+        this.#set(this.#baseStatus());
+    }
+
+    async #onCallback(session: number, query: string | null): Promise<void> {
+        if (session !== this.#session || this.#status !== 'connecting') return;
+        const result = parseCallback(parseQuery(query), this.#state);
+        if (result.kind === 'invalid') return;
+        this.#backend.stopListening();
+        this.#loginTimer.stop();
+        if (result.kind === 'denied') {
+            this.#set(this.#baseStatus());
+            return;
+        }
+        const response = await this.#backend.postForm(
+            TOKEN_URL,
+            codeExchangeBody(this.#settings.spotifyClientId, result.code, this.#verifier),
+        );
+        if (this.#stale(session)) return;
+        const tokens = response.status === 200 ? parseTokenResponse(this.#json(response.body), this.#now()) : null;
+        if (tokens === null) {
+            this.#set(this.#baseStatus(), LOGIN_FAILED);
+            return;
+        }
+        this.#tokens = tokens;
+        if (tokens.refreshToken !== null) await this.#backend.storeRefresh(tokens.refreshToken).catch(() => undefined);
+        if (this.#stale(session)) return;
+        await this.#loadAccount();
+    }
+
+    async disconnect(): Promise<void> {
+        this.#forget();
+        await this.#backend.clearRefresh();
+        if (this.#destroyed) return;
+        this.#set(this.#baseStatus());
+    }
+
+    #json(body: string): unknown {
+        try {
+            return JSON.parse(body) as unknown;
+        } catch {
+            return null;
+        }
+    }
+
+    async #refresh(refreshToken: string): Promise<TokenSet | null> {
+        const session = this.#session;
+        const response = await this.#backend.postForm(TOKEN_URL, refreshBody(this.#settings.spotifyClientId, refreshToken));
+        if (this.#stale(session)) return null;
+        const json = this.#json(response.body);
+        const tokens = response.status === 200 ? parseTokenResponse(json, this.#now()) : null;
+        if (tokens === null) {
+            if (response.status === 0 || response.status >= 500) {
+                this.#set('error', classifyError(response.status, '', null).message);
+                return null;
+            }
+            if (isInvalidGrant(json) || response.status === 400 || response.status === 401) await this.#backend.clearRefresh();
+            this.#tokens = null;
+            this.#set(this.#baseStatus());
+            return null;
+        }
+        if (tokens.refreshToken !== null && tokens.refreshToken !== refreshToken) {
+            await this.#backend.storeRefresh(tokens.refreshToken).catch(() => undefined);
+        }
+        this.#tokens = {...tokens, refreshToken: tokens.refreshToken ?? refreshToken};
+        return this.#tokens;
+    }
+
+    #renew(): Promise<TokenSet | null> {
+        const refresh = this.#tokens?.refreshToken;
+        if (!refresh) return Promise.resolve(null);
+        this.#refreshing ??= this.#refresh(refresh).finally(() => {
+            this.#refreshing = null;
+        });
+        return this.#refreshing;
+    }
+
+    async #accessToken(): Promise<string | null> {
+        if (this.#tokens === null) return null;
+        if (needsRefresh(this.#tokens.expiresAt, this.#now())) return (await this.#renew())?.accessToken ?? null;
+        return this.#tokens.accessToken;
+    }
+
+    async #api(method: HttpMethod, url: string, body: string | null = null): Promise<unknown> {
+        if (this.#now() < this.#blockedUntil) {
+            throw new SpotifyApiError(classifyError(429, '', String(Math.ceil((this.#blockedUntil - this.#now()) / 1000))));
+        }
+        const full = url.startsWith('https://') ? url : `${SPOTIFY_API}${url}`;
+        let token = await this.#accessToken();
+        if (token === null) throw new SpotifyApiError(classifyError(401, '', null));
+        let response = await this.#backend.request(method, full, token, body);
+        if (response.status === 401) {
+            token = (await this.#renew())?.accessToken ?? null;
+            if (token === null) throw new SpotifyApiError(classifyError(401, '', null));
+            response = await this.#backend.request(method, full, token, body);
+        }
+        if (response.status >= 200 && response.status < 300) return response.body === '' ? null : this.#json(response.body);
+        const error = classifyError(response.status, response.body, response.retryAfter);
+        if (error.retryAfterSeconds !== null) this.#blockedUntil = this.#now() + error.retryAfterSeconds * 1000;
+        if (error.kind === 'unauthorized') {
+            this.#tokens = null;
+            this.#set(this.#baseStatus());
+        }
+        throw new SpotifyApiError(error);
+    }
+
+    async #loadAccount(): Promise<void> {
+        try {
+            const account = parseAccount(await this.#api('GET', '/me'));
+            if (this.#destroyed) return;
+            this.#account = account;
+            this.#set('ready');
+        } catch (error) {
+            if (error instanceof SpotifyApiError && this.#status !== 'signed-out' && this.#status !== 'no-client-id') {
+                this.#set('error', error.message);
+            }
+        }
+    }
+
+    async search(query: string, offset = 0): Promise<SearchResults | null> {
+        const run = ++this.#searchRun;
+        const json = await this.#api('GET', searchUrl(query, offset));
+        return run === this.#searchRun ? parseSearch(json) : null;
+    }
+
+    cancelSearch(): void {
+        this.#searchRun++;
+    }
+
+    async playlists(): Promise<SpotifyPlaylist[]> {
+        const all: SpotifyPlaylist[] = [];
+        let url: string | null = `/me/playlists?limit=${PLAYLISTS_LIMIT}`;
+        for (let page = 0; url !== null && page < PLAYLIST_PAGES_MAX; page++) {
+            const parsed = parsePlaylists(await this.#api('GET', url));
+            all.push(...parsed.items);
+            url = parsed.next;
+        }
+        return all;
+    }
+
+    canListItems(playlist: SpotifyPlaylist): boolean {
+        return canListItems(playlist, this.#account?.id ?? '');
+    }
+
+    async playlistItems(playlist: SpotifyPlaylist): Promise<PlaylistTrack[]> {
+        if (!this.canListItems(playlist)) return [];
+        return parsePlaylistItems(
+            await this.#api('GET', `/playlists/${encodeURIComponent(playlist.id)}/items?limit=${PLAYLIST_ITEMS_LIMIT}`),
+        );
+    }
+
+    async refreshPlayer(): Promise<void> {
+        try {
+            const [player, devices] = await Promise.all([this.#api('GET', '/me/player'), this.#api('GET', '/me/player/devices')]);
+            if (this.#destroyed) return;
+            this.#player = parsePlayer(player);
+            this.#devices = parseDevices(devices);
+            this.emit('changed');
+        } catch {
+            return;
+        }
+    }
+
+    ensureAccount(): void {
+        if (this.#account !== null || this.#tokens === null || this.#loadingAccount) return;
+        if (this.#status !== 'ready' && this.#status !== 'error') return;
+        this.#loadingAccount = true;
+        void this.#loadAccount().finally(() => {
+            this.#loadingAccount = false;
+        });
+    }
+
+    setWatching(watching: boolean): void {
+        if (watching === this.#watching) return;
+        this.#watching = watching;
+        if (watching) this.ensureAccount();
+        this.#syncWatch();
+    }
+
+    #syncWatch(): void {
+        const on = this.#watching && this.#status === 'ready';
+        if (on === this.#watchTimer.active) return;
+        if (!on) {
+            this.#watchTimer.stop();
+            return;
+        }
+        void this.refreshPlayer();
+        this.#watchTimer.every(WATCH_SECONDS, () => {
+            void this.refreshPlayer();
+        });
+    }
+
+    #localNamesNow(): string[] {
+        const names = [...this.#localNames];
+        if (this.#localPlayer) names.unshift(this.#localPlayer.deviceName);
+        return names;
+    }
+
+    async #startLocal(): Promise<boolean> {
+        if (this.#settings.spotifyPlayer === 'spotifyd' && this.#localPlayer?.ready) return this.#localPlayer.start();
+        return this.#launchApp();
+    }
+
+    async #waitForDevice(): Promise<SpotifyDevice | null> {
+        const before = new Set(this.#devices.map(device => device.id));
+        for (let waited = 0; waited <= DEVICE_WAIT_MS; waited += DEVICE_POLL_MS) {
+            try {
+                this.#devices = parseDevices(await this.#api('GET', '/me/player/devices'));
+            } catch {
+                this.#devices = [];
+            }
+            const local = findLocalDevice(this.#devices, this.#localNamesNow());
+            const fresh = this.#devices.find(device => !before.has(device.id) && !device.restricted && device.type === 'Computer');
+            if (local ?? fresh) return local ?? fresh ?? null;
+            await this.#sleep(DEVICE_POLL_MS);
+            if (this.#destroyed) return null;
+        }
+        return null;
+    }
+
+    async #withNotice<T>(action: () => Promise<T>): Promise<T | null> {
+        try {
+            const result = await action();
+            if (this.#notice !== null) {
+                this.#notice = null;
+                this.emit('changed');
+            }
+            return result;
+        } catch (error) {
+            this.#notice = error instanceof Error ? error.message : String(error);
+            this.emit('changed');
+            return null;
+        }
+    }
+
+    #query(deviceId: string | null): string {
+        return deviceId ? `?device_id=${encodeURIComponent(deviceId)}` : '';
+    }
+
+    #canStartFor(error: unknown): boolean {
+        if (!(error instanceof SpotifyApiError)) return false;
+        if (error.detail.kind === 'no-device') return true;
+        return error.detail.kind === 'other' && !this.#devices.some(device => device.active);
+    }
+
+    async #startAndWait(cause?: unknown): Promise<SpotifyDevice> {
+        const device = (await this.#startLocal()) ? await this.#waitForDevice() : null;
+        if (device === null) throw new Error(NO_DEVICE, {cause});
+        return device;
+    }
+
+    play(target: PlayTarget, deviceId: string | null = null): Promise<boolean | null> {
+        return this.#withNotice(async () => {
+            try {
+                await this.#api('PUT', `/me/player/play${this.#query(deviceId)}`, playBody(target));
+            } catch (error) {
+                if (!this.#canStartFor(error)) throw error;
+                const device = await this.#startAndWait(error);
+                await this.#api('PUT', `/me/player/play${this.#query(device.id)}`, playBody(target));
+            }
+            await this.refreshPlayer();
+            return true;
+        });
+    }
+
+    #command(method: HttpMethod, path: string): Promise<boolean | null> {
+        return this.#withNotice(async () => {
+            await this.#api(method, path);
+            await this.refreshPlayer();
+            return true;
+        });
+    }
+
+    pause(): Promise<boolean | null> {
+        return this.#command('PUT', '/me/player/pause');
+    }
+
+    resume(): Promise<boolean | null> {
+        return this.#command('PUT', '/me/player/play');
+    }
+
+    next(): Promise<boolean | null> {
+        return this.#command('POST', '/me/player/next');
+    }
+
+    previous(): Promise<boolean | null> {
+        return this.#command('POST', '/me/player/previous');
+    }
+
+    setShuffle(on: boolean): Promise<boolean | null> {
+        return this.#command('PUT', `/me/player/shuffle?state=${String(on)}`);
+    }
+
+    setRepeat(mode: RepeatMode): Promise<boolean | null> {
+        return this.#command('PUT', `/me/player/repeat?state=${mode}`);
+    }
+
+    setVolume(percent: number): Promise<boolean | null> {
+        return this.#command('PUT', `/me/player/volume?volume_percent=${String(Math.round(Math.min(100, Math.max(0, percent))))}`);
+    }
+
+    transfer(deviceId: string): Promise<boolean | null> {
+        return this.#withNotice(async () => {
+            const known = this.#devices.some(device => device.id === deviceId);
+            const device = known ? deviceId : (await this.#startAndWait()).id;
+            await this.#api('PUT', '/me/player', JSON.stringify({device_ids: [device], play: true}));
+            await this.refreshPlayer();
+            return true;
+        });
+    }
+
+    async playLocal(): Promise<boolean | null> {
+        return this.#withNotice(async () => {
+            const device = await this.#startAndWait();
+            await this.#api('PUT', '/me/player', JSON.stringify({device_ids: [device.id], play: true}));
+            await this.refreshPlayer();
+            return true;
+        });
+    }
+
+    destroy(): void {
+        this.#destroyed = true;
+        this.#forget();
+        this.#disposables.dispose();
+        this.#backend.destroy();
+        this.clearListeners();
+    }
+}
