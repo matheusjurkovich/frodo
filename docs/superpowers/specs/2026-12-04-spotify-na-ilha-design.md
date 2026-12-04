@@ -2,8 +2,10 @@
 
 Data: 2026-12-04. Só Linux (`linux/`); o macOS não acompanha nesta rodada.
 
-Sem desenho no canvas ainda. A aba segue o layout de duas colunas das outras e os componentes de `src/shared/ui/`; onde este
-documento cala, vale a aba GitHub como referência visual.
+Design visual: canvas "Dynamic Island Ubuntu", https://claude.ai/artifact/Qaxnc6pbjZPvZFU6ndEDK4, seção 8 (artboards `Spotify`,
+`SpotifyBusca`, `SpotifyDispositivos`, `SpotifySemDispositivo`, `SpotifyDesconectado`, `SpotifyConectando`, `ConfigSpotify`,
+`ConfigSpotifySemApp`; a marcação está em `project/Main.dc.html`). Onde este documento e o desenho divergem, vale o desenho.
+Sem login, a coluna lateral continua com "Tocando agora" pelo MPRIS; só a coluna principal vira o estado vazio.
 
 ## Por quê
 
