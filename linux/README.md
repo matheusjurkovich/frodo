@@ -1,13 +1,13 @@
 # Frodo para Linux
 
-Versão GNOME Shell do [Frodo](../README.md). Dynamic island leve para GNOME Shell 50. A pílula mostra hora, bateria, RAM e uso do Claude Code, Codex e Gemini CLI e muda conforme o que acontece no sistema; ao abrir, vira uma ilha com oito abas, uma delas com os pull requests do GitHub que precisam de você.
+Versão GNOME Shell do [Frodo](../README.md). Dynamic island leve para GNOME Shell 50. A pílula mostra hora, bateria, RAM e uso do Claude Code, Codex e Gemini CLI e muda conforme o que acontece no sistema; ao abrir, vira uma ilha com nove abas, uma delas com os pull requests do GitHub que precisam de você e outra com o Spotify.
 
 Roda dentro do próprio gnome-shell (sem processo extra). Escrita em TypeScript e compilada para JavaScript.
 
 <p align="center"><img src="docs/demo.gif" alt="Pílula recebendo uma notificação e mostrando o Claude trabalhando; depois a ilha abre e passa pelas abas" width="720"></p>
 
 - [Abas](#abas)
-- [GitHub](#github)
+- [GitHub](#github) e [Spotify](#spotify)
 - [Estados da pílula](#estados-da-pílula)
 - [Posição](#posição), [Fundo](#fundo) e [Animações](#animações)
 - [Instalação](#instalação)
@@ -26,8 +26,9 @@ Roda dentro do próprio gnome-shell (sem processo extra). Escrita em TypeScript 
 | Desempenho        | CPU, memória, GPU e disco, com histórico de 60 s; os 5 processos que mais gastam, ordenáveis por CPU, RAM ou GPU, com botão para encerrar (pede confirmação; processos de outro usuário ou essenciais à sessão têm cadeado). Só lê `/proc` com a aba aberta                                                                                                                                                                                                                      |
 | Mixer             | Volume e silenciar de cada app com som aberto (mais Sons do sistema), a saída e o microfone com troca de dispositivo e os apps usando o microfone, cada um com Silenciar/Ativar                                                                                                                                                                                                                                                                                                  |
 | GitHub            | Seus pull requests abertos que precisam de algo (conflito, alterações pedidas, CI falhando, pronto para merge) e as revisões pedidas a você, numa coluna só, com filtros, detalhe de cada PR, checks, a conta no rodapé e o contador de alertas no cabeçalho. Veja [GitHub](#github)                                                                                                                                                                                             |
+| Spotify           | Pesquisa de músicas, artistas, álbuns e playlists, Suas playlists (com as faixas das suas e das colaborativas), Tocando agora com controles e volume, Tocando em para trocar o dispositivo e a conta no rodapé. Veja [Spotify](#spotify)                                                                                                                                                                                                                                         |
 
-A ordem padrão é Geral, IA, GitHub, Notificações e Calendário; Áreas de trabalho, Mixer ("Volume" no cabeçalho) e Desempenho vêm desligadas, porque o GNOME já cobre o básico delas, e ligam em Configurações › Abas. Com até 5 abas visíveis, todas mostram o nome no cabeçalho; com mais, só a selecionada, e as outras ficam só com o ícone (e o contador, quando há).
+A ordem padrão é Geral, Spotify, IA, GitHub, Notificações e Calendário; Áreas de trabalho, Mixer ("Volume" no cabeçalho) e Desempenho vêm desligadas, porque o GNOME já cobre o básico delas, e ligam em Configurações › Abas. Com até 5 abas visíveis, todas mostram o nome no cabeçalho; com mais, só a selecionada, e as outras ficam só com o ícone (e o contador, quando há).
 
 <table>
   <tr>
@@ -48,7 +49,7 @@ A ordem padrão é Geral, IA, GitHub, Notificações e Calendário; Áreas de tr
   </tr>
 </table>
 
-A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa barra lateral com sete seções: Geral (comportamento e atalhos), Tela e posição (grade 3×3, monitores, fundo e barra superior), Pílula, Abas, IA (intervalo de atualização, restante ou usado, e um grupo por assistente com o switch Acompanhar, perfis do Claude, hooks do Codex e do Gemini e limite diário do Gemini), GitHub (conta, repositórios, alertas e onde avisar) e Agenda (Google Agenda e aviso antes da reunião); não há janela de preferências separada. O botão ao lado dela abre o menu de energia (suspender, encerrar sessão, reiniciar e desligar). Durante uma gravação de tela, o cabeçalho mostra Parar gravação. Em Configurações › Abas dá para ocultar cada aba e mudar a ordem delas arrastando pela alça (ou com ↑ ↓ na alça focada); a ilha abre na primeira aba visível. Se todas forem ocultadas, a primeira continua visível.
+A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa barra lateral com oito seções: Geral (comportamento e atalhos), Tela e posição (grade 3×3, monitores, fundo e barra superior), Pílula, Abas, IA (intervalo de atualização, restante ou usado, e um grupo por assistente com o switch Acompanhar, perfis do Claude, hooks do Codex e do Gemini e limite diário do Gemini), GitHub (conta, repositórios, alertas e onde avisar), Spotify (conta, tocar neste computador e app do Spotify) e Agenda (Google Agenda e aviso antes da reunião); não há janela de preferências separada. O botão ao lado dela abre o menu de energia (suspender, encerrar sessão, reiniciar e desligar). Durante uma gravação de tela, o cabeçalho mostra Parar gravação. Em Configurações › Abas dá para ocultar cada aba e mudar a ordem delas arrastando pela alça (ou com ↑ ↓ na alça focada); a ilha abre na primeira aba visível. Se todas forem ocultadas, a primeira continua visível.
 
 <p align="center"><img src="docs/configuracoes.png" alt="Configurações dentro da ilha: barra lateral com seções e a seção Geral aberta" width="640"></p>
 
@@ -61,6 +62,23 @@ Cada PR ganha um tipo, nesta ordem: Conflito (o merge não sai sozinho; mostra q
 Um alerta sai quando um PR entra num tipo ligado em "Alertar quando" (conflito, alterações pedidas, CI e revisão): na pílula, por 5 segundos, com o botão Ver, que abre a aba no PR; na aba Notificações, sem banner, até você abrir ou dispensar; e no contador vermelho do cabeçalho. Cada um desses três tem o seu switch em "Onde avisar". O primeiro ciclo ao entrar na sessão, ao trocar de conta ou de repositórios só registra o que já existe, sem avisar. Dá para silenciar um PR pelo detalhe dele.
 
 <p align="center"><img src="docs/configuracoes-github.png" alt="Configurações › GitHub: conta, como conecta, repositórios, alertas e onde avisar" width="640"></p>
+
+## Spotify
+
+A aba Spotify fala com a Web API do Spotify pela sua própria conta e exige Spotify Premium (o Spotify só deixa controlar o player com Premium). Ela pesquisa músicas, artistas, álbuns e playlists (10 por vez, com "Mais resultados"), lista Suas playlists, toca qualquer resultado e mostra Tocando agora (capa, progresso, aleatório, repetir e volume) e Tocando em, para passar a música para outro dispositivo. O Spotify só entrega a lista de faixas das suas playlists e das colaborativas; as de outras pessoas tocam inteiras.
+
+Para conectar, o Spotify pede um app seu no [painel de desenvolvedor](https://developer.spotify.com/dashboard), em modo de desenvolvimento (até 5 usuários, todos com Premium):
+
+1. Crie um app e marque Web API.
+2. Em Redirect URIs, cadastre `http://127.0.0.1:43117/callback`.
+3. Copie o Client ID e cole em Configurações › Spotify › App do Spotify. Depois, Conta › Conectar.
+
+O login usa OAuth com PKCE: o frodo abre o navegador e escuta só em `127.0.0.1:43117` enquanto o login está aberto (até 5 min). O token de renovação fica no chaveiro do GNOME (nunca no GSettings ou em arquivo do frodo) e é apagado em Desconectar ou ao trocar o Client ID. Nenhuma chamada à API acontece com a ilha fechada; com a aba à vista, o player é lido a cada 5 s.
+
+Para tocar, o Spotify precisa de um dispositivo. Em Configurações › Spotify › Tocar neste computador dá para escolher:
+
+- **App do Spotify** (padrão): ao dar play sem nada tocando, o frodo abre o app oficial e espera ele aparecer.
+- **Player do frodo**: o [spotifyd](https://github.com/Spotifyd/spotifyd) 0.4.2, um cliente Spotify Connect sem janela e não oficial, toca com o app fechado. O `get.sh` e o `install.sh` baixam o binário da release, conferem o SHA-512 fixo no código e instalam em `~/.local/share/frodo/bin/` (com `spotifyd` no `PATH`, usam esse; `FRODO_NO_SPOTIFYD=1` pula); quem instalou pelo extensions.gnome.org usa o botão Instalar. Entrar no player faz o login próprio dele, uma vez. O frodo liga o spotifyd só quando você dá play e desliga no Remover, ao desconectar, ao trocar para o app, ao desligar a extensão e depois de 5, 15, 30 ou 60 min parado. Duas quedas em um minuto viram erro, sem religar em laço.
 
 ## Estados da pílula
 
@@ -124,7 +142,7 @@ As trocas de estado seguem a Dynamic Island do iPhone. A pílula muda de tamanho
 curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh
 ```
 
-O `get.sh` baixa o zip da release `linux-v*` mais nova, instala com `gnome-extensions`, compila o schema e liga a extensão; não precisa clonar o repositório nem de Node. Rodar de novo atualiza. No Wayland, saia e entre na sessão para carregar. Se a extensão estiver instalada pelo `install.sh` (link para `dist/`), ele para sem mexer.
+O `get.sh` baixa o zip da release `linux-v*` mais nova, instala com `gnome-extensions`, compila o schema, liga a extensão e instala o player do frodo para a aba Spotify (veja [Spotify](#spotify)); não precisa clonar o repositório nem de Node. Rodar de novo atualiza. No Wayland, saia e entre na sessão para carregar. Se a extensão estiver instalada pelo `install.sh` (link para `dist/`), ele para sem mexer.
 
 ### Pela release
 
@@ -318,9 +336,9 @@ src/
                           (pílula coberta e espiada) e island-surface.ts (vidro)
   pill/                   pílula: visão ociosa, visão de atividade, feed, prioridade, fila e falhas
   tabs/<aba>/             uma pasta por aba: general, calendar, workspaces, claude (aba IA), notifications, performance, mixer,
-                          github, settings
+                          github, spotify, settings
   features/<domínio>/     regra pura e serviço de cada fonte de dados: claude, codex, gemini, github, media, meetings,
-                          notifications, system, workspaces
+                          notifications, spotify, system, workspaces
   settings/               GSettings tipado, valores do schema, perfis do Claude, atalho e abas
   shared/                 Emitter, Disposables, Timer, formatação, geometria, curva de mola, leitura de arquivo, nível,
                           contrato da ilha para as abas (island-handle.types.ts), lançador de terminal e shell-internals.ts
@@ -353,6 +371,7 @@ Fontes de dados em `src/features/`:
 - Mídia (`media/media-service.ts`): MPRIS com proxies próprios.
 - Áreas de trabalho (`workspaces/workspaces-service.ts`), gravação de tela (`system/recording-service.ts`), volume (`system/volume-service.ts`) e reuniões (`meetings/meetings-service.ts`, com o link do Meet por `meetings/meet-link-client.ts`).
 - Mixer (`system/mixer-service.ts`): streams de cada app, saída, microfone e apps gravando pelo `Gvc.MixerControl` do shell, só por sinais.
+- Spotify (`spotify/spotify-service.ts`, `spotify/spotify-client.ts`): Web API pelo `Soup`, login PKCE com `Soup.Server` só durante o login e token de renovação pelo `libsecret`. Player do frodo (`spotify/spotifyd-service.ts`, `spotify/spotifyd-client.ts`): instala, liga e desliga o `spotifyd` por `Gio.Subprocess` e lê o MPRIS dele para a ociosidade.
 - Desempenho (`system/performance-service.ts`): CPU, memória, disco e processos por `/proc`, GPU pelo `fdinfo` do DRM (Intel e AMD; NVIDIA proprietária não expõe), a cada 2 s só com a aba aberta.
 
 Regras da arquitetura:
