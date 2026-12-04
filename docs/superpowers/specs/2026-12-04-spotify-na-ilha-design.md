@@ -252,3 +252,13 @@ alternativa e registrar aqui.
 
 Docs: atualizar `linux/README.md` (aba nova, como criar o app do Spotify), `linux/CLAUDE.md` (layout com `features/spotify`
 e `tabs/spotify`, aba nova na lista) e regravar as imagens com `npm run screenshots` se a aba aparecer nelas.
+
+## Decisões na implementação
+
+- Capas: a URL `https` da Web API vai direto no `background-image` do St, como o card de mídia já faz; sem cache próprio.
+- "Tocando agora" lê o estado da Web API (poll de 5 s com a aba à vista, progresso interpolado a cada segundo) e controla
+  tudo pela Web API, inclusive o player local. O card de mídia da aba Geral segue no MPRIS.
+- O SHA-512 de cada asset do spotifyd fica fixo em `spotifyd.const.ts` e no `get.sh` (o `get.test.sh` confere que batem),
+  em vez de confiar no `.sha512` baixado da mesma release.
+- `/me` só é chamado quando alguém olha (aba ou Configurações › Spotify); ao ligar, o serviço só lê o chaveiro.
+- Trocar o Client ID apaga o refresh token e volta para "Não conectado".
