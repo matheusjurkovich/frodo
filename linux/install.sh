@@ -9,3 +9,4 @@ OLD="$HOME/.local/share/gnome-shell/extensions/frodo@matheusjurkovich"
 mkdir -p "$(dirname "$DEST")"
 ln -sfn "$DIR/dist" "$DEST"
 echo "Instalado em $DEST -> $DIR/dist"
+FRODO_ONLY_SPOTIFYD=1 sh "$DIR/get.sh" || true

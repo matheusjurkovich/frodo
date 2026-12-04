@@ -10,6 +10,8 @@ import {GitHubClient} from '../features/github/github-client.js';
 import {GitHubService} from '../features/github/github-service.js';
 import {launchSpotifyApp, localDeviceNames, SpotifyClient} from '../features/spotify/spotify-client.js';
 import {SpotifyService} from '../features/spotify/spotify-service.js';
+import {SpotifydClient} from '../features/spotify/spotifyd-client.js';
+import {SpotifydService} from '../features/spotify/spotifyd-service.js';
 import {MediaService} from '../features/media/media-service.js';
 import {CalendarAccounts} from '../features/meetings/calendar-accounts-service.js';
 import {UpcomingMeeting} from '../features/meetings/meetings-service.js';
@@ -59,8 +61,20 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const wifi = disposables.own(new WifiFailure());
     const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
+    const spotifyd = disposables.own(new SpotifydService({settings, host: new SpotifydClient()}));
     const spotify = disposables.own(
-        new SpotifyService({settings, backend: new SpotifyClient(), launchApp: launchSpotifyApp, localNames: localDeviceNames()}),
+        new SpotifyService({
+            settings,
+            backend: new SpotifyClient(),
+            launchApp: launchSpotifyApp,
+            localPlayer: spotifyd,
+            localNames: localDeviceNames(),
+        }),
+    );
+    disposables.add(
+        spotify.on('changed', () => {
+            if (spotify.status === 'signed-out' || spotify.status === 'no-client-id') void spotifyd.stop();
+        }),
     );
     disposables.own(new MemoryAlert(state));
     disposables.own(new BatteryAlert(state));
@@ -89,6 +103,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
         performance,
         github,
         spotify,
+        spotifyd,
         wifi,
         background,
         calendar,
