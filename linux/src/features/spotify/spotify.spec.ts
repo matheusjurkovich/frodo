@@ -8,6 +8,7 @@ import {
     parsePlayer,
     parsePlaylistItems,
     parsePlaylists,
+    parseSavedTracks,
     parseSearch,
     pickImage,
     playBody,
@@ -110,6 +111,13 @@ describe('regra pura do Spotify', () => {
         expect(tracks[0]?.artist).toBe('Banda Aurora, Lia Marés');
     });
 
+    it('lê as músicas curtidas com o total', () => {
+        const saved = parseSavedTracks({total: 321, items: [{added_at: 'x', track: track()}, {track: null}]});
+        expect(saved.total).toBe(321);
+        expect(saved.tracks.map(item => item.uri)).toEqual(['spotify:track:t1']);
+        expect(parseSavedTracks(null)).toEqual({tracks: [], total: 0});
+    });
+
     it('lê o player e os dispositivos', () => {
         const state = parsePlayer({
             is_playing: true,
@@ -141,6 +149,7 @@ describe('regra pura do Spotify', () => {
 
     it('monta o corpo do play para música, contexto e contexto a partir de uma faixa', () => {
         expect(playBody({kind: 'tracks', uris: ['spotify:track:t1']})).toBe('{"uris":["spotify:track:t1"]}');
+        expect(playBody({kind: 'tracks', uris: ['a', 'b'], offsetUri: 'b'})).toBe('{"uris":["a","b"],"offset":{"uri":"b"}}');
         expect(playBody({kind: 'context', uri: 'spotify:album:b1'})).toBe('{"context_uri":"spotify:album:b1"}');
         expect(playBody({kind: 'context', uri: 'spotify:playlist:p1', offsetUri: 'spotify:track:t1'})).toBe(
             '{"context_uri":"spotify:playlist:p1","offset":{"uri":"spotify:track:t1"}}',

@@ -5,6 +5,7 @@ import type {
     PlaylistPage,
     PlaylistTrack,
     PlayTarget,
+    SavedTracks,
     RepeatMode,
     SearchResults,
     SpotifyAccount,
@@ -156,8 +157,8 @@ export function canListItems(playlist: SpotifyPlaylist, userId: string): boolean
     return playlist.collaborative || (userId !== '' && playlist.ownerId === userId);
 }
 
-export function parsePlaylistItems(json: unknown): PlaylistTrack[] {
-    return list(field(json, 'items'))
+function playlistTracks(entries: unknown[]): PlaylistTrack[] {
+    return entries
         .map(entry => field(entry, 'item') ?? field(entry, 'track'))
         .map(parseTrack)
         .filter((track): track is SpotifyItem => track !== null)
@@ -167,6 +168,13 @@ export function parsePlaylistItems(json: unknown): PlaylistTrack[] {
             artist: track.subtitle.split(' · ')[0] ?? '',
             durationMs: track.durationMs,
         }));
+}
+export function parsePlaylistItems(json: unknown): PlaylistTrack[] {
+    return playlistTracks(list(field(json, 'items')));
+}
+
+export function parseSavedTracks(json: unknown): SavedTracks {
+    return {tracks: playlistTracks(list(field(json, 'items'))), total: count(field(json, 'total'))};
 }
 
 export function parseDevice(value: unknown): SpotifyDevice | null {
@@ -215,7 +223,9 @@ export function parseAccount(json: unknown): SpotifyAccount | null {
 }
 
 export function playBody(target: PlayTarget): string {
-    if (target.kind === 'tracks') return JSON.stringify({uris: target.uris});
+    if (target.kind === 'tracks') {
+        return JSON.stringify(target.offsetUri ? {uris: target.uris, offset: {uri: target.offsetUri}} : {uris: target.uris});
+    }
     return JSON.stringify(target.offsetUri ? {context_uri: target.uri, offset: {uri: target.offsetUri}} : {context_uri: target.uri});
 }
 

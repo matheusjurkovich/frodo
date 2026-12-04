@@ -68,3 +68,7 @@ export const LOCAL_SUBS = {
 export const TICK_SECONDS = 1;
 
 export const VOLUME_DELAY_MS = 300;
+
+export const SAVED_TITLE = 'Músicas curtidas';
+
+export const SAVED_RECONNECT = 'Desconecte e conecte de novo em Configurações › Spotify para ver';
