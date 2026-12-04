@@ -92,14 +92,14 @@ Mover o `settle` do `github-client.ts` para `src/shared/` se for reaproveitado.
 - [ ] **Step 1: Specs com cliente e chaveiro falsos** cobrindo os itens 2 a 5 do Review Focus, troca de Client ID (vira
       `signed-out`), `invalid_grant` (apaga o refresh) e `setWatching(false)` (nenhuma chamada).
 - [ ] **Step 2:** implementar; `#destroyed` descarta respostas tardias; um `Gio.Cancellable` por pesquisa.
-- [ ] **Step 3:** sem dispositivo: pedir ao `SpotifydService` (Task 4b) para ligar e esperar o dispositivo até 10 s;
-      sem player pronto, abrir o app oficial (`spotify.desktop`, depois `com.spotify.Client.desktop`).
+- [ ] **Step 3:** sem dispositivo, conforme `spotify-player`: com `spotifyd` e player pronto, pedir ao `SpotifydService`
+      (Task 4b) para ligar; senão abrir o app oficial (`spotify.desktop`, depois `com.spotify.Client.desktop`).
 - [ ] **Step 4:** `npm run check` passa. Commit `feat: serviço do spotify`.
 
 ### Task 4b: Player do frodo (spotifyd)
 
 **Files:** criar `src/features/spotify/spotifyd.ts` (+ `.const` com versão, assets e hashes; `.types`; `.spec`) e
-`spotifyd-service.ts` (+ `.spec`); chave `spotifyd-idle-minutes` no schema e em `frodo-settings.ts`; `install.sh`, `get.sh` e
+`spotifyd-service.ts` (+ `.spec`); chaves `spotify-player` (`app` | `spotifyd`, padrão `app`) e `spotifyd-idle-minutes` no schema e em `frodo-settings.ts`; `install.sh`, `get.sh` e
 `tools/get.test.sh`; regra nova no `linux/CLAUDE.md` (exceção do processo residente).
 
 - [ ] **Step 1: Specs puras:** argumentos do `spotifyd` (spec, seção 5); asset por `uname -m`; validação do `.sha512`; quando
@@ -117,7 +117,8 @@ Mover o `settle` do `github-client.ts` para `src/shared/` se for reaproveitado.
 **Files:** criar `src/tabs/settings/spotify-section.ts` (+ `.const`, `.types`); `settings-page.const.ts` e
 `settings-page.types.ts` (seção `spotify` depois de `github`); `stylesheet.css` se precisar.
 
-- [ ] **Step 0:** grupo "Player do frodo" (spec, seção 5): estado, Instalar, Entrar no player, Remover e o tempo para desligar.
+- [ ] **Step 0:** grupo "Tocar neste computador" (spec, seção 5): segmentado App do Spotify / Player do frodo e, com o player,
+      estado, Instalar, Entrar no player, Remover e o tempo para desligar.
 - [ ] **Step 1:** grupos "App do Spotify" (passo a passo, botão do painel, endereço com Copiar por `St.Clipboard`, campo
       Client ID com validação de 32 hex) e "Conta" (estado e Conectar/Desconectar/Cancelar).
 - [ ] **Step 2:** conferir no headless (`linux/CLAUDE.md` › Verificar no shell), sem `JS ERROR`.
