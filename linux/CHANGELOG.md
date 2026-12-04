@@ -1,5 +1,35 @@
 # Changelog
 
+## [1.7.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.6.0...linux-v1.7.0) (2026-12-04)
+
+
+### Novidades
+
+* aba do spotify com pesquisa, playlists e player ([c023994](https://github.com/matheusjurkovich/frodo/commit/c0239945ed76933627ad20ef5ad3514634b0a121))
+* aba do spotify vira controle remoto com um login só ([25dabf8](https://github.com/matheusjurkovich/frodo/commit/25dabf89d46fcad717b923430dc9b187407b1e30))
+* chaves do spotify e aba nas configurações ([ebecf09](https://github.com/matheusjurkovich/frodo/commit/ebecf09c0ac0aef5fc9f8e180c82f2f54184ca9e))
+* controles do spotify vão pelo websocket do soloist quando o frodo toca ([0cc6fc3](https://github.com/matheusjurkovich/frodo/commit/0cc6fc3f788e88085e083e461e1abde153f0964b))
+* login do spotify com pkce ([626afe8](https://github.com/matheusjurkovich/frodo/commit/626afe8be355fb55b6092564c1fd36b19f63933f))
+* logo do spotify na aba e nas configurações ([69212cc](https://github.com/matheusjurkovich/frodo/commit/69212cce50e20129cbeee6c0998bde8ea0397285))
+* músicas curtidas e mais playlists na aba do spotify ([ccb0e79](https://github.com/matheusjurkovich/frodo/commit/ccb0e79bfc2d9d1d2b60ad4636ff8091198380f8))
+* opção de tocar o spotify por um chrome escondido ([6ff64a3](https://github.com/matheusjurkovich/frodo/commit/6ff64a314b78fa04b8027373826094f0a60fc2d1))
+* player do frodo com go-librespot no lugar do spotifyd e do chrome ([c1cd55a](https://github.com/matheusjurkovich/frodo/commit/c1cd55a63051ab451d2878b09cddc298bbcd85da))
+* player do frodo com spotifyd ([ff0177f](https://github.com/matheusjurkovich/frodo/commit/ff0177fed965fa3d76edd52cbd2d6a77d093c093))
+* player do frodo experimental e volta para o app quando o spotify recusa ([384af4d](https://github.com/matheusjurkovich/frodo/commit/384af4df0c4176d75cf3d6ad0db64ddb5c0acd80))
+* player do frodo pelo spotify soloist oficial com a web api ([bfa73d2](https://github.com/matheusjurkovich/frodo/commit/bfa73d2ed6b957f12d247ec0a9bd08a0c8523653))
+* regra pura das respostas do spotify ([08c91ad](https://github.com/matheusjurkovich/frodo/commit/08c91adfb330c801dd5c4b9c4b46ef0a557111dd))
+* serviço do spotify ([24db8cc](https://github.com/matheusjurkovich/frodo/commit/24db8cc864b4c0a495a1267d46473beed6ff939c))
+
+
+### Correções
+
+* aba e configurações do spotify seguem o design system ([872c36e](https://github.com/matheusjurkovich/frodo/commit/872c36e24a500ed9af121e4cfa637e1fc18bfd9b))
+* campo da chave do soloist mostra bolinhas quando já há chave salva ([fa3bd5e](https://github.com/matheusjurkovich/frodo/commit/fa3bd5eaee35e3038daa9774e751888897762c94))
+* play usa o app do spotify já aberto e acha o app instalado por snap ([87e4157](https://github.com/matheusjurkovich/frodo/commit/87e4157088d2c71e19ab4e10e484519db3a54fd4))
+* player do spotify responde na hora ao tocar, pausar e mudar o volume ([0e5acc4](https://github.com/matheusjurkovich/frodo/commit/0e5acc48e753093ab4ea08b42ddcb47d8cecf5bd))
+* player pelo chrome pede reconectar sem abrir o chrome e gasta menos memória ([c4774ab](https://github.com/matheusjurkovich/frodo/commit/c4774ab9dec23140afde1a922f99da22b5ae149a))
+* tocar no spotify só termina quando a música certa está tocando ([20c9f1e](https://github.com/matheusjurkovich/frodo/commit/20c9f1e2d81ade86769a27229d11aa85ca0b1a87))
+
 ## [1.6.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.5.1...linux-v1.6.0) (2026-12-01)
 
 
