@@ -1,10 +1,18 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Secret from 'gi://Secret';
+import Shell from 'gi://Shell';
 import Soup from 'gi://Soup?version=3.0';
 import {settle} from '../../shared/settle.js';
 import {CALLBACK_PATH, CALLBACK_PORT} from './spotify-auth.const.js';
-import {CALLBACK_PAGE, HTTP_TIMEOUT_SECONDS, SECRET_ATTRIBUTES, SECRET_LABEL, SECRET_SCHEMA_NAME} from './spotify-client.const.js';
+import {
+    CALLBACK_PAGE,
+    HTTP_TIMEOUT_SECONDS,
+    SECRET_ATTRIBUTES,
+    SECRET_LABEL,
+    SECRET_SCHEMA_NAME,
+    SPOTIFY_DESKTOP_IDS,
+} from './spotify-client.const.js';
 import type {HttpMethod, SpotifyBackend, SpotifyHttpResponse} from './spotify-client.types.js';
 
 Gio._promisify(Soup.Session.prototype, 'send_and_read_async');
@@ -117,4 +125,21 @@ export class SpotifyClient implements SpotifyBackend {
         this.#cancellable.cancel();
         this.#session.abort();
     }
+}
+
+function activate(app: Shell.App | null): boolean {
+    if (app === null) return false;
+    app.activate();
+    return true;
+}
+
+export function launchSpotifyApp(): boolean {
+    for (const id of SPOTIFY_DESKTOP_IDS) {
+        if (activate(Shell.AppSystem.get_default().lookup_app(id))) return true;
+    }
+    return false;
+}
+
+export function localDeviceNames(): string[] {
+    return [GLib.get_host_name()];
 }
