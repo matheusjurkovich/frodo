@@ -3,27 +3,13 @@ import Gio from 'gi://Gio';
 import Secret from 'gi://Secret';
 import Soup from 'gi://Soup?version=3.0';
 import {readTextFile} from '../../shared/files.js';
+import {settle} from '../../shared/settle.js';
 import type {GitHubAuthMode} from '../../settings/schema-values.types.js';
 import {graphqlUrl, tokenFromHostsYaml} from './github.js';
 import {GH_SECRET_ATTRIBUTES, POST_TIMEOUT_SECONDS, TOKEN_ATTRIBUTES, TOKEN_LABEL, TOKEN_SCHEMA_NAME} from './github-client.const.js';
 import type {GitHubBackend, GitHubHttpResponse} from './github-client.types.js';
 
 Gio._promisify(Soup.Session.prototype, 'send_and_read_async');
-
-function settle<T>(
-    start: (callback: (source: null, result: Gio.AsyncResult) => void) => void,
-    finish: (result: Gio.AsyncResult) => T,
-): Promise<T> {
-    return new Promise((resolve, reject) => {
-        start((_source, result) => {
-            try {
-                resolve(finish(result));
-            } catch (error) {
-                reject(error instanceof Error ? error : new Error(String(error)));
-            }
-        });
-    });
-}
 
 export class GitHubClient implements GitHubBackend {
     readonly #session = new Soup.Session({timeout: POST_TIMEOUT_SECONDS, user_agent: 'frodo'});
