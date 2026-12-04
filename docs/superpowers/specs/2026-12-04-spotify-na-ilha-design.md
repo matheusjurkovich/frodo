@@ -26,7 +26,7 @@ Não-objetivos: macOS; criar, editar ou seguir playlist; curtir música; fila (v
 audiolivros; mostrar a lista de faixas de playlist de outra pessoa (a API não entrega desde fevereiro de 2026); mais de uma
 conta; distribuir um Client ID do Frodo.
 
-Anti-objetivos: guardar refresh token ou access token no GSettings, em arquivo do Frodo ou em log; servidor HTTP aberto fora
+Anti-objetivos: spotifyd ligado sem ação do usuário ou sobrevivendo ao `disable()`; guardar refresh token ou access token no GSettings, em arquivo do Frodo ou em log; servidor HTTP aberto fora
 do login; poll da Web API com a ilha fechada; reimplementar o que o MPRIS já faz bem (faixa, capa, play/pause, anterior,
 próxima do player local).
 
@@ -110,9 +110,10 @@ aleatório, repetir, volume e dispositivo, e para o estado quando o som está em
 Poll de `GET /me/player`: só com a aba Spotify à vista (`whileMapped`), a cada 5 s, e só quando o player local não é o
 ativo. Com a ilha fechada não há nenhuma chamada.
 
-Tocar sem dispositivo ativo (`404 NO_ACTIVE_DEVICE` ou lista vazia): se o Spotify não está aberto, abre o app (`spotify.desktop`
-pelo `Gio.DesktopAppInfo`, ação do usuário), espera o dispositivo deste computador aparecer em `/me/player/devices` (até 15 s,
-a cada 1 s) e repete o pedido. Sem aparecer: "Abra o Spotify neste computador ou no celular e tente de novo."
+Tocar sem dispositivo ativo (`404 NO_ACTIVE_DEVICE` ou lista vazia): liga o player do frodo (seção 5), espera ele aparecer
+em `/me/player/devices` (até 10 s, a cada 1 s) e repete o pedido com o `device_id` dele. Sem o player instalado ou sem login
+nele: abre o app oficial (`spotify.desktop`, depois `com.spotify.Client.desktop`) e espera do mesmo jeito. Nada apareceu:
+"Não deu para ligar o player. Abra o Spotify aqui ou no celular e tente de novo."
 
 Erros, regra pura:
 
@@ -169,6 +170,61 @@ Seção nova `src/tabs/settings/spotify-section.ts`, depois de GitHub:
   endereço abaixo e cole o Client ID"), botão que abre o painel, o endereço de retorno com Copiar e o campo "Client ID" com
   Salvar (32 caracteres hexadecimais; outro formato não entra).
 - **Conta**: "Não conectado" / "Conectado como <nome>" / erro; botão Conectar ou Desconectar.
+
+## 5. Player do frodo (spotifyd)
+
+Decisão do dono (2026-12-04): tocar com o Spotify fechado pelo [spotifyd](https://github.com/Spotifyd/spotifyd), um cliente
+Spotify Connect sem janela (librespot, não oficial, exige Premium). O frodo instala e liga o spotifyd; ele aparece na API como
+mais um dispositivo, e o MPRIS dele alimenta o "Tocando agora" local.
+
+Exceção à regra "sem processo residente" do `linux/CLAUDE.md`, que passa a citar o spotifyd: ele só liga por ação do
+usuário (tocar algo), é filho da extensão (`Gio.Subprocess`) e sempre termina sozinho (abaixo).
+
+### Instalação
+
+- O binário nunca vai no zip (regra do extensions.gnome.org: pacote sem executável).
+- Versão fixa em `spotifyd.const.ts` (hoje `v0.4.2`), asset `spotifyd-linux-<arch>-full.tar.gz` da release no GitHub
+  (`x86_64` e `aarch64`; outra arquitetura: "Sem player pronto para este processador"). Conferir que o asset `x86_64` existe
+  antes de fixar o nome. Atualizar a versão é um PR que troca a constante.
+- Destino: `~/.local/share/frodo/bin/spotifyd`. Antes de baixar, procura `spotifyd` no `PATH` (pacote da distro) e usa esse.
+- Quem instala: `linux/install.sh` e `linux/get.sh` (baixam, conferem o `.sha512` e extraem; falha não impede o resto da
+  instalação) e o botão "Instalar o player" em Configurações › Spotify, para quem instalou pelo extensions.gnome.org. O botão
+  baixa pelo `Soup`, confere o SHA-512 com `GLib.Checksum` e extrai com `tar` (processo curto, ação do usuário). Hash
+  diferente: apaga o download e mostra "O download não bateu com a assinatura da release".
+- "Remover o player" apaga o binário e o cache de login.
+
+### Login do player
+
+O spotifyd não usa o token da Web API: tem login próprio, uma vez. "Entrar no player" roda
+`spotifyd authenticate --cache-path ~/.cache/frodo/spotifyd` (processo curto, ação do usuário), que abre o navegador; pronto
+quando `~/.cache/frodo/spotifyd/oauth/credentials.json` existe. O arquivo é do spotifyd; o frodo só checa se existe.
+
+### Ligar e desligar
+
+- Liga quando o usuário toca algo e não há dispositivo ativo (seção 2), ou escolhe "Este computador (frodo)" em "Tocando em".
+  Nunca liga sozinho com a sessão.
+- Comando: `spotifyd --no-daemon --cache-path ~/.cache/frodo/spotifyd --device-name "frodo" --device-type computer
+--disable-discovery --use-mpris --backend pulseaudio --initial-volume 70` (a regra que monta os argumentos é pura e tem spec).
+- Desliga (SIGTERM, SIGKILL depois de 3 s): no `disable()` da extensão (inclusive tela bloqueada não: ele segue tocando no
+  `unlock-dialog`, como o resto dos serviços), em Desconectar, em Remover, e depois de `spotifyd-idle-minutes` (`i`, 5, 15,
+  30, 60; padrão 15) sem tocar (pausado ou parado, contado pelo MPRIS dele).
+- Saiu sozinho (crash): estado "O player parou"; o próximo play liga de novo. Sem religar em laço: duas saídas em 1 min
+  viram erro com as últimas linhas do stderr (guardadas em memória, até 20).
+- `Gio.SubprocessFlags.STDOUT_SILENCE | STDERR_PIPE`; nada em arquivo de log.
+
+### Na UI
+
+- "Tocando em" lista o player como "Este computador (frodo)", mesmo desligado (entrada fixa enquanto instalado e com login).
+- Enquanto liga: "Ligando o player…" no "Tocando agora".
+- Configurações › Spotify ganha o grupo "Player do frodo": estado (Não instalado / Instalado, sem login / Pronto · v0.4.2 /
+  Tocando), botões Instalar, Entrar no player, Remover, e "Desligar o player sem uso depois de" (`spotifyd-idle-minutes`).
+  Dica: "Player não oficial (spotifyd). Toca com o app do Spotify fechado; exige Premium."
+
+### Riscos
+
+- O spotifyd é não oficial: o Spotify pode quebrá-lo numa mudança de protocolo. Nesse caso o frodo cai no app oficial (seção 2) e a versão fixa é atualizada.
+- O extensions.gnome.org desencoraja binário externo; a revisão pode pedir para tirar o botão de instalar. Plano B: deixar
+  só o `install.sh`/`get.sh` e um texto com o comando.
 
 ## Restrições
 
