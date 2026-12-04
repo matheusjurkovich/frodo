@@ -6,14 +6,14 @@ Data: 2026-10-29. Só Linux (`linux/`); o macOS não acompanha nesta rodada.
 
 Sete itens, entregues em sequência no mesmo branch, um commit por item.
 
-| Item                          | Tipo | Resumo                                                                                         |
-| ----------------------------- | ---- | ---------------------------------------------------------------------------------------------- |
-| Atividade da IA na pílula     | feat | Opção "sempre / ao mudar / nunca"; no "ao mudar", o passo novo (arquivo, comando) aparece 3 s  |
-| RAM em porcentagem            | feat | Switch que troca `RAM 9,8 GB` por `RAM 61%` na pílula                                          |
-| Notificação "Pronto"          | feat | Aviso quando uma sessão do Claude, Codex ou Gemini termina a resposta                          |
-| Alertas de cota               | feat | Aviso ao cruzar 80% e 95% de cada cota, e quando uma cota alertada renova                      |
-| Instalação em um comando      | feat | `curl … \| sh` baixa a última release `linux-v*` e instala, sem clonar nem Node                |
-| Codex e Gemini na pílula      | —    | Já existe; só confirmar no fim que aparecem iguais ao Claude (ver seção 6)                     |
+| Item                      | Tipo | Resumo                                                                                        |
+| ------------------------- | ---- | --------------------------------------------------------------------------------------------- |
+| Atividade da IA na pílula | feat | Opção "sempre / ao mudar / nunca"; no "ao mudar", o passo novo (arquivo, comando) aparece 3 s |
+| RAM em porcentagem        | feat | Switch que troca `RAM 9,8 GB` por `RAM 61%` na pílula                                         |
+| Notificação "Pronto"      | feat | Aviso quando uma sessão do Claude, Codex ou Gemini termina a resposta                         |
+| Alertas de cota           | feat | Aviso ao cruzar 80% e 95% de cada cota, e quando uma cota alertada renova                     |
+| Instalação em um comando  | feat | `curl … \| sh` baixa a última release `linux-v*` e instala, sem clonar nem Node               |
+| Codex e Gemini na pílula  | —    | Já existe; só confirmar no fim que aparecem iguais ao Claude (ver seção 6)                    |
 
 Os pedidos originais 4 (nome do arquivo na pílula), 5 (opção sempre/ao mudar/nunca) e 7 (mostrar só quando muda) viraram
 o primeiro item: o arquivo já aparece hoje no `step` (`Edit activity-feed.ts`), o que falta é o comportamento.

@@ -178,6 +178,7 @@
     <key name="spotify-player" type="s">
       <choices>
         <choice value="app"/>
+        <choice value="browser"/>
         <choice value="spotifyd"/>
       </choices>
       <default>'app'</default>

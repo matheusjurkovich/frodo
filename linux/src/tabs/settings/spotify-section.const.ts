@@ -3,13 +3,15 @@ import type {SpotifyPlayer} from '../../settings/schema-values.types.js';
 import type {NumberOption} from './settings-rows.types.js';
 
 export const PLAYER_OPTIONS: readonly {id: SpotifyPlayer; label: string}[] = [
-    {id: 'app', label: 'App do Spotify'},
-    {id: 'spotifyd', label: 'Player do frodo (experimental)'},
+    {id: 'app', label: 'App'},
+    {id: 'browser', label: 'Chrome'},
+    {id: 'spotifyd', label: 'spotifyd'},
 ];
 
 export const PLAYER_HINTS: Record<SpotifyPlayer, string> = {
-    app: 'O frodo abre o app do Spotify quando você dá play. A janela aparece.',
-    spotifyd: 'Toca em segundo plano, sem janela. Liga quando você dá play.',
+    app: 'App do Spotify. O frodo abre o app quando você dá play e a janela aparece.',
+    browser: 'Chrome escondido. Toca pelo player web do Spotify num Chrome sem janela, que liga quando você dá play.',
+    spotifyd: 'Player do frodo, experimental. Toca em segundo plano, sem janela, e liga quando você dá play.',
 };
 
 export const IDLE_OPTIONS: readonly NumberOption[] = [
@@ -49,3 +51,14 @@ export const CLIENT_ID_HINTS = {
 };
 
 export const COPIED_MS = 2000;
+
+export const BROWSER_NOTE =
+    'Usa o Chrome ou Chromium deste computador com um perfil próprio, sem mexer no seu. Gasta de 0,5 a 1 GB de RAM enquanto toca. Se o player não ligar, o frodo abre o app do Spotify.';
+
+export const BROWSER_TEXTS = {
+    missing: 'Chrome ou Chromium não encontrado',
+    ready: 'Pronto · desligado agora',
+    starting: 'Ligando o Chrome escondido…',
+    running: 'Pronto · ligado agora',
+    failed: 'Não ligou',
+};

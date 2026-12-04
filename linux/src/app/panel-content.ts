@@ -42,7 +42,8 @@ export class PanelContent {
     #nextTarget: TabTarget | null = null;
 
     constructor(dependencies: PanelDependencies) {
-        const {island, claude, sessions, codex, gemini, settings, state, bridge, recording, github, spotify, spotifyd} = dependencies;
+        const {island, claude, sessions, codex, gemini, settings, state, bridge, recording, github, spotify, spotifyd, webplayer} =
+            dependencies;
         this.#settings = settings;
 
         this.#tabBar = new TabBar();
@@ -64,7 +65,7 @@ export class PanelContent {
             recording,
         );
         this.#preview = new IdleView({settings, state, claude, codex, gemini, bridge, github});
-        this.#settingsPage = new SettingsPage(settings, sessions, github, spotify, spotifyd, this.#preview.actor, {
+        this.#settingsPage = new SettingsPage(settings, sessions, github, spotify, spotifyd, webplayer, this.#preview.actor, {
             back: () => {
                 this.#leaveSettings();
             },

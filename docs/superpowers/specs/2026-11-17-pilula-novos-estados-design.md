@@ -118,12 +118,12 @@ A contagem é regra pura e testada (`pill/`), em cima da mesma lista de candidat
 
 #### 7.1 Fontes
 
-| Falha | Serviço | Condição | Some quando |
-|---|---|---|---|
-| `github` | `GitHubService` (existe) | `status` é `bad-token` com o GitHub ativado. `signed-out` **não** é falha: instalação nova sem `gh auth login` cai nele, e isso seria falso positivo permanente | `status` sai de `bad-token` |
-| `hook` | `AgentHooks` (existe; `ClaudeSessions.hooksInstalled()`) | provedor Claude ativo (fora de `disabled-ai`), Claude Code presente (existe `~/.claude`, a mesma pasta que `claude-profiles-service.ts` já procura) e hook do Claude não instalado | hook instalado, provedor desligado ou pasta ausente |
-| `wifi` | novo `features/system/wifi-failure-service.ts` | aparelho Wi-Fi do NetworkManager (`gi://NM`) entra em `FAILED` vindo de uma tentativa de conexão; guarda o nome da rede e o motivo | o aparelho chega em `ACTIVATED`, o Wi-Fi é desligado, ou a conexão é esquecida |
-| `agenda` | novo `features/meetings/calendar-accounts-service.ts` | conta do GNOME Online Accounts com agenda ativa e `AttentionNeeded` ligado, lida pelo D-Bus (`org.gnome.OnlineAccounts`, `Gio.DBusObjectManagerClient`; não há typelib do GOA) | `AttentionNeeded` desliga ou a conta some |
+| Falha    | Serviço                                                  | Condição                                                                                                                                                                           | Some quando                                                                    |
+| -------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `github` | `GitHubService` (existe)                                 | `status` é `bad-token` com o GitHub ativado. `signed-out` **não** é falha: instalação nova sem `gh auth login` cai nele, e isso seria falso positivo permanente                    | `status` sai de `bad-token`                                                    |
+| `hook`   | `AgentHooks` (existe; `ClaudeSessions.hooksInstalled()`) | provedor Claude ativo (fora de `disabled-ai`), Claude Code presente (existe `~/.claude`, a mesma pasta que `claude-profiles-service.ts` já procura) e hook do Claude não instalado | hook instalado, provedor desligado ou pasta ausente                            |
+| `wifi`   | novo `features/system/wifi-failure-service.ts`           | aparelho Wi-Fi do NetworkManager (`gi://NM`) entra em `FAILED` vindo de uma tentativa de conexão; guarda o nome da rede e o motivo                                                 | o aparelho chega em `ACTIVATED`, o Wi-Fi é desligado, ou a conexão é esquecida |
+| `agenda` | novo `features/meetings/calendar-accounts-service.ts`    | conta do GNOME Online Accounts com agenda ativa e `AttentionNeeded` ligado, lida pelo D-Bus (`org.gnome.OnlineAccounts`, `Gio.DBusObjectManagerClient`; não há typelib do GOA)     | `AttentionNeeded` desliga ou a conta some                                      |
 
 Cada serviço segue o padrão: `extends Emitter<{changed: []}>`, estado por getter, `destroy()` que desfaz tudo. O de Wi-Fi traduz o motivo do NM: segredo recusado ou ausente vira "a rede recusou a senha"; qualquer outro, mensagem genérica. A tradução é regra pura com teste.
 
@@ -138,12 +138,12 @@ Cada serviço segue o padrão: `extends Emitter<{changed: []}>`, estado por gett
 
 Componente único `shared/ui/fault-banner.ts`: ícone de alerta num círculo, título, explicação, botão principal (claro) e secundário (contorno), confirmação embutida opcional e linha de "resolvido" em verde que some depois de alguns segundos. Os tons `danger` e `warn` são classes CSS.
 
-| Falha | Onde | Título | Principal | Secundária | Resolvido |
-|---|---|---|---|---|---|
-| `github` | topo da aba GitHub, no lugar do texto de status atual para esses dois estados | O token do GitHub expirou | Reconectar conta | Abrir configurações do GitHub | Conta reconectada. A lista voltou a atualizar. |
-| `hook` | topo da aba IA | O hook do Claude Code não está instalado | Instalar hook | Abrir configurações de IA | Hook instalado. Sessões novas do Claude Code aparecem aqui. |
-| `wifi` | topo do painel de Wi-Fi da Geral, acima da lista nativa | Não deu para conectar em <rede> | Digitar a senha de novo | Esquecer a rede (com confirmação) | Conectado a <rede>. / <rede> foi esquecida… |
-| `agenda` | topo da aba Calendário | A Agenda não sincroniza | Entrar de novo | Abrir configurações da Agenda | Agenda sincronizada agora. |
+| Falha    | Onde                                                                          | Título                                   | Principal               | Secundária                        | Resolvido                                                   |
+| -------- | ----------------------------------------------------------------------------- | ---------------------------------------- | ----------------------- | --------------------------------- | ----------------------------------------------------------- |
+| `github` | topo da aba GitHub, no lugar do texto de status atual para esses dois estados | O token do GitHub expirou                | Reconectar conta        | Abrir configurações do GitHub     | Conta reconectada. A lista voltou a atualizar.              |
+| `hook`   | topo da aba IA                                                                | O hook do Claude Code não está instalado | Instalar hook           | Abrir configurações de IA         | Hook instalado. Sessões novas do Claude Code aparecem aqui. |
+| `wifi`   | topo do painel de Wi-Fi da Geral, acima da lista nativa                       | Não deu para conectar em <rede>          | Digitar a senha de novo | Esquecer a rede (com confirmação) | Conectado a <rede>. / <rede> foi esquecida…                 |
+| `agenda` | topo da aba Calendário                                                        | A Agenda não sincroniza                  | Entrar de novo          | Abrir configurações da Agenda     | Agenda sincronizada agora.                                  |
 
 Explicações no Apêndice B. Na do GitHub, o horário vem da última sincronização que deu certo, se o serviço souber; senão a frase fica sem horário. Na da Agenda, sem o "há 3 h".
 
@@ -190,38 +190,38 @@ Atualizar o `linux/README.md` (estados e prioridade da pílula, atalhos) e o `li
 
 Fundo da pílula `#0A0A0B`, borda neutra `rgba(255,255,255,0.08)`, raio total. Texto principal `#F4F4F5` 14 px/500, secundário `#A1A1AA` 12–14 px, detalhe `#D4D4D8` 12 px. Fonte mono para repo, comando e tempos.
 
-| Estado | Altura | Borda | Círculo do ícone (fundo / ícone) | Detalhes |
-|---|---|---|---|---|
-| Repouso | 40 | neutra | — | gap 12; anel 16 px, traço 2,5, trilho `#3F3F46`; Claude `#D97757`, Codex `#3DBE9C`, Gemini `#8AB4F8`; texto do % `#D4D4D8` 12 px |
-| Rotativo | 40 | neutra | — | pontinhos 4×4, raio 2, gap 2; atual `#F4F4F5`, outros `#71717A` |
-| Claude trabalhando | 40 | neutra | 28 px `#2A1A14` / `#D97757` (Codex e Gemini: mesma ideia com a cor do provedor) | tempo `#D4D4D8` mono |
-| Pedido de permissão | 48 | `#5C4410` | 32 px `#3A2C0A` / `#FBBF24` | linha 2 `#FDE68A` 12 px; texto até 240 px; Negar: borda `#5C1D1D`, texto `#FCA5A5`; Permitir uma vez: borda `#FBBF24`, texto `#FDE68A` 500; botões 36 px |
-| Confirmação permitido | 40 | `#1F5C3A` | — | check 16 px `#86EFAC`; subtítulo `#A1A1AA` 12 px |
-| Confirmação negado | 40 | `rgba(255,255,255,0.14)` | — | check `#D4D4D8` |
-| Falha vermelha | 40 | `#5C1D1D` | — | ponto 8 px `#F87171`; texto `#FCA5A5` 14 px |
-| Falha âmbar | 40 | `#5C4410` | — | ponto `#FBBF24`; texto `#FDE68A` |
-| Reunião | 48 | neutra | 32 px `#1A2740` / `#8FB4F7` | linha 2 `#8FB4F7` 12 px; Entrar: botão primário atual |
-| Mídia | 48 | neutra | capa 36 px redonda (sem capa: `#1E7A45` / branco) | barras 3 px de largura, alturas 8/16/11/18/6, raio 2, `#4ADE80`, gap 3; pausa 36 px `#232327` |
-| Gravando | 40 | `#5C1D1D` | — | ponto 10 px `#EF4444`; tempo `#FCA5A5` mono |
-| Ficha `+N` | — | — | — | padding 2×8, raio total, fundo `#232327`, texto `#E4E4E7` 12 px/500 |
+| Estado                | Altura | Borda                    | Círculo do ícone (fundo / ícone)                                                | Detalhes                                                                                                                                                 |
+| --------------------- | ------ | ------------------------ | ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repouso               | 40     | neutra                   | —                                                                               | gap 12; anel 16 px, traço 2,5, trilho `#3F3F46`; Claude `#D97757`, Codex `#3DBE9C`, Gemini `#8AB4F8`; texto do % `#D4D4D8` 12 px                         |
+| Rotativo              | 40     | neutra                   | —                                                                               | pontinhos 4×4, raio 2, gap 2; atual `#F4F4F5`, outros `#71717A`                                                                                          |
+| Claude trabalhando    | 40     | neutra                   | 28 px `#2A1A14` / `#D97757` (Codex e Gemini: mesma ideia com a cor do provedor) | tempo `#D4D4D8` mono                                                                                                                                     |
+| Pedido de permissão   | 48     | `#5C4410`                | 32 px `#3A2C0A` / `#FBBF24`                                                     | linha 2 `#FDE68A` 12 px; texto até 240 px; Negar: borda `#5C1D1D`, texto `#FCA5A5`; Permitir uma vez: borda `#FBBF24`, texto `#FDE68A` 500; botões 36 px |
+| Confirmação permitido | 40     | `#1F5C3A`                | —                                                                               | check 16 px `#86EFAC`; subtítulo `#A1A1AA` 12 px                                                                                                         |
+| Confirmação negado    | 40     | `rgba(255,255,255,0.14)` | —                                                                               | check `#D4D4D8`                                                                                                                                          |
+| Falha vermelha        | 40     | `#5C1D1D`                | —                                                                               | ponto 8 px `#F87171`; texto `#FCA5A5` 14 px                                                                                                              |
+| Falha âmbar           | 40     | `#5C4410`                | —                                                                               | ponto `#FBBF24`; texto `#FDE68A`                                                                                                                         |
+| Reunião               | 48     | neutra                   | 32 px `#1A2740` / `#8FB4F7`                                                     | linha 2 `#8FB4F7` 12 px; Entrar: botão primário atual                                                                                                    |
+| Mídia                 | 48     | neutra                   | capa 36 px redonda (sem capa: `#1E7A45` / branco)                               | barras 3 px de largura, alturas 8/16/11/18/6, raio 2, `#4ADE80`, gap 3; pausa 36 px `#232327`                                                            |
+| Gravando              | 40     | `#5C1D1D`                | —                                                                               | ponto 10 px `#EF4444`; tempo `#FCA5A5` mono                                                                                                              |
+| Ficha `+N`            | —      | —                        | —                                                                               | padding 2×8, raio total, fundo `#232327`, texto `#E4E4E7` 12 px/500                                                                                      |
 
 Aviso na aba: padding 12×14, raio 14, ícone de alerta 16 px num círculo de 32 px, título 14 px/500, explicação `#D4D4D8` 12 px, botões 36 px (principal fundo `#F4F4F5` texto `#0A0A0B` 500; secundário borda `rgba(255,255,255,0.14)` texto `#E4E4E7`). Tons:
 
-| Tom | Fundo | Borda | Círculo | Ícone | Título |
-|---|---|---|---|---|---|
+| Tom      | Fundo     | Borda     | Círculo   | Ícone     | Título    |
+| -------- | --------- | --------- | --------- | --------- | --------- |
 | `danger` | `#2A1414` | `#5C1D1D` | `#3A1C1C` | `#FCA5A5` | `#FDE2E2` |
-| `warn` | `#241C08` | `#5C4410` | `#3A2C0A` | `#FBBF24` | `#FDE68A` |
+| `warn`   | `#241C08` | `#5C4410` | `#3A2C0A` | `#FBBF24` | `#FDE68A` |
 
 Confirmação embutida (Esquecer a rede): padding 10×12, raio 12, fundo `#3A1C1C`, texto `#FDE2E2` 14 px; Cancelar 32 px fundo `#2A1414`; Esquecer 32 px fundo `#B42318` texto branco 500. Linha de resolvido: `#86EFAC` 12 px.
 
 ## Apêndice B: textos dos avisos
 
-| Falha | Explicação |
-|---|---|
-| `github` | A lista parou de atualizar às <hora>. Os PRs abaixo são da última sincronização. |
-| `hook` | Sem ele, sessões novas e pedidos de permissão não chegam aqui. O Frodo adiciona uma entrada em ~/.claude/settings.json. |
-| `wifi` (senha) | A rede recusou a senha. Confira a senha com quem administra a rede e tente de novo. |
-| `wifi` (outro motivo) | A conexão falhou antes de terminar. Tente de novo ou escolha outra rede. |
-| `agenda` | O Google pediu para você entrar de novo. Os eventos abaixo podem estar desatualizados. |
+| Falha                 | Explicação                                                                                                              |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `github`              | A lista parou de atualizar às <hora>. Os PRs abaixo são da última sincronização.                                        |
+| `hook`                | Sem ele, sessões novas e pedidos de permissão não chegam aqui. O Frodo adiciona uma entrada em ~/.claude/settings.json. |
+| `wifi` (senha)        | A rede recusou a senha. Confira a senha com quem administra a rede e tente de novo.                                     |
+| `wifi` (outro motivo) | A conexão falhou antes de terminar. Tente de novo ou escolha outra rede.                                                |
+| `agenda`              | O Google pediu para você entrar de novo. Os eventos abaixo podem estar desatualizados.                                  |
 
 O texto do Wi-Fi para outro motivo é meu (o design só tem o caso da senha). Na Agenda, "O Google" vira o nome do provedor da conta do GOA quando não for Google.

@@ -255,6 +255,8 @@ e `tabs/spotify`, aba nova na lista) e regravar as imagens com `npm run screensh
 
 ## Decisões na implementação
 
+- Terceira opção de player, "Chrome escondido": Web Playback SDK num Chrome/Chromium `--headless=new` com perfil próprio. O Widevine só funciona em origem http(s) (em `file://` o Chrome recusa o EME), por isso a página sai de um `Soup.Server` em `127.0.0.1`, porta livre, com um caminho aleatório por sessão que também protege o endpoint do token. Escopos novos: `streaming`, `user-read-email`, `user-read-private`. Medido no PC do dono: Chrome 158 com Widevine ok, 0,5 a 1,3 GB de RSS na árvore.
+- Player local que não liga (spotifyd ou Chrome) cai para o app do Spotify no mesmo play.
 - Player do frodo é experimental: o Spotify recusa a chave das faixas para o librespot em muitas contas recentes (librespot#1649). O frodo reconhece a recusa no stderr do spotifyd, desliga o player, fica no estado "recusado" até Remover e transfere o play para o app.
 - Músicas curtidas (`GET /me/tracks`, escopo `user-library-read`) entram como a primeira linha das playlists; quem já estava conectado precisa reconectar para dar o escopo novo.
 - Capas: a URL `https` da Web API vai direto no `background-image` do St, como o card de mídia já faz; sem cache próprio.

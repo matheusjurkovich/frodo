@@ -127,7 +127,7 @@ describe('SpotifyService', () => {
                 launched++;
                 return true;
             },
-            localPlayer,
+            localPlayers: localPlayer ? {spotifyd: localPlayer} : undefined,
             sleep: () => settle(1),
         });
         return service;
@@ -365,6 +365,35 @@ describe('SpotifyService', () => {
         expect(await created.play({kind: 'context', uri: 'spotify:playlist:1'})).toBeTrue();
         expect(launched).toBe(1);
         expect(backend.paths()).toContain('/me/player/play?device_id=d2');
+    });
+
+    it('player local que não liga cai para o app do Spotify', async () => {
+        settings.spotifyPlayer = 'browser';
+        let up = false;
+        const failing: LocalPlayer = {ready: true, deviceName: 'frodo', start: () => Promise.resolve(false)};
+        backend.route = call => {
+            if (call.url.endsWith('/me/player/devices')) return ok({devices: up ? [device('d4', 'notebook')] : []});
+            if (call.url.includes('/me/player/play') && !call.url.includes('device_id')) {
+                return ok({error: {status: 404, reason: 'NO_ACTIVE_DEVICE'}}, 404);
+            }
+            return ok(null, 204);
+        };
+        service = new SpotifyService({
+            settings,
+            backend,
+            launchApp: () => {
+                launched++;
+                up = true;
+                return true;
+            },
+            localPlayers: {browser: failing},
+            sleep: () => settle(1),
+        });
+        const created = service;
+        await waitFor(created, () => created.status === 'ready');
+        expect(await created.play({kind: 'tracks', uris: ['spotify:track:1']})).toBeTrue();
+        expect(launched).toBe(1);
+        expect(backend.paths()).toContain('/me/player/play?device_id=d4');
     });
 
     it('play sem dispositivo ativo usa o app já aberto neste computador sem abrir outro', async () => {

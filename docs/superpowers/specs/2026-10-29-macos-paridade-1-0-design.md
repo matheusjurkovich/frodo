@@ -162,11 +162,11 @@ Porte de `linux/src/features/gemini/gemini-usage.ts` e `gemini-service.ts`:
 Porte de `linux/src/features/claude/agent-hooks.ts` para `FrodoCore` (mescla pura) e `FrodoPlatform` (escrita):
 
 - Codex: `$CODEX_HOME/hooks.json` ou `~/.codex/hooks.json`. Eventos `SessionStart, UserPromptSubmit, PreToolUse,
-  PermissionRequest, PostToolUse, Stop, SessionEnd`, cada um com
+PermissionRequest, PostToolUse, Stop, SessionEnd`, cada um com
   `{"matcher":"","hooks":[{"type":"command","command":"<script> codex","timeout":5}]}`; `timeout` 600 no
   `PermissionRequest`.
 - Gemini: `~/.gemini/settings.json`. Eventos `SessionStart, BeforeAgent, BeforeTool, AfterTool, AfterAgent, Notification,
-  PreCompress, SessionEnd`, cada um com
+PreCompress, SessionEnd`, cada um com
   `{"matcher":"*","hooks":[{"name":"frodo","type":"command","command":"<script> gemini","timeout":5000}]}`.
 - **Diferença do Linux:** o script do Mac fica em `~/Library/Application Support/Frodo/hooks/claude-session.sh`, com
   espaço. O comando precisa do caminho entre aspas (`shellQuoted`, já em `HookSettings.swift`). O Linux não usa aspas.
@@ -258,13 +258,13 @@ Linux: `2f0273b`, `65400cb`, `e9dc234`, `b8b22fa`, `b72fb91`.
 No Linux eles são clones do indicador do GNOME e só aparecem quando ele aparece. No Mac são ícones próprios (SF Symbols),
 com a mesma regra de quando aparecem:
 
-| Item         | Mostra                                                       | Fonte no Mac                                                                                                    |
-| ------------ | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `network`    | Wi-Fi, cabo ou desconectado                                  | `NWPathMonitor` (sem permissão). Sem nome da rede: o SSID pede localização                                      |
-| `volume`     | Ícone pelo nível, mudo cortado                               | `VolumeService` existente                                                                                       |
-| `microphone` | Só quando algum app usa o microfone                          | CoreAudio, `kAudioDevicePropertyDeviceIsRunningSomewhere` no dispositivo de entrada padrão                      |
-| `bluetooth`  | Só com o Bluetooth ligado                                    | Melhor esforço. Se ler o estado exigir permissão de Bluetooth ou API privada, o item fica fora do catálogo      |
-| codex/gemini | Ícone do provedor, anel do nível e `NN%`, `NN% · 7d`, `NN% hoje`; sem dado `—` sem anel | Serviços da seção 1. Rodízio: "Codex NN%", "Codex NN% · 7d", "Gemini NN% hoje"                                  |
+| Item         | Mostra                                                                                  | Fonte no Mac                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `network`    | Wi-Fi, cabo ou desconectado                                                             | `NWPathMonitor` (sem permissão). Sem nome da rede: o SSID pede localização                                 |
+| `volume`     | Ícone pelo nível, mudo cortado                                                          | `VolumeService` existente                                                                                  |
+| `microphone` | Só quando algum app usa o microfone                                                     | CoreAudio, `kAudioDevicePropertyDeviceIsRunningSomewhere` no dispositivo de entrada padrão                 |
+| `bluetooth`  | Só com o Bluetooth ligado                                                               | Melhor esforço. Se ler o estado exigir permissão de Bluetooth ou API privada, o item fica fora do catálogo |
+| codex/gemini | Ícone do provedor, anel do nível e `NN%`, `NN% · 7d`, `NN% hoje`; sem dado `—` sem anel | Serviços da seção 1. Rodízio: "Codex NN%", "Codex NN% · 7d", "Gemini NN% hoje"                             |
 
 ### Forma vertical nas laterais
 

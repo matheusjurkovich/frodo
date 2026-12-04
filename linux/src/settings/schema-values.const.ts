@@ -55,5 +55,5 @@ export const GITHUB_AUTH_MODES = ['gh', 'token'] as const;
 export const GITHUB_SCOPES = ['mine', 'list'] as const;
 export const GITHUB_ALERT_KINDS = ['conflict', 'changes', 'ci', 'review'] as const;
 export const GITHUB_POLL_MINUTES = [2, 5, 10, 15] as const;
-export const SPOTIFY_PLAYERS = ['app', 'spotifyd'] as const;
+export const SPOTIFY_PLAYERS = ['app', 'browser', 'spotifyd'] as const;
 export const SPOTIFYD_IDLE_MINUTES = [5, 15, 30, 60] as const;

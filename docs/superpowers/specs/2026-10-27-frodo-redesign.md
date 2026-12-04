@@ -8,47 +8,47 @@ Substitui as seções **Visual**, **Ilha aberta** e **Fora do escopo** de `2026-
 
 Canvas: https://claude.ai/artifact/Qaxnc6pbjZPvZFU6ndEDK4
 
-| Arquivo do canvas | O que mostra |
-| --- | --- |
-| `project/Main.dc.html` | Componente único da ilha: todas as abas, painéis e estados. É a fonte de verdade de cores, tamanhos e textos |
-| `project/States.dc.html` | Os 8 estados da pílula fechada |
-| `project/Calendario.dc.html`, `Areas`, `Claude`, `Notificacoes`, `Configuracoes`, `Energia`, `Wifi`, `Bluetooth`, `Som` | O `Main` aberto em cada aba ou painel |
+| Arquivo do canvas                                                                                                       | O que mostra                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `project/Main.dc.html`                                                                                                  | Componente único da ilha: todas as abas, painéis e estados. É a fonte de verdade de cores, tamanhos e textos |
+| `project/States.dc.html`                                                                                                | Os 8 estados da pílula fechada                                                                               |
+| `project/Calendario.dc.html`, `Areas`, `Claude`, `Notificacoes`, `Configuracoes`, `Energia`, `Wifi`, `Bluetooth`, `Som` | O `Main` aberto em cada aba ou painel                                                                        |
 
 Uma sessão do Claude Code lê esses arquivos com a ação `read` do Artifact (`path: "project/Main.dc.html"`). Os dados que aparecem no canvas são exemplos.
 
 ## O que muda
 
-| Tema | Antes (24/10) | Agora |
-| --- | --- | --- |
-| Visual | Lydia: tiles `#1a1a1a`, ligado em azul `#2b5fd9` | Preto, cards `#17171A`, ligado em laranja Ubuntu `#C7431A`, fonte Ubuntu |
-| Abas | Controles · Calendário · Notificações · Sistema · Claude | Geral · Calendário · Áreas de trabalho · Claude · Notificações |
-| Cabeçalho | Relógio grande, Visão geral, Configurações | Relógio e data à esquerda, abas no centro, engrenagem, energia e recolher à direita |
-| Player de música | Fora do escopo | Card "Tocando agora" na aba Geral (MPRIS) |
-| Áreas de trabalho | Não existia | Aba própria |
-| Aba Claude | Janelas de limite por perfil | Limites + consumo local por período, modelo e projeto + sessões ativas |
-| Tiles | Wi-Fi, Bluetooth, Não perturbe | Wi-Fi, Bluetooth, Modo avião, Economia de energia, Não perturbe, Luz noturna |
-| Atalhos e bandeja | Linha de bandeja fixa | Dois cards que recolhem, com estado lembrado |
-| Pílula fechada | 3 modos (minimal, compact, rotating) | Os 3 modos continuam no repouso; a pílula passa a ter estados de atividade (seção Pílula) |
+| Tema              | Antes (24/10)                                            | Agora                                                                                     |
+| ----------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Visual            | Lydia: tiles `#1a1a1a`, ligado em azul `#2b5fd9`         | Preto, cards `#17171A`, ligado em laranja Ubuntu `#C7431A`, fonte Ubuntu                  |
+| Abas              | Controles · Calendário · Notificações · Sistema · Claude | Geral · Calendário · Áreas de trabalho · Claude · Notificações                            |
+| Cabeçalho         | Relógio grande, Visão geral, Configurações               | Relógio e data à esquerda, abas no centro, engrenagem, energia e recolher à direita       |
+| Player de música  | Fora do escopo                                           | Card "Tocando agora" na aba Geral (MPRIS)                                                 |
+| Áreas de trabalho | Não existia                                              | Aba própria                                                                               |
+| Aba Claude        | Janelas de limite por perfil                             | Limites + consumo local por período, modelo e projeto + sessões ativas                    |
+| Tiles             | Wi-Fi, Bluetooth, Não perturbe                           | Wi-Fi, Bluetooth, Modo avião, Economia de energia, Não perturbe, Luz noturna              |
+| Atalhos e bandeja | Linha de bandeja fixa                                    | Dois cards que recolhem, com estado lembrado                                              |
+| Pílula fechada    | 3 modos (minimal, compact, rotating)                     | Os 3 modos continuam no repouso; a pílula passa a ter estados de atividade (seção Pílula) |
 
 ## Tokens
 
 O St aceita `px` no CSS. O `stylesheet.css` atual usa `pt` nas fontes (10pt ≈ 13px).
 
-| Token | Valor | Uso |
-| --- | --- | --- |
-| `island` | `#0A0A0B`, borda `rgba(255,255,255,0.08)`, sombra `0 24px 60px rgba(0,0,0,0.5)` | Pílula e painel |
-| `card` | `#17171A` | Cards de seção |
-| `card-inner` | `#1F1F23` | Item dentro de card (sessão, evento, notificação, tile de número) |
-| `control` | `#232327` | Tile desligado, botão de atalho, chip |
-| `control-hover` / `selected` | `#26262B` | Aba ativa, linha selecionada |
-| `track` | `#2A2A2F` | Trilho de barra de progresso |
-| `accent` | `#C7431A` | Tile ligado, dia selecionado, botão primário (texto branco 6,9:1) |
-| `accent-bright` | `#E95420` | Slider, anel da área ativa |
-| `accent-text` | `#F07A4F` | Texto e pontos de destaque sobre preto |
-| `claude` | `#D97757` | Barras e ícones do Claude (já é `COLORS.claude`) |
-| `text` | `#F4F4F5` | Texto principal |
-| `text-2` | `#A1A1AA` | Texto secundário (substitui `#9aa0a6`) |
-| `ok` / `warn` / `danger` | `#86EFAC` / `#FBBF24` e `#F59E0B` / `#FCA5A5` | Conectado e "+" de diff / aguardando e limite ≥ 80% / desligar e "−" de diff |
+| Token                        | Valor                                                                           | Uso                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `island`                     | `#0A0A0B`, borda `rgba(255,255,255,0.08)`, sombra `0 24px 60px rgba(0,0,0,0.5)` | Pílula e painel                                                              |
+| `card`                       | `#17171A`                                                                       | Cards de seção                                                               |
+| `card-inner`                 | `#1F1F23`                                                                       | Item dentro de card (sessão, evento, notificação, tile de número)            |
+| `control`                    | `#232327`                                                                       | Tile desligado, botão de atalho, chip                                        |
+| `control-hover` / `selected` | `#26262B`                                                                       | Aba ativa, linha selecionada                                                 |
+| `track`                      | `#2A2A2F`                                                                       | Trilho de barra de progresso                                                 |
+| `accent`                     | `#C7431A`                                                                       | Tile ligado, dia selecionado, botão primário (texto branco 6,9:1)            |
+| `accent-bright`              | `#E95420`                                                                       | Slider, anel da área ativa                                                   |
+| `accent-text`                | `#F07A4F`                                                                       | Texto e pontos de destaque sobre preto                                       |
+| `claude`                     | `#D97757`                                                                       | Barras e ícones do Claude (já é `COLORS.claude`)                             |
+| `text`                       | `#F4F4F5`                                                                       | Texto principal                                                              |
+| `text-2`                     | `#A1A1AA`                                                                       | Texto secundário (substitui `#9aa0a6`)                                       |
+| `ok` / `warn` / `danger`     | `#86EFAC` / `#FBBF24` e `#F59E0B` / `#FCA5A5`                                   | Conectado e "+" de diff / aguardando e limite ≥ 80% / desligar e "−" de diff |
 
 Tipografia: Ubuntu 400/500/700 e Ubuntu Mono para números, comandos e nomes de repositório. Escala: 12 · 13 · 14 · 15 · 16 px (rótulo · secundário · corpo · título de card · número de destaque).
 
@@ -79,15 +79,15 @@ Os painéis de Wi-Fi, Bluetooth e Som substituem o conteúdo da aba e têm volta
 - **Som:** volume e duas listas, Saída e Entrada, com um check na escolhida.
 - Com o rádio desligado ou o modo avião ativo, o painel mostra uma frase no lugar da lista.
 
-| Dado | Fonte |
-| --- | --- |
+| Dado                                    | Fonte                                                                                                                                                 |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Tiles e menus de Wi-Fi, Bluetooth e som | Quick Settings nativo emprestado (`NativeQuickSettings`, como hoje). Para chegar ao visual novo, estilizar a grade emprestada em vez de reimplementar |
-| Modo avião | Toggle nativo de rfkill do Quick Settings; verificar se o GNOME 50 o mostra com Wi-Fi presente |
-| Economia de energia | `power-profiles-daemon` (toggle nativo de perfil de energia) |
-| Luz noturna | `org.gnome.settings-daemon.plugins.color night-light-enabled` |
-| Tocando agora | MPRIS no D-Bus (`org.mpris.MediaPlayer2.*`). O `dateMenu` do GNOME já tem uma seção de mídia que pode ser emprestada como o calendário |
-| Atalhos | Captura: `Main.screenshotUI`; gravar: screencast do shell; terminal e arquivos: `Gio.AppInfo` padrão; bloquear: `Main.screenShield.lock` |
-| Programas abertos | `Shell.AppSystem.get_running()`, com o número de janelas no badge. A bandeja de AppIndicators atual pode continuar em linha separada |
+| Modo avião                              | Toggle nativo de rfkill do Quick Settings; verificar se o GNOME 50 o mostra com Wi-Fi presente                                                        |
+| Economia de energia                     | `power-profiles-daemon` (toggle nativo de perfil de energia)                                                                                          |
+| Luz noturna                             | `org.gnome.settings-daemon.plugins.color night-light-enabled`                                                                                         |
+| Tocando agora                           | MPRIS no D-Bus (`org.mpris.MediaPlayer2.*`). O `dateMenu` do GNOME já tem uma seção de mídia que pode ser emprestada como o calendário                |
+| Atalhos                                 | Captura: `Main.screenshotUI`; gravar: screencast do shell; terminal e arquivos: `Gio.AppInfo` padrão; bloquear: `Main.screenShield.lock`              |
+| Programas abertos                       | `Shell.AppSystem.get_running()`, com o número de janelas no badge. A bandeja de AppIndicators atual pode continuar em linha separada                  |
 
 ### Calendário
 
@@ -132,13 +132,13 @@ Duas colunas.
   - concluída: Ver PR;
   - ociosa: Retomar e Encerrar.
 
-| Dado | Fonte | Observação |
-| --- | --- | --- |
-| Limites | `ClaudeService` (API de uso, já existe) | Só muda o visual |
-| Consumo por período, modelo e projeto | Transcrições em `~/.claude/projects/<projeto>/*.jsonl`: cada mensagem do assistente traz `usage` e `model`; o diretório dá o projeto | Ler incrementalmente (guardar o offset por arquivo) e só com o painel aberto. Agregação em `core/` com testes |
-| Sessões, status e último passo | Hooks do Claude Code gravando um JSON por sessão num diretório (ex.: `$XDG_RUNTIME_DIR/frodo/sessions/`), observado com `Gio.FileMonitor` | Sem polling. Conferir na documentação de hooks quais eventos cobrem trabalhando, aguardando permissão e parada |
-| Tarefas e contexto | Último `TodoWrite` e último `usage` da transcrição da sessão | O tamanho da janela de contexto depende do modelo |
-| Permitir/Negar pela ilha | Um hook de permissão que espera a resposta do Frodo | **Fase 2.** Na fase 1, o botão abre o terminal da sessão |
+| Dado                                  | Fonte                                                                                                                                     | Observação                                                                                                     |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Limites                               | `ClaudeService` (API de uso, já existe)                                                                                                   | Só muda o visual                                                                                               |
+| Consumo por período, modelo e projeto | Transcrições em `~/.claude/projects/<projeto>/*.jsonl`: cada mensagem do assistente traz `usage` e `model`; o diretório dá o projeto      | Ler incrementalmente (guardar o offset por arquivo) e só com o painel aberto. Agregação em `core/` com testes  |
+| Sessões, status e último passo        | Hooks do Claude Code gravando um JSON por sessão num diretório (ex.: `$XDG_RUNTIME_DIR/frodo/sessions/`), observado com `Gio.FileMonitor` | Sem polling. Conferir na documentação de hooks quais eventos cobrem trabalhando, aguardando permissão e parada |
+| Tarefas e contexto                    | Último `TodoWrite` e último `usage` da transcrição da sessão                                                                              | O tamanho da janela de contexto depende do modelo                                                              |
+| Permitir/Negar pela ilha              | Um hook de permissão que espera a resposta do Frodo                                                                                       | **Fase 2.** Na fase 1, o botão abre o terminal da sessão                                                       |
 
 ### Notificações
 
@@ -163,16 +163,16 @@ Menu sobreposto de 232px abaixo do botão: Suspender, Reiniciar e Desligar (este
 
 Altura de 40px no repouso e de 48px quando tem botão. Fundo `island`. A borda muda de cor para indicar urgência.
 
-| Estado | Conteúdo | Ação na pílula | Some quando |
-| --- | --- | --- | --- |
-| Gravando a tela | Ponto vermelho, "Gravando", tempo | Parar | A gravação termina |
-| Claude aguardando | Ícone âmbar, "repo precisa de permissão", comando | Permitir (fase 2) ou abrir sessão | A sessão volta a trabalhar |
-| Reunião em breve | Ícone de agenda, título, "Em 5 min · Google Meet" | Entrar | O evento começa |
-| Notificação chegando | Ícone do app, app · agora, título, corpo | Clique abre | Após 3 s (já existe) |
-| Volume alterado | Ícone, barra, % | — | Após 1,5 s |
-| Claude trabalhando | Ícone `claude`, repositório, ação, tempo | Clique abre a aba Claude | A sessão para |
-| Mídia tocando | Capa, faixa, artista, onda, pausar | Pausar | O player para |
-| Repouso | Modos atuais (minimal, compact, rotating) | Clique abre | — |
+| Estado               | Conteúdo                                          | Ação na pílula                    | Some quando                |
+| -------------------- | ------------------------------------------------- | --------------------------------- | -------------------------- |
+| Gravando a tela      | Ponto vermelho, "Gravando", tempo                 | Parar                             | A gravação termina         |
+| Claude aguardando    | Ícone âmbar, "repo precisa de permissão", comando | Permitir (fase 2) ou abrir sessão | A sessão volta a trabalhar |
+| Reunião em breve     | Ícone de agenda, título, "Em 5 min · Google Meet" | Entrar                            | O evento começa            |
+| Notificação chegando | Ícone do app, app · agora, título, corpo          | Clique abre                       | Após 3 s (já existe)       |
+| Volume alterado      | Ícone, barra, %                                   | —                                 | Após 1,5 s                 |
+| Claude trabalhando   | Ícone `claude`, repositório, ação, tempo          | Clique abre a aba Claude          | A sessão para              |
+| Mídia tocando        | Capa, faixa, artista, onda, pausar                | Pausar                            | O player para              |
+| Repouso              | Modos atuais (minimal, compact, rotating)         | Clique abre                       | —                          |
 
 A tabela segue a ordem de prioridade: quando mais de um estado vale, mostra o de cima.
 

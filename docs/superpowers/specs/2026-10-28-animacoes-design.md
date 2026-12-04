@@ -57,12 +57,12 @@ cruzado e, dentro da ilha, mudar de nível empurra o conteúdo para o lado. O ob
 
 O usuário comparou as curvas lado a lado no protótipo e escolheu a **mola C**.
 
-| Nome      | Uso                                                       | Forma                                                                     |
-| --------- | --------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Nome      | Uso                                                                                    | Forma                                                                                            |
+| --------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Mola C    | tamanho da pílula, altura da ilha, marcador da aba, acordeão, deslize de aba e submenu | mola amortecida, razão de amortecimento ≈ 0,58, assenta em ≈ 560 ms, passa ≈ 10% do alvo e volta |
-| Mola leve | zoom do conteúdo que entra na pílula                      | razão ≈ 0,78, ≈ 420 ms, quase sem passar do alvo                          |
-| Saída     | conteúdo que sai                                          | ease-out, ≈ 110 ms                                                        |
-| Hover     | cor de fundo e de texto em hover e clique                 | ≈ 150 ms                                                                  |
+| Mola leve | zoom do conteúdo que entra na pílula                                                   | razão ≈ 0,78, ≈ 420 ms, quase sem passar do alvo                                                 |
+| Saída     | conteúdo que sai                                                                       | ease-out, ≈ 110 ms                                                                               |
+| Hover     | cor de fundo e de texto em hover e clique                                              | ≈ 150 ms                                                                                         |
 
 A curva de mola usada no protótipo, com `t` normalizado de 0 a 1 e `w = 4 / ζ`:
 `x(t) = 1 − e^(−ζ·w·t) · (cos(wd·t) + (ζ·w / wd) · sin(wd·t))`, com `wd = w·√(1 − ζ²)`.
