@@ -84,7 +84,13 @@ export function parseTokenResponse(json: unknown, now: number): TokenSet | null 
     const accessToken = text(json.access_token);
     const expires = json.expires_in;
     if (accessToken === null || typeof expires !== 'number') return null;
-    return {accessToken, refreshToken: text(json.refresh_token), expiresAt: now + expires * 1000};
+    const scope = text(json.scope);
+    return {
+        accessToken,
+        refreshToken: text(json.refresh_token),
+        expiresAt: now + expires * 1000,
+        scopes: scope === null ? null : scope.split(' ').filter(item => item !== ''),
+    };
 }
 
 export function isInvalidGrant(json: unknown): boolean {
@@ -93,4 +99,9 @@ export function isInvalidGrant(json: unknown): boolean {
 
 export function needsRefresh(expiresAt: number, now: number): boolean {
     return expiresAt - now < REFRESH_MARGIN_MS;
+}
+
+export function missingScopes(granted: readonly string[] | null, required: readonly string[]): string[] {
+    if (granted === null) return [];
+    return required.filter(scope => !granted.includes(scope));
 }

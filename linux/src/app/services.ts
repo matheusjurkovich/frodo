@@ -64,8 +64,18 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
     const spotifyd = disposables.own(new SpotifydService({settings, host: new SpotifydClient()}));
-    const token = {source: (): Promise<string | null> => Promise.resolve(null)};
-    const webplayer = disposables.own(new WebPlayerService({settings, host: new WebPlayerClient(), token: () => token.source()}));
+    const token: {source: () => Promise<string | null>; missing: (required: readonly string[]) => string[]} = {
+        source: () => Promise.resolve(null),
+        missing: () => [],
+    };
+    const webplayer = disposables.own(
+        new WebPlayerService({
+            settings,
+            host: new WebPlayerClient(),
+            token: () => token.source(),
+            missingScopes: required => token.missing(required),
+        }),
+    );
     const spotify = disposables.own(
         new SpotifyService({
             settings,
@@ -76,6 +86,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
         }),
     );
     token.source = () => spotify.token();
+    token.missing = required => spotify.missingScopes(required);
     disposables.add(
         spotify.on('changed', () => {
             if (spotify.status !== 'signed-out' && spotify.status !== 'no-client-id') return;

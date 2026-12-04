@@ -147,11 +147,24 @@ describe('WebPlayerService', () => {
         expect(host.last().alive).toBeFalse();
         expect(host.serving).toBeFalse();
         expect(created.status).toBe('failed');
-        expect(created.error).toContain('conecte o Spotify de novo');
+        expect(created.error).toContain('Invalid token scopes.');
         expect(created.ready).toBeFalse();
         created.retry();
         expect(created.status).toBe('ready');
         expect(created.error).toBeNull();
+    });
+
+    it('token sem o escopo de streaming pede reconectar sem ligar o Chrome', async () => {
+        service = new WebPlayerService({
+            settings,
+            host,
+            token: () => Promise.resolve(token),
+            missingScopes: required => [...required],
+            now: () => now,
+        });
+        expect(await service.start()).toBeFalse();
+        expect(host.spawned).toEqual([]);
+        expect(service.error).toContain('Reconectar');
     });
 
     it('Chrome que fecha sozinho vira falha', async () => {

@@ -11,5 +11,6 @@ export interface WebPlayerServiceDependencies {
     readonly settings: FrodoSettings;
     readonly host: WebPlayerHost;
     readonly token: () => Promise<string | null>;
+    readonly missingScopes?: (required: readonly string[]) => string[];
     readonly now?: () => number;
 }
