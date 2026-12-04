@@ -162,7 +162,7 @@ export const accessors = {
         },
     ),
     spotifyPlayer: choice('spotify-player', SPOTIFY_PLAYERS, 'app'),
-    spotifydIdleMinutes: int('spotifyd-idle-minutes'),
+    librespotIdleMinutes: int('librespot-idle-minutes'),
 };
 
 const SettingsBase = class {

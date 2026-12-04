@@ -3,8 +3,7 @@ import Gio from 'gi://Gio';
 import St from 'gi://St';
 import type {GitHubService} from '../../features/github/github-service.js';
 import type {SpotifyService} from '../../features/spotify/spotify-service.js';
-import type {SpotifydService} from '../../features/spotify/spotifyd-service.js';
-import type {WebPlayerService} from '../../features/spotify/webplayer-service.js';
+import type {LibrespotService} from '../../features/spotify/librespot-service.js';
 import type {ClaudeSessions} from '../../features/claude/claude-sessions-service.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
@@ -42,8 +41,7 @@ export class SettingsPage implements Component {
         sessions: ClaudeSessions,
         github: GitHubService,
         spotify: SpotifyService,
-        spotifyd: SpotifydService,
-        webplayer: WebPlayerService,
+        librespot: LibrespotService,
         preview: Clutter.Actor,
         actions: SettingsActions,
     ) {
@@ -58,7 +56,7 @@ export class SettingsPage implements Component {
             tabs: () => new TabsSection({settings, overlay: actions.overlay}),
             ai: () => new AiSection({settings, sessions, grabKeyboard}),
             github: () => new GitHubSection({settings, github, grabKeyboard}),
-            spotify: () => new SpotifySection({settings, spotify, spotifyd, webplayer, grabKeyboard}),
+            spotify: () => new SpotifySection({settings, spotify, librespot, grabKeyboard}),
             agenda: () => new AgendaSection({settings, close: actions.close}),
         };
 

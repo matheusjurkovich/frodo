@@ -1,17 +1,16 @@
-import {SpotifydService} from './spotifyd-service.js';
-import type {SpotifydChild, SpotifydChildHandlers, SpotifydHost} from './spotifyd-client.types.js';
-import {SPOTIFYD_SHA512} from './spotifyd.const.js';
+import {LibrespotService} from './librespot-service.js';
+import type {LibrespotChild, LibrespotChildHandlers, LibrespotHost} from './librespot-client.types.js';
+import {LIBRESPOT_SHA256, LIBRESPOT_VERSION} from './librespot.const.js';
 import {createSettings, settle} from '../../../tests/fixtures.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Timer} from '../../shared/timer.js';
 
-class FakeChild implements SpotifydChild {
-    readonly pid = '4242';
+class FakeChild implements LibrespotChild {
     signals: string[] = [];
     alive = true;
     exitOnTerm = true;
 
-    constructor(readonly handlers: SpotifydChildHandlers) {}
+    constructor(readonly handlers: LibrespotChildHandlers) {}
 
     terminate(): void {
         this.signals.push('TERM');
@@ -30,14 +29,14 @@ class FakeChild implements SpotifydChild {
     }
 }
 
-class FakeHost implements SpotifydHost {
-    readonly cacheDir = '/cache/frodo/spotifyd';
+class FakeHost implements LibrespotHost {
+    readonly configDir = '/config/frodo/librespot';
     arch = 'x86_64';
     installed = false;
     pathBinary: string | null = null;
     credentials = false;
     bytes: Uint8Array | null = new Uint8Array([1, 2, 3]);
-    hash = SPOTIFYD_SHA512.x86_64;
+    hash = LIBRESPOT_SHA256.x86_64;
     extracted: string[] = [];
     removed = 0;
     authLines: string[] = [];
@@ -53,7 +52,7 @@ class FakeHost implements SpotifydHost {
     }
 
     binary(): string | null {
-        return this.installed ? '/data/frodo/bin/spotifyd' : this.pathBinary;
+        return this.installed ? '/data/frodo/bin/go-librespot' : this.pathBinary;
     }
 
     ownBinary(): boolean {
@@ -61,7 +60,7 @@ class FakeHost implements SpotifydHost {
     }
 
     installedVersion(): string | null {
-        return this.installed ? 'v0.4.2' : null;
+        return this.installed ? LIBRESPOT_VERSION : null;
     }
 
     hasCredentials(): boolean {
@@ -73,7 +72,7 @@ class FakeHost implements SpotifydHost {
         return Promise.resolve(this.bytes);
     }
 
-    sha512(): string {
+    sha256(): string {
         return this.hash;
     }
 
@@ -100,7 +99,7 @@ class FakeHost implements SpotifydHost {
         this.authOk = false;
     }
 
-    spawn(argv: string[], handlers: SpotifydChildHandlers): SpotifydChild {
+    spawn(argv: string[], handlers: LibrespotChildHandlers): LibrespotChild {
         this.spawned.push(argv);
         const child = new FakeChild(handlers);
         this.children.push(child);
@@ -126,18 +125,18 @@ class FakeHost implements SpotifydHost {
     }
 }
 
-describe('SpotifydService', () => {
+describe('LibrespotService', () => {
     let settings: FrodoSettings;
     let host: FakeHost;
     let now: number;
-    let service: SpotifydService | null;
+    let service: LibrespotService | null;
 
-    function create(): SpotifydService {
-        service = new SpotifydService({settings, host, now: () => now});
+    function create(): LibrespotService {
+        service = new LibrespotService({settings, host, now: () => now});
         return service;
     }
 
-    function ready(): SpotifydService {
+    function ready(): LibrespotService {
         host.installed = true;
         host.credentials = true;
         return create();
@@ -145,7 +144,7 @@ describe('SpotifydService', () => {
 
     beforeEach(() => {
         settings = createSettings();
-        settings.spotifyPlayer = 'spotifyd';
+        settings.spotifyPlayer = 'librespot';
         host = new FakeHost();
         now = 1_000_000;
         service = null;
@@ -158,7 +157,7 @@ describe('SpotifydService', () => {
     it('sem binário fica missing; com binário e sem login, signed-out', () => {
         expect(create().status).toBe('missing');
         service?.destroy();
-        host.pathBinary = '/usr/bin/spotifyd';
+        host.pathBinary = '/usr/bin/librespot';
         const fromPath = create();
         expect(fromPath.status).toBe('signed-out');
         expect(fromPath.removable).toBeFalse();
@@ -167,7 +166,7 @@ describe('SpotifydService', () => {
     it('instala conferindo o SHA-512 da release', async () => {
         const created = create();
         expect(await created.install()).toBeTrue();
-        expect(host.extracted).toEqual(['v0.4.2']);
+        expect(host.extracted).toEqual([LIBRESPOT_VERSION]);
         expect(created.status).toBe('signed-out');
         expect(created.error).toBeNull();
     });
@@ -190,12 +189,16 @@ describe('SpotifydService', () => {
         expect(created.status).toBe('unsupported');
     });
 
-    it('login do player abre o endereço que o spotifyd imprime e fica pronto', async () => {
+    it('login do player abre o endereço que o librespot imprime e fica pronto', async () => {
         host.installed = true;
-        host.authLines = ['Listening', 'Browse to: https://accounts.spotify.com/authorize?x=1', 'https://accounts.spotify.com/outro'];
+        host.authLines = [
+            'running go-librespot',
+            'to complete authentication visit https://spotify.com/pair?code=AB12 and, if prompted, enter code AB12',
+            'https://spotify.com/pair?code=CD34',
+        ];
         const created = create();
         expect(await created.authenticate()).toBeTrue();
-        expect(host.opened).toEqual(['https://accounts.spotify.com/authorize?x=1']);
+        expect(host.opened).toEqual(['https://spotify.com/pair?code=AB12']);
         expect(created.status).toBe('ready');
         expect(created.ready).toBeTrue();
     });
@@ -206,13 +209,13 @@ describe('SpotifydService', () => {
         expect(host.spawned).toEqual([]);
     });
 
-    it('start liga o spotifyd com os argumentos do frodo uma vez só', async () => {
+    it('start liga o librespot com os argumentos do frodo uma vez só', async () => {
         const created = ready();
         expect(await created.start()).toBeTrue();
         expect(await created.start()).toBeTrue();
         expect(host.spawned.length).toBe(1);
-        expect(host.spawned[0]).toContain('--no-daemon');
-        expect(host.spawned[0]).toContain('/cache/frodo/spotifyd');
+        expect(host.spawned[0]).toContain('--config_dir');
+        expect(host.spawned[0]).toContain('/config/frodo/librespot');
         expect(created.status).toBe('running');
     });
 
@@ -285,10 +288,19 @@ describe('SpotifydService', () => {
         expect(await created.start()).toBeTrue();
     });
 
-    it('quando o Spotify recusa a chave das faixas, desliga e deixa de estar pronto', async () => {
+    it('uma faixa recusada não derruba o player', async () => {
         const created = ready();
         await created.start();
-        host.last().handlers.onStderr('[ERROR librespot_core::audio_key] error audio key 0 1');
+        host.last().handlers.onStderr('level=warn msg="failed retrieving audio key: failed retrieving aes key with code 1"');
+        await settle(1);
+        expect(created.status).toBe('running');
+    });
+
+    it('quando o Spotify recusa a chave de várias faixas, desliga e deixa de estar pronto', async () => {
+        const created = ready();
+        await created.start();
+        for (let i = 0; i < 3; i++)
+            host.last().handlers.onStderr('level=warn msg="failed retrieving audio key: failed retrieving aes key with code 1"');
         await settle(1);
         expect(created.status).toBe('refused');
         expect(created.error).toContain('recusou');
@@ -305,7 +317,7 @@ describe('SpotifydService', () => {
         spyOn(Timer.prototype, 'every').and.callFake((_seconds: number, callback: () => void) => {
             tick = callback;
         });
-        settings.spotifydIdleMinutes = 5;
+        settings.librespotIdleMinutes = 5;
         const created = ready();
         await created.start();
         host.playing = true;

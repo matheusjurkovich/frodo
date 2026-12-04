@@ -27,8 +27,7 @@ export function createTabPages({
     mixer,
     github,
     spotify,
-    spotifyd,
-    webplayer,
+    librespot,
     wifi,
     background,
     calendar,
@@ -66,8 +65,7 @@ export function createTabPages({
             'spotify',
             new SpotifyPage({
                 spotify,
-                spotifyd,
-                webplayer,
+                librespot,
                 settings,
                 island,
                 actions: {

@@ -29,16 +29,7 @@ cat > "$TMP/bin/glib-compile-schemas" << 'STUB'
 #!/bin/sh
 printf 'glib-compile-schemas %s\n' "$*" >> "$CALLS"
 STUB
-cat > "$TMP/bin/uname" << 'STUB'
-#!/bin/sh
-printf '%s\n' "${FAKE_ARCH:-x86_64}"
-STUB
-chmod +x "$TMP/bin/gnome-extensions" "$TMP/bin/glib-compile-schemas" "$TMP/bin/uname"
-
-mkdir -p "$TMP/spotifyd/pack"
-printf '#!/bin/sh\nexit 0\n' > "$TMP/spotifyd/pack/spotifyd"
-(cd "$TMP/spotifyd/pack" && tar -czf "$TMP/spotifyd/spotifyd-linux-x86_64-full.tar.gz" spotifyd)
-SPOTIFYD_SUM="$(sha512sum "$TMP/spotifyd/spotifyd-linux-x86_64-full.tar.gz" | cut -d ' ' -f 1)"
+chmod +x "$TMP/bin/gnome-extensions" "$TMP/bin/glib-compile-schemas"
 
 release() {
     printf '{"tag_name":"%s","assets":[{"name":"%s","browser_download_url": "file://%s/rel/%s/%s"}]}' "$1" "$2" "$TMP" "$1" "$2"
@@ -47,11 +38,8 @@ release() {
 run_get() {
     rm -f "$TMP/calls"
     env PATH="$TMP/bin:$PATH" HOME="$TMP/home" XDG_DATA_HOME="$TMP/data" CALLS="$TMP/calls" FRODO_RELEASES_URL="file://$TMP/releases.json" \
-        FRODO_SPOTIFYD_URL="file://$TMP/spotifyd" FRODO_SPOTIFYD_SHA512="${SUM_OVERRIDE-$SPOTIFYD_SUM}" "$@" \
         sh "$GET" > "$TMP/out" 2> "$TMP/err"
 }
-
-PLAYER="$TMP/data/frodo/bin"
 
 DEST="$TMP/data/gnome-shell/extensions/frodo@matheusjurkovich.github.io"
 
@@ -63,33 +51,6 @@ check "passa o zip mais novo ao gnome-extensions" "1" "$(grep -c '^gnome-extensi
 check "compila o schema que o zip não traz" "glib-compile-schemas $DEST/schemas" "$(grep '^glib-compile-schemas' "$TMP/calls")"
 check "liga a extensão" "1" "$(grep -c '^gnome-extensions enable frodo@matheusjurkovich.github.io$' "$TMP/calls")"
 check "avisa a versão instalada" "1" "$(grep -c 'Frodo 1.2.0 instalado' "$TMP/out")"
-check "instala o player do frodo" "1" "$([ -x "$PLAYER/spotifyd" ] && echo 1 || echo 0)"
-check "grava a versão do player" "v0.4.2" "$(cat "$PLAYER/spotifyd.version")"
-
-rm -rf "$PLAYER"
-SUM_OVERRIDE="$(printf '0%.0s' $(seq 128))" run_get
-check "hash errado não impede a extensão" "0" "$?"
-check "hash errado não instala o player" "0" "$([ -e "$PLAYER/spotifyd" ] && echo 1 || echo 0)"
-check "hash errado avisa" "1" "$(grep -c 'não bateu com a assinatura' "$TMP/err")"
-
-run_get FAKE_ARCH=armv7l
-check "arquitetura sem asset segue sem player" "0" "$?"
-check "arquitetura sem asset não instala" "0" "$([ -e "$PLAYER/spotifyd" ] && echo 1 || echo 0)"
-check "arquitetura sem asset avisa" "1" "$(grep -c 'sem player do frodo para armv7l' "$TMP/err")"
-
-run_get FRODO_ONLY_SPOTIFYD=1
-check "só o player não mexe na extensão" "0" "$(cat "$TMP/calls" 2> /dev/null | grep -c '^gnome-extensions')"
-check "só o player instala o player" "1" "$([ -x "$PLAYER/spotifyd" ] && echo 1 || echo 0)"
-
-CONST="$HERE/../src/features/spotify/spotifyd.const.ts"
-N=0
-for arch in x86_64 aarch64; do
-    N=$((N + 1))
-    check "hash do $arch igual no get.sh e no spotifyd.const.ts" "$(grep -o '[0-9a-f]\{128\}' "$CONST" | sed -n "${N}p")" \
-        "$(grep -o "$arch) echo [0-9a-f]*" "$GET" | grep -o '[0-9a-f]\{128\}')"
-done
-check "versão igual no get.sh e no spotifyd.const.ts" "$(grep -o "SPOTIFYD_VERSION = '[^']*'" "$CONST" | cut -d "'" -f 2)" \
-    "$(grep -o '^SPOTIFYD_VERSION=.*' "$GET" | cut -d = -f 2)"
 
 rm -rf "$DEST"
 printf '[%s]' "$(release macos-v0.3.0 frodo-macos-0.3.0.zip)" > "$TMP/releases.json"

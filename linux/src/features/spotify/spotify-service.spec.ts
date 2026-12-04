@@ -127,7 +127,7 @@ describe('SpotifyService', () => {
                 launched++;
                 return true;
             },
-            localPlayers: localPlayer ? {spotifyd: localPlayer} : undefined,
+            localPlayers: localPlayer ? {librespot: localPlayer} : undefined,
             sleep: () => settle(1),
         });
         return service;
@@ -324,7 +324,7 @@ describe('SpotifyService', () => {
     });
 
     it('play sem dispositivo liga o player do frodo, espera ele aparecer e toca nele', async () => {
-        settings.spotifyPlayer = 'spotifyd';
+        settings.spotifyPlayer = 'librespot';
         let started = 0;
         let up = false;
         const local: LocalPlayer = {
@@ -368,7 +368,7 @@ describe('SpotifyService', () => {
     });
 
     it('player local que não liga cai para o app do Spotify', async () => {
-        settings.spotifyPlayer = 'browser';
+        settings.spotifyPlayer = 'librespot';
         let up = false;
         const failing: LocalPlayer = {ready: true, deviceName: 'frodo', start: () => Promise.resolve(false)};
         backend.route = call => {
@@ -386,7 +386,7 @@ describe('SpotifyService', () => {
                 up = true;
                 return true;
             },
-            localPlayers: {browser: failing},
+            localPlayers: {librespot: failing},
             sleep: () => settle(1),
         });
         const created = service;

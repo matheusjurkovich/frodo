@@ -2,7 +2,7 @@ import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Timer} from '../../shared/timer.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
-import type {SpotifydChild, SpotifydHost} from './spotifyd-client.types.js';
+import type {LibrespotChild, LibrespotHost} from './librespot-client.types.js';
 import {
     AUTH_FAILED,
     DOWNLOAD_FAILED,
@@ -13,55 +13,45 @@ import {
     IDLE_CHECK_SECONDS,
     STOP_GRACE_MS,
     UNSUPPORTED,
-} from './spotifyd-service.const.js';
-import type {SpotifydServiceDependencies, SpotifydServiceEvents, SpotifydStatus} from './spotifyd-service.types.js';
-import {
-    assetFor,
-    authenticateArgs,
-    authUrl,
-    idleExpired,
-    isKeyRefused,
-    keepLines,
-    recentExits,
-    recordExit,
-    runArgs,
-    sha512Matches,
-} from './spotifyd.js';
-import {DEVICE_NAME, EXIT_LIMIT, SPOTIFYD_VERSION} from './spotifyd.const.js';
+} from './librespot-service.const.js';
+import type {LibrespotServiceDependencies, LibrespotServiceEvents, LibrespotStatus} from './librespot-service.types.js';
+import {assetFor, authUrl, idleExpired, isKeyRefused, keepLines, recentExits, recordExit, runArgs, sha256Matches} from './librespot.js';
+import {DEVICE_NAME, EXIT_LIMIT, KEY_REFUSED_LIMIT, LIBRESPOT_VERSION} from './librespot.const.js';
 
-export class SpotifydService extends Emitter<SpotifydServiceEvents> {
+export class LibrespotService extends Emitter<LibrespotServiceEvents> {
     readonly deviceName = DEVICE_NAME;
     readonly #settings: FrodoSettings;
-    readonly #host: SpotifydHost;
+    readonly #host: LibrespotHost;
     readonly #now: () => number;
     readonly #disposables = new Disposables();
     readonly #idleTimer = this.#disposables.own(new Timer());
-    #status: SpotifydStatus = 'missing';
+    #status: LibrespotStatus = 'missing';
     #error: string | null = null;
     #progress = 0;
-    #child: SpotifydChild | null = null;
+    #child: LibrespotChild | null = null;
     #stopping: Promise<void> | null = null;
-    #stopped: SpotifydChild | null = null;
+    #stopped: LibrespotChild | null = null;
     #exits: number[] = [];
     #stderr: string[] = [];
     #lastActive = 0;
+    #keyRefusals = 0;
     #refused = false;
     #destroyed = false;
 
-    constructor({settings, host, now}: SpotifydServiceDependencies) {
+    constructor({settings, host, now}: LibrespotServiceDependencies) {
         super();
         this.#settings = settings;
         this.#host = host;
         this.#now = now ?? Date.now;
         this.#disposables.add(
             settings.onChanged('spotify-player', () => {
-                if (settings.spotifyPlayer !== 'spotifyd') void this.stop();
+                if (settings.spotifyPlayer !== 'librespot') void this.stop();
             }),
         );
         this.#status = this.#idleStatus();
     }
 
-    get status(): SpotifydStatus {
+    get status(): LibrespotStatus {
         return this.#status;
     }
 
@@ -78,7 +68,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
     }
 
     get version(): string | null {
-        return this.#host.ownBinary() ? (this.#host.installedVersion() ?? SPOTIFYD_VERSION) : null;
+        return this.#host.ownBinary() ? (this.#host.installedVersion() ?? LIBRESPOT_VERSION) : null;
     }
 
     get removable(): boolean {
@@ -97,13 +87,13 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
         return this.#destroyed;
     }
 
-    #set(status: SpotifydStatus, error: string | null = null): void {
+    #set(status: LibrespotStatus, error: string | null = null): void {
         this.#status = status;
         this.#error = status === 'refused' ? (error ?? REFUSED) : error;
         this.emit('changed');
     }
 
-    #idleStatus(): SpotifydStatus {
+    #idleStatus(): LibrespotStatus {
         if (this.#refused) return 'refused';
         if (this.#host.binary() === null) return 'missing';
         return this.#host.hasCredentials() ? 'ready' : 'signed-out';
@@ -135,11 +125,11 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
             this.#set(this.#idleStatus(), DOWNLOAD_FAILED);
             return false;
         }
-        if (!sha512Matches(this.#host.sha512(bytes), asset.sha512)) {
+        if (!sha256Matches(this.#host.sha256(bytes), asset.sha256)) {
             this.#set(this.#idleStatus(), HASH_MISMATCH);
             return false;
         }
-        const ok = await this.#host.extract(bytes, SPOTIFYD_VERSION);
+        const ok = await this.#host.extract(bytes, LIBRESPOT_VERSION);
         if (this.#gone()) return false;
         this.#set(this.#idleStatus(), ok ? null : EXTRACT_FAILED);
         return ok;
@@ -150,7 +140,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
         if (binary === null || this.#status === 'authenticating') return false;
         this.#set('authenticating');
         let opened = false;
-        const ok = await this.#host.authenticate(authenticateArgs(binary, this.#host.cacheDir), line => {
+        const ok = await this.#host.authenticate(runArgs(binary, this.#host.configDir), line => {
             const url = authUrl(line);
             if (url === null || opened) return;
             opened = true;
@@ -182,10 +172,13 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
             return false;
         }
         this.#set('starting');
-        const child = this.#host.spawn(runArgs(binary, this.#host.cacheDir), {
+        this.#keyRefusals = 0;
+        const child = this.#host.spawn(runArgs(binary, this.#host.configDir), {
             onStderr: line => {
                 this.#stderr = keepLines(this.#stderr, line);
-                if (isKeyRefused(line)) this.#refuse();
+                if (!isKeyRefused(line)) return;
+                this.#keyRefusals += 1;
+                if (this.#keyRefusals >= KEY_REFUSED_LIMIT) this.#refuse();
             },
             onExit: () => {
                 this.#onExit(child);
@@ -216,7 +209,7 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
         return tail ? `${GAVE_UP}\n${tail}` : GAVE_UP;
     }
 
-    #onExit(child: SpotifydChild | null): void {
+    #onExit(child: LibrespotChild | null): void {
         if (child === null || this.#child !== child) return;
         this.#child = null;
         this.#idleTimer.stop();
@@ -235,12 +228,12 @@ export class SpotifydService extends Emitter<SpotifydServiceEvents> {
     async #checkIdle(): Promise<void> {
         const child = this.#child;
         if (child === null) return;
-        if (await this.#host.isPlaying(child.pid)) {
+        if (await this.#host.isPlaying()) {
             this.#lastActive = this.#now();
             return;
         }
         if (child !== this.#child) return;
-        if (idleExpired(this.#lastActive, this.#now(), this.#settings.spotifydIdleMinutes)) void this.stop();
+        if (idleExpired(this.#lastActive, this.#now(), this.#settings.librespotIdleMinutes)) void this.stop();
     }
 
     stop(): Promise<void> {
