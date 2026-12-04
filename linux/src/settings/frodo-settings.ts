@@ -153,6 +153,14 @@ export const accessors = {
     githubNotify: bool('github-notify'),
     githubBadge: bool('github-badge'),
     githubPollMinutes: int('github-poll-minutes'),
+    spotifyClientId: accessor<'spotify-client-id', string>(
+        'spotify-client-id',
+        settings => settings.get_string('spotify-client-id').trim(),
+        (settings, value) => {
+            settings.set_string('spotify-client-id', value.trim());
+        },
+    ),
+    soloistIdleMinutes: int('soloist-idle-minutes'),
 };
 
 const SettingsBase = class {

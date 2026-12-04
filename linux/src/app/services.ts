@@ -10,8 +10,8 @@ import {GitHubClient} from '../features/github/github-client.js';
 import {GitHubService} from '../features/github/github-service.js';
 import {SpotifyClient} from '../features/spotify/spotify-client.js';
 import {SpotifyService} from '../features/spotify/spotify-service.js';
-import {LibrespotClient} from '../features/spotify/librespot-client.js';
-import {LibrespotService} from '../features/spotify/librespot-service.js';
+import {SoloistClient} from '../features/spotify/soloist-client.js';
+import {SoloistService} from '../features/spotify/soloist-service.js';
 import {MediaService} from '../features/media/media-service.js';
 import {CalendarAccounts} from '../features/meetings/calendar-accounts-service.js';
 import {UpcomingMeeting} from '../features/meetings/meetings-service.js';
@@ -61,8 +61,14 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const wifi = disposables.own(new WifiFailure());
     const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
-    const librespot = disposables.own(new LibrespotService({host: new LibrespotClient()}));
-    const spotify = disposables.own(new SpotifyService({player: librespot, backend: new SpotifyClient()}));
+    const soloist = disposables.own(new SoloistService({settings, host: new SoloistClient()}));
+    const spotify = disposables.own(new SpotifyService({settings, backend: new SpotifyClient(), localPlayer: soloist}));
+    disposables.add(
+        spotify.on('changed', () => {
+            if (spotify.status !== 'signed-out' && spotify.status !== 'no-client-id') return;
+            void soloist.stop();
+        }),
+    );
     disposables.own(new MemoryAlert(state));
     disposables.own(new BatteryAlert(state));
     const notifier = disposables.own(new ProviderNotifier());
@@ -90,7 +96,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
         performance,
         github,
         spotify,
-        librespot,
+        soloist,
         wifi,
         background,
         calendar,

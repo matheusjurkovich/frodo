@@ -19,24 +19,27 @@ export const SEARCH_DELAY_MS = 400;
 export const MIN_QUERY = 2;
 
 export const GATE = {
-    noPlayer: {
-        title: 'Instale o player para usar o Spotify aqui',
-        body: 'O frodo entra na sua conta pelo go-librespot, um programa pequeno que fica em segundo plano. Instale em Configurações › Spotify.',
-        primary: 'Abrir configurações do Spotify',
-    },
     signedOut: {
-        title: 'Entre com o Spotify para controlar a música',
-        body: 'Com a conta conectada, você escolhe playlists, troca de dispositivo e controla o que toca no celular ou no app oficial.',
-        primary: 'Entrar com o Spotify',
+        title: 'Conecte o Spotify para pesquisar e tocar',
+        body: 'Com a conta conectada, você pesquisa músicas, escolhe playlists e troca o dispositivo daqui. Precisa de um app gratuito no painel do Spotify; o passo a passo está nas configurações.',
+        primary: 'Conectar o Spotify',
+    },
+    noClientId: {
+        title: 'Crie o app do Spotify para conectar',
+        body: 'O Spotify pede um Client ID do seu próprio app. O passo a passo leva dois minutos e está nas configurações.',
+        primary: 'Abrir configurações do Spotify',
     },
     connecting: {
         title: 'Termine o login no navegador',
-        body: 'Abrimos o pareamento do Spotify no seu navegador. Esta aba atualiza sozinha quando você aprovar.',
+        body: 'Abrimos a página de autorização do Spotify no seu navegador. Esta aba atualiza sozinha quando você autorizar.',
         primary: 'Abrir o navegador de novo',
     },
 };
 
 export const LOGIN_EXPIRES = 'O pedido de login expira em 5 min.';
+
+export const PLAYLISTS_HINT =
+    'Playlists de outras pessoas tocam inteiras; o Spotify só mostra a lista de faixas das suas e das colaborativas.';
 
 export const MORE_RESULTS = 'Mais resultados';
 
@@ -48,12 +51,20 @@ export const NO_RESULTS = 'Nada encontrado neste tipo.';
 
 export const NO_PLAYLISTS = 'Nenhuma playlist na sua conta.';
 
-export const NOTHING_PLAYING = 'Nada tocando. Abra o Spotify no celular ou no computador e escolha uma playlist.';
+export const NOTHING_PLAYING = 'Nada tocando. Pesquise ou escolha uma playlist.';
 
-export const NO_DEVICES = 'Nenhum Spotify aberto';
+export const STARTING_PLAYER = 'Ligando o player…';
+
+export const LOCAL_NAME = 'Este computador (frodo)';
+
+export const LOCAL_SUB = 'Player do frodo · liga ao tocar';
+
+export const LOCAL_SETUP = 'Player do frodo · configure em Configurações › Spotify';
 
 export const TICK_SECONDS = 1;
 
 export const VOLUME_DELAY_MS = 300;
 
 export const SAVED_TITLE = 'Músicas curtidas';
+
+export const SAVED_RECONNECT = 'Desconecte e conecte de novo em Configurações › Spotify para ver';

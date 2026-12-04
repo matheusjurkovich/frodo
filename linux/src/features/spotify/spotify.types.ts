@@ -1,22 +1,26 @@
 export type SpotifyKind = 'track' | 'artist' | 'album' | 'playlist';
+export type RepeatMode = 'off' | 'context' | 'track';
+export type SpotifyErrorKind = 'unauthorized' | 'premium' | 'not-allowed' | 'no-device' | 'rate-limited' | 'offline' | 'other';
+
+export interface SpotifyImage {
+    readonly url: string;
+    readonly width: number;
+}
 
 export interface SpotifyItem {
     readonly kind: SpotifyKind;
+    readonly id: string;
     readonly uri: string;
     readonly title: string;
     readonly subtitle: string;
     readonly durationMs: number | null;
     readonly imageUrl: string | null;
-    readonly contextUri: string | null;
 }
 
 export interface SpotifyPlaylist extends SpotifyItem {
+    readonly ownerId: string;
+    readonly collaborative: boolean;
     readonly trackCount: number;
-}
-
-export interface SearchPage {
-    readonly items: readonly SpotifyItem[];
-    readonly total: number;
 }
 
 export interface SearchResults {
@@ -29,7 +33,7 @@ export interface SearchResults {
 
 export interface PlaylistPage {
     readonly items: readonly SpotifyPlaylist[];
-    readonly total: number;
+    readonly next: string | null;
 }
 
 export interface PlaylistTrack {
@@ -37,13 +41,6 @@ export interface PlaylistTrack {
     readonly title: string;
     readonly artist: string;
     readonly durationMs: number | null;
-}
-
-export interface ContextListing {
-    readonly ready: boolean;
-    readonly length: number;
-    readonly cached: number;
-    readonly tracks: PlaylistTrack[];
 }
 
 export interface SpotifyDevice {
@@ -56,16 +53,13 @@ export interface SpotifyDevice {
 }
 
 export interface PlayerState {
-    readonly device: SpotifyDevice;
+    readonly device: SpotifyDevice | null;
     readonly playing: boolean;
+    readonly shuffle: boolean;
+    readonly repeat: RepeatMode;
     readonly progressMs: number | null;
     readonly item: SpotifyItem | null;
     readonly contextUri: string | null;
-}
-
-export interface Cluster {
-    readonly devices: readonly SpotifyDevice[];
-    readonly player: PlayerState | null;
 }
 
 export interface SpotifyAccount {
@@ -73,14 +67,17 @@ export interface SpotifyAccount {
     readonly name: string;
 }
 
-export interface PlayTarget {
-    readonly uri: string;
-    readonly skipTo?: string;
+export type PlayTarget =
+    | {readonly kind: 'tracks'; readonly uris: readonly string[]; readonly offsetUri?: string}
+    | {readonly kind: 'context'; readonly uri: string; readonly offsetUri?: string};
+
+export interface SpotifyError {
+    readonly kind: SpotifyErrorKind;
+    readonly message: string;
+    readonly retryAfterSeconds: number | null;
 }
 
 export interface SavedTracks {
     readonly tracks: PlaylistTrack[];
     readonly total: number;
 }
-
-export type RemoteEndpoint = 'pause' | 'resume' | 'skip_next' | 'skip_prev' | 'set_volume' | 'play';

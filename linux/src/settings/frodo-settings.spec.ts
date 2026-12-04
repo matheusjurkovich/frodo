@@ -97,6 +97,18 @@ describe('FrodoSettings', () => {
         expect(settings.githubPollMinutes).toBe(5);
     });
 
+    it('lê os padrões do Spotify', () => {
+        const settings = createSettings();
+        expect(settings.spotifyClientId).toBe('');
+        expect(settings.soloistIdleMinutes).toBe(15);
+    });
+
+    it('grava o client id do Spotify sem espaços nas pontas', () => {
+        const settings = createSettings();
+        settings.spotifyClientId = '  abc  ';
+        expect(settings.gsettings.get_string('spotify-client-id')).toBe('abc');
+    });
+
     it('descarta tipo de alerta do GitHub desconhecido', () => {
         const settings = createSettings();
         settings.gsettings.set_strv('github-alerts', ['ci', 'xyz']);

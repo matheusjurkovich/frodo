@@ -1,9 +1,17 @@
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
-import {BIN_SUBDIR, BINARY_NAME, CONFIG_SUBDIR, DOWNLOAD_TIMEOUT_SECONDS, STATE_FILE, VERSION_FILE} from './librespot-client.const.js';
-import type {LibrespotChild, LibrespotChildHandlers, LibrespotHost} from './librespot-client.types.js';
-import {hasStoredCredentials} from './librespot.js';
+import {
+    API_KEY_FILE,
+    BIN_SUBDIR,
+    BINARY_NAME,
+    DATA_SUBDIR,
+    DOWNLOAD_TIMEOUT_SECONDS,
+    USERS_DIR,
+    VERSION_FILE,
+} from './soloist-client.const.js';
+import type {SoloistChild, SoloistChildHandlers, SoloistHost} from './soloist-client.types.js';
+import {hasSession} from './soloist.js';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_check_async', 'wait_check_finish');
@@ -28,14 +36,34 @@ function isExecutable(path: string): boolean {
     return GLib.file_test(path, GLib.FileTest.IS_EXECUTABLE) && !GLib.file_test(path, GLib.FileTest.IS_DIR);
 }
 
-export class LibrespotClient implements LibrespotHost {
-    readonly configDir = GLib.build_filenamev([GLib.get_user_config_dir(), ...CONFIG_SUBDIR]);
+function removeTree(file: Gio.File): void {
+    try {
+        if (file.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null) === Gio.FileType.DIRECTORY) {
+            const children = file.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+            for (let info = children.next_file(null); info !== null; info = children.next_file(null)) {
+                removeTree(file.get_child(info.get_name()));
+            }
+            children.close(null);
+        }
+        file.delete(null);
+    } catch {
+        return;
+    }
+}
+
+export class SoloistClient implements SoloistHost {
+    readonly dataDir = GLib.build_filenamev([GLib.get_user_data_dir(), ...DATA_SUBDIR]);
+    readonly cacheDir = GLib.build_filenamev([GLib.get_user_cache_dir(), ...DATA_SUBDIR]);
     readonly #binDir = GLib.build_filenamev([GLib.get_user_data_dir(), ...BIN_SUBDIR]);
     readonly #session = new Soup.Session({timeout: DOWNLOAD_TIMEOUT_SECONDS, user_agent: 'frodo'});
     readonly #cancellable = new Gio.Cancellable();
 
     get #ownPath(): string {
         return GLib.build_filenamev([this.#binDir, BINARY_NAME]);
+    }
+
+    get #versionPath(): string {
+        return GLib.build_filenamev([this.#binDir, VERSION_FILE]);
     }
 
     async machine(): Promise<string> {
@@ -58,21 +86,30 @@ export class LibrespotClient implements LibrespotHost {
     }
 
     installedVersion(): string | null {
+        if (!this.ownBinary()) return null;
         try {
-            const [ok, bytes] = GLib.file_get_contents(GLib.build_filenamev([this.#binDir, VERSION_FILE]));
+            const [ok, bytes] = GLib.file_get_contents(this.#versionPath);
             return ok ? new TextDecoder().decode(bytes).trim() || null : null;
         } catch {
             return null;
         }
     }
 
-    hasCredentials(): boolean {
+    hasApiKey(): boolean {
+        return GLib.file_test(GLib.build_filenamev([this.dataDir, ...API_KEY_FILE]), GLib.FileTest.EXISTS);
+    }
+
+    hasSession(): boolean {
+        const entries: string[] = [];
         try {
-            const [ok, bytes] = GLib.file_get_contents(GLib.build_filenamev([this.configDir, STATE_FILE]));
-            return ok && hasStoredCredentials(new TextDecoder().decode(bytes));
+            const dir = Gio.File.new_for_path(GLib.build_filenamev([this.dataDir, ...USERS_DIR]));
+            const children = dir.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+            for (let info = children.next_file(null); info !== null; info = children.next_file(null)) entries.push(info.get_name());
+            children.close(null);
         } catch {
             return false;
         }
+        return hasSession(entries);
     }
 
     async download(url: string, onProgress: (fraction: number) => void): Promise<Uint8Array | null> {
@@ -103,68 +140,68 @@ export class LibrespotClient implements LibrespotHost {
         }
     }
 
-    sha256(bytes: Uint8Array): string {
-        return GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, new GLib.Bytes(bytes)) ?? '';
-    }
-
-    async extract(bytes: Uint8Array, version: string): Promise<boolean> {
+    async install(bytes: Uint8Array): Promise<string | null> {
         let dir: string | null = null;
         try {
-            dir = GLib.dir_make_tmp('frodo-go-librespot-XXXXXX');
-            const archive = GLib.build_filenamev([dir, 'go-librespot.tar.gz']);
+            dir = GLib.dir_make_tmp('frodo-soloist-XXXXXX');
+            const archive = GLib.build_filenamev([dir, 'soloist.tar.gz']);
             GLib.file_set_contents(archive, bytes);
             const tar = Gio.Subprocess.new(['tar', '-xzf', archive, '-C', dir, BINARY_NAME], Gio.SubprocessFlags.STDERR_SILENCE);
             await tar.wait_check_async(this.#cancellable);
-            const extracted = Gio.File.new_for_path(GLib.build_filenamev([dir, BINARY_NAME]));
+            const extracted = GLib.build_filenamev([dir, BINARY_NAME]);
+            GLib.chmod(extracted, 0o755);
+            const check = Gio.Subprocess.new([extracted, '--version'], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE);
+            const [stdout] = await check.communicate_utf8_async(null, this.#cancellable);
+            const version = stdout.split('\n')[0]?.trim() ?? '';
+            if (!check.get_successful() || version === '') return null;
             GLib.mkdir_with_parents(this.#binDir, 0o755);
-            extracted.move(Gio.File.new_for_path(this.#ownPath), Gio.FileCopyFlags.OVERWRITE, null, null);
-            GLib.chmod(this.#ownPath, 0o755);
-            GLib.file_set_contents(GLib.build_filenamev([this.#binDir, VERSION_FILE]), `${version}\n`);
-            return true;
+            Gio.File.new_for_path(extracted).move(Gio.File.new_for_path(this.#ownPath), Gio.FileCopyFlags.OVERWRITE, null, null);
+            GLib.file_set_contents(this.#versionPath, `${version}\n`);
+            return version;
         } catch {
-            return false;
+            return null;
         } finally {
-            if (dir !== null) this.#removeTree(Gio.File.new_for_path(dir));
+            if (dir !== null) removeTree(Gio.File.new_for_path(dir));
         }
     }
 
-    #removeTree(file: Gio.File): void {
+    async saveApiKey(argv: string[], key: string): Promise<boolean> {
         try {
-            if (file.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null) === Gio.FileType.DIRECTORY) {
-                const children = file.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
-                for (let info = children.next_file(null); info !== null; info = children.next_file(null)) {
-                    this.#removeTree(file.get_child(info.get_name()));
-                }
-                children.close(null);
-            }
-            file.delete(null);
+            GLib.mkdir_with_parents(this.dataDir, 0o700);
+            const process = Gio.Subprocess.new(
+                argv,
+                Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE,
+            );
+            await process.communicate_utf8_async(`${key}\n`, this.#cancellable);
+            return process.get_successful() && this.hasApiKey();
         } catch {
-            return;
+            return false;
         }
     }
 
     remove(): Promise<void> {
-        this.#removeTree(Gio.File.new_for_path(this.#ownPath));
-        this.#removeTree(Gio.File.new_for_path(GLib.build_filenamev([this.#binDir, VERSION_FILE])));
-        this.#removeTree(Gio.File.new_for_path(this.configDir));
+        removeTree(Gio.File.new_for_path(this.#ownPath));
+        removeTree(Gio.File.new_for_path(this.#versionPath));
+        removeTree(Gio.File.new_for_path(this.dataDir));
+        removeTree(Gio.File.new_for_path(this.cacheDir));
         return Promise.resolve();
     }
 
-    spawn(argv: string[], handlers: LibrespotChildHandlers): LibrespotChild | null {
+    spawn(argv: string[], handlers: SoloistChildHandlers): SoloistChild | null {
         try {
-            const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE);
-            const stderr = process.get_stderr_pipe();
-            if (stderr !== null) {
+            GLib.mkdir_with_parents(this.dataDir, 0o700);
+            const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE);
+            const stdout = process.get_stdout_pipe();
+            if (stdout !== null)
                 void readLines(
-                    stderr,
+                    stdout,
                     line => {
-                        handlers.onStderr(line);
+                        handlers.onLine(line);
                     },
                     this.#cancellable,
                 );
-            }
             process.wait_async(null, () => {
-                handlers.onExit();
+                handlers.onExit(process.get_if_exited() ? process.get_exit_status() : -1);
             });
             return {
                 terminate: () => {
@@ -176,14 +213,6 @@ export class LibrespotClient implements LibrespotHost {
             };
         } catch {
             return null;
-        }
-    }
-
-    openUri(uri: string): void {
-        try {
-            Gio.AppInfo.launch_default_for_uri(uri, null);
-        } catch {
-            return;
         }
     }
 

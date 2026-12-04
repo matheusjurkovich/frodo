@@ -27,7 +27,7 @@ export function createTabPages({
     mixer,
     github,
     spotify,
-    librespot,
+    soloist,
     wifi,
     background,
     calendar,
@@ -65,7 +65,7 @@ export function createTabPages({
             'spotify',
             new SpotifyPage({
                 spotify,
-                librespot,
+                soloist,
                 island,
                 actions: {
                     openSettings: () => {

@@ -5,7 +5,7 @@ import type {CodexUsage} from '../features/codex/codex-service.js';
 import type {GeminiUsage} from '../features/gemini/gemini-service.js';
 import type {GitHubService} from '../features/github/github-service.js';
 import type {SpotifyService} from '../features/spotify/spotify-service.js';
-import type {LibrespotService} from '../features/spotify/librespot-service.js';
+import type {SoloistService} from '../features/spotify/soloist-service.js';
 import type {MediaService} from '../features/media/media-service.js';
 import type {UpcomingMeeting} from '../features/meetings/meetings-service.js';
 import type {NotificationBridge} from '../features/notifications/notification-bridge-service.js';
@@ -39,7 +39,7 @@ export interface FrodoServices {
     readonly performance: PerformanceMonitor;
     readonly github: GitHubService;
     readonly spotify: SpotifyService;
-    readonly librespot: LibrespotService;
+    readonly soloist: SoloistService;
     readonly wifi: WifiFailure;
     readonly background: BackgroundApps;
     readonly calendar: CalendarAccounts;

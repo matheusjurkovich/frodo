@@ -1,14 +1,18 @@
 import {count, isRecord, text} from '../../shared/json.js';
-import {ERROR_TEXT, MAX_VOLUME, SAVED_URI, SEARCH_LIMIT} from './spotify.const.js';
+import {DEFAULT_RETRY_SECONDS, ERROR_TEXT, IMAGE_MIN_WIDTH, SEARCH_KINDS, SEARCH_LIMIT, SPOTIFY_API} from './spotify.const.js';
 import type {
-    Cluster,
-    ContextListing,
+    PlayerState,
     PlaylistPage,
     PlaylistTrack,
     PlayTarget,
-    RemoteEndpoint,
-    SearchPage,
+    SavedTracks,
+    RepeatMode,
+    SearchResults,
+    SpotifyAccount,
     SpotifyDevice,
+    SpotifyError,
+    SpotifyErrorKind,
+    SpotifyImage,
     SpotifyItem,
     SpotifyKind,
     SpotifyPlaylist,
@@ -24,80 +28,84 @@ function list(value: unknown): unknown[] {
     return Array.isArray(value) ? value : [];
 }
 
-function strings(value: unknown): string[] {
+function names(value: unknown): string {
     return list(value)
-        .map(text)
-        .filter((item): item is string => item !== null);
+        .map(item => text(field(item, 'name')))
+        .filter((name): name is string => name !== null)
+        .join(', ');
 }
 
 function duration(value: unknown): number | null {
     return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
 }
 
-function tracksLabel(total: number): string {
-    return `${String(total)} ${total === 1 ? 'faixa' : 'faixas'}`;
+export function pickImage(images: unknown, minWidth = IMAGE_MIN_WIDTH): string | null {
+    const all: SpotifyImage[] = list(images)
+        .map(image => ({url: text(field(image, 'url')), width: count(field(image, 'width'))}))
+        .filter((image): image is SpotifyImage => image.url !== null);
+    if (all.length === 0) return null;
+    const wide = all.filter(image => image.width >= minWidth).sort((a, b) => a.width - b.width);
+    if (wide.length > 0) return wide[0]?.url ?? null;
+    return [...all].sort((a, b) => b.width - a.width)[0]?.url ?? null;
 }
 
-function joined(...parts: (string | null)[]): string {
-    return parts.filter((part): part is string => part !== null && part !== '').join(' · ');
-}
-
-function parseTrack(value: unknown): SpotifyItem | null {
+function base(kind: SpotifyKind, value: unknown): {id: string; uri: string; title: string} | null {
+    const id = text(field(value, 'id'));
     const uri = text(field(value, 'uri'));
-    if (uri === null) return null;
+    if (id === null || uri === null) return null;
+    return {id, uri, title: text(field(value, 'name')) ?? (kind === 'track' ? 'Faixa sem nome' : 'Sem nome')};
+}
+
+export function parseTrack(value: unknown): SpotifyItem | null {
+    const head = base('track', value);
+    if (head === null) return null;
+    const artist = names(field(value, 'artists'));
+    const album = text(field(value, 'album', 'name'));
     return {
+        ...head,
         kind: 'track',
-        uri,
-        title: text(field(value, 'name')) ?? 'Faixa sem nome',
-        subtitle: joined(strings(field(value, 'artist_names')).join(', '), text(field(value, 'album_name'))),
-        durationMs: duration(field(value, 'duration')),
-        imageUrl: text(field(value, 'album_cover_url')),
-        contextUri: text(field(value, 'album_uri')),
-    };
-}
-
-function parseAlbum(value: unknown): SpotifyItem | null {
-    const uri = text(field(value, 'uri'));
-    if (uri === null) return null;
-    const year = count(field(value, 'year'));
-    return {
-        kind: 'album',
-        uri,
-        title: text(field(value, 'name')) ?? 'Sem nome',
-        subtitle: joined(strings(field(value, 'artist_names')).join(', '), year > 0 ? String(year) : null),
-        durationMs: null,
-        imageUrl: text(field(value, 'image_url')),
-        contextUri: null,
+        subtitle: [artist, album].filter(Boolean).join(' · '),
+        durationMs: duration(field(value, 'duration_ms')),
+        imageUrl: pickImage(field(value, 'album', 'images')),
     };
 }
 
 function parseArtist(value: unknown): SpotifyItem | null {
-    const uri = text(field(value, 'uri'));
-    if (uri === null) return null;
+    const head = base('artist', value);
+    if (head === null) return null;
+    return {...head, kind: 'artist', subtitle: 'Artista', durationMs: null, imageUrl: pickImage(field(value, 'images'))};
+}
+
+function parseAlbum(value: unknown): SpotifyItem | null {
+    const head = base('album', value);
+    if (head === null) return null;
+    const year = text(field(value, 'release_date'))?.slice(0, 4) ?? null;
     return {
-        kind: 'artist',
-        uri,
-        title: text(field(value, 'name')) ?? 'Sem nome',
-        subtitle: 'Artista',
+        ...head,
+        kind: 'album',
+        subtitle: ['Álbum', names(field(value, 'artists')), year].filter(Boolean).join(' · '),
         durationMs: null,
-        imageUrl: text(field(value, 'image_url')),
-        contextUri: null,
+        imageUrl: pickImage(field(value, 'images')),
     };
 }
 
-function parsePlaylist(value: unknown): SpotifyPlaylist | null {
-    const uri = text(field(value, 'uri'));
-    if (uri === null) return null;
-    const total = count(field(value, 'length'));
-    const owner = text(field(value, 'owner_username'));
+function playlistTotal(value: unknown): number {
+    return count(field(value, 'items', 'total')) || count(field(value, 'tracks', 'total'));
+}
+
+export function parsePlaylist(value: unknown): SpotifyPlaylist | null {
+    const head = base('playlist', value);
+    if (head === null) return null;
+    const owner = text(field(value, 'owner', 'display_name')) ?? text(field(value, 'owner', 'id')) ?? '';
+    const total = playlistTotal(value);
     return {
+        ...head,
         kind: 'playlist',
-        uri,
-        title: text(field(value, 'name')) ?? 'Sem nome',
-        subtitle: joined(typeof field(value, 'length') === 'number' ? tracksLabel(total) : null, owner && `de ${owner}`),
+        subtitle: [`${total} ${total === 1 ? 'faixa' : 'faixas'}`, owner && `de ${owner}`].filter(Boolean).join(' · '),
         durationMs: null,
-        imageUrl: text(field(value, 'image_url')),
-        contextUri: null,
+        imageUrl: pickImage(field(value, 'images')),
+        ownerId: text(field(value, 'owner', 'id')) ?? '',
+        collaborative: field(value, 'collaborative') === true,
         trackCount: total,
     };
 }
@@ -109,138 +117,158 @@ const parsers: Record<SpotifyKind, (value: unknown) => SpotifyItem | null> = {
     playlist: parsePlaylist,
 };
 
-export function searchPath(kind: SpotifyKind, query: string, offset = 0): string {
-    const params = [
-        `q=${encodeURIComponent(query.trim())}`,
-        `offset=${String(Math.max(0, Math.floor(offset)))}`,
-        `limit=${String(SEARCH_LIMIT)}`,
-    ];
-    return `/search/${kind}s?${params.join('&')}`;
+function collect(kind: SpotifyKind, json: unknown): SpotifyItem[] {
+    return list(field(json, `${kind}s`, 'items'))
+        .map(parsers[kind])
+        .filter((item): item is SpotifyItem => item !== null);
 }
 
-export function parseSearchPage(kind: SpotifyKind, json: unknown): SearchPage {
+export function searchUrl(query: string, offset = 0): string {
+    const params = [
+        `q=${encodeURIComponent(query.trim())}`,
+        `type=${SEARCH_KINDS.join(',')}`,
+        `limit=${SEARCH_LIMIT}`,
+        `offset=${Math.max(0, Math.floor(offset))}`,
+    ];
+    return `${SPOTIFY_API}/search?${params.join('&')}`;
+}
+
+export function parseSearch(json: unknown): SearchResults {
+    const total = (kind: SpotifyKind): number => count(field(json, `${kind}s`, 'total'));
     return {
-        items: list(field(json, 'items'))
-            .map(parsers[kind])
-            .filter((item): item is SpotifyItem => item !== null),
-        total: count(field(json, 'total')),
+        track: collect('track', json),
+        artist: collect('artist', json),
+        album: collect('album', json),
+        playlist: collect('playlist', json),
+        total: {track: total('track'), artist: total('artist'), album: total('album'), playlist: total('playlist')},
     };
 }
 
-export function parseLibraryPlaylists(json: unknown): PlaylistPage {
+export function parsePlaylists(json: unknown): PlaylistPage {
     return {
         items: list(field(json, 'items'))
             .map(parsePlaylist)
             .filter((item): item is SpotifyPlaylist => item !== null),
-        total: count(field(json, 'total')),
+        next: text(field(json, 'next')),
     };
 }
 
-export function parseContextTracks(json: unknown): ContextListing {
-    const tracks: PlaylistTrack[] = [];
-    for (const entry of list(field(json, 'tracks'))) {
-        const track = parseTrack(field(entry, 'track'));
-        if (track === null) continue;
-        tracks.push({
+export function canListItems(playlist: SpotifyPlaylist, userId: string): boolean {
+    return playlist.collaborative || (userId !== '' && playlist.ownerId === userId);
+}
+
+function playlistTracks(entries: unknown[]): PlaylistTrack[] {
+    return entries
+        .map(entry => field(entry, 'item') ?? field(entry, 'track'))
+        .map(parseTrack)
+        .filter((track): track is SpotifyItem => track !== null)
+        .map(track => ({
             uri: track.uri,
             title: track.title,
-            artist: strings(field(entry, 'track', 'artist_names')).join(', '),
+            artist: track.subtitle.split(' · ')[0] ?? '',
             durationMs: track.durationMs,
-        });
-    }
-    return {
-        ready: field(json, 'ready') === true,
-        length: count(field(json, 'length')),
-        cached: count(field(json, 'cached')),
-        tracks,
-    };
+        }));
+}
+export function parsePlaylistItems(json: unknown): PlaylistTrack[] {
+    return playlistTracks(list(field(json, 'items')));
 }
 
-export function volumePercent(volume: number): number {
-    return Math.round((Math.min(MAX_VOLUME, Math.max(0, volume)) / MAX_VOLUME) * 100);
+export function parseSavedTracks(json: unknown): SavedTracks {
+    return {tracks: playlistTracks(list(field(json, 'items'))), total: count(field(json, 'total'))};
 }
 
-export function volumeFromPercent(percent: number): number {
-    return Math.round((Math.min(100, Math.max(0, percent)) / 100) * MAX_VOLUME);
-}
-
-function parseDevice(value: unknown): SpotifyDevice | null {
+export function parseDevice(value: unknown): SpotifyDevice | null {
     const id = text(field(value, 'id'));
     const name = text(field(value, 'name'));
-    if (id === null || name === null || field(value, 'is_self') === true) return null;
-    const volume = field(value, 'volume');
+    if (id === null || name === null) return null;
+    const volume = field(value, 'volume_percent');
     return {
         id,
         name,
-        type: text(field(value, 'type')) ?? 'dispositivo',
+        type: text(field(value, 'type')) ?? 'Unknown',
         active: field(value, 'is_active') === true,
-        restricted: field(value, 'can_transfer') !== true || field(value, 'is_offline') === true,
-        volume: typeof volume === 'number' ? volumePercent(volume) : null,
+        restricted: field(value, 'is_restricted') === true,
+        volume: typeof volume === 'number' ? volume : null,
     };
 }
 
-export function parseCluster(json: unknown): Cluster {
-    const devices = list(field(json, 'devices'))
+export function parseDevices(json: unknown): SpotifyDevice[] {
+    return list(field(json, 'devices'))
         .map(parseDevice)
         .filter((device): device is SpotifyDevice => device !== null);
-    const active = devices.find(device => device.active) ?? null;
-    if (active === null) return {devices, player: null};
-    const now = field(json, 'now_playing');
-    const uri = text(field(now, 'track_uri'));
-    const position = field(now, 'position');
+}
+
+function repeatMode(value: unknown): RepeatMode {
+    return value === 'context' || value === 'track' ? value : 'off';
+}
+
+export function parsePlayer(json: unknown): PlayerState | null {
+    if (!isRecord(json)) return null;
+    const progress = field(json, 'progress_ms');
     return {
-        devices,
-        player: {
-            device: active,
-            playing: field(now, 'playing') === true && field(now, 'paused') !== true,
-            progressMs: typeof position === 'number' ? position : null,
-            contextUri: text(field(now, 'context_uri')),
-            item:
-                uri === null
-                    ? null
-                    : {
-                          kind: 'track',
-                          uri,
-                          title: text(field(now, 'track_name')) ?? 'Faixa sem nome',
-                          subtitle: joined(text(field(now, 'artist_name')), text(field(now, 'album_name'))),
-                          durationMs: duration(field(now, 'duration')),
-                          imageUrl: null,
-                          contextUri: text(field(now, 'context_uri')),
-                      },
-        },
+        device: parseDevice(field(json, 'device')),
+        playing: field(json, 'is_playing') === true,
+        shuffle: field(json, 'shuffle_state') === true,
+        repeat: repeatMode(field(json, 'repeat_state')),
+        progressMs: typeof progress === 'number' ? progress : null,
+        item: parseTrack(field(json, 'item')),
+        contextUri: text(field(json, 'context', 'uri')),
     };
 }
 
-export function parseUsername(json: unknown): string | null {
-    return text(field(json, 'username'));
+export function parseAccount(json: unknown): SpotifyAccount | null {
+    const id = text(field(json, 'id'));
+    if (id === null) return null;
+    return {id, name: text(field(json, 'display_name')) ?? id};
 }
 
-export function targetDevice(devices: readonly SpotifyDevice[]): SpotifyDevice | null {
-    return devices.find(device => device.active) ?? devices.find(device => !device.restricted) ?? null;
-}
-
-export function remoteUri(uri: string, username: string | null): string {
-    return uri === SAVED_URI && username !== null ? `spotify:user:${username}:collection` : uri;
-}
-
-export function commandBody(deviceId: string, endpoint: RemoteEndpoint, extra: Record<string, string | number> = {}): string {
-    return JSON.stringify({device_id: deviceId, endpoint, ...extra});
+export function playBody(target: PlayTarget): string {
+    if (target.kind === 'tracks') {
+        return JSON.stringify(target.offsetUri ? {uris: target.uris, offset: {uri: target.offsetUri}} : {uris: target.uris});
+    }
+    return JSON.stringify(target.offsetUri ? {context_uri: target.uri, offset: {uri: target.offsetUri}} : {context_uri: target.uri});
 }
 
 export function playTargetFor(item: SpotifyItem): PlayTarget {
-    if (item.kind === 'track' && item.contextUri !== null) return {uri: item.contextUri, skipTo: item.uri};
-    return {uri: item.uri};
+    return item.kind === 'track' ? {kind: 'tracks', uris: [item.uri]} : {kind: 'context', uri: item.uri};
 }
 
-export function errorMessage(status: number, path: string): string {
-    if (status === 404 && path.startsWith('/search/')) return ERROR_TEXT.searchUnavailable;
-    if (status === 429) return ERROR_TEXT.rateLimited;
-    if (status === 0 || status === 204 || status >= 500) return ERROR_TEXT.offline;
-    return ERROR_TEXT.refused;
+function parseJson(body: string): unknown {
+    try {
+        return JSON.parse(body) as unknown;
+    } catch {
+        return null;
+    }
+}
+
+function errorKind(status: number, json: unknown): SpotifyErrorKind {
+    const reason = text(field(json, 'error', 'reason')) ?? '';
+    const message = (text(field(json, 'error', 'message')) ?? '').toLowerCase();
+    if (status === 0 || status >= 500) return 'offline';
+    if (status === 401) return 'unauthorized';
+    if (status === 429) return 'rate-limited';
+    if (status === 404 && reason === 'NO_ACTIVE_DEVICE') return 'no-device';
+    if (status === 403 && reason === 'PREMIUM_REQUIRED') return 'premium';
+    if (status === 403 && message.includes('not registered')) return 'not-allowed';
+    return 'other';
+}
+
+export function classifyError(status: number, body: string, retryAfter: string | null): SpotifyError {
+    const kind = errorKind(status, parseJson(body));
+    const seconds = Number.parseInt(retryAfter ?? '', 10);
+    return {
+        kind,
+        message: ERROR_TEXT[kind],
+        retryAfterSeconds: kind === 'rate-limited' ? (Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_RETRY_SECONDS) : null,
+    };
 }
 
 export function formatDuration(ms: number | null): string {
     if (ms === null) return '';
     const total = Math.round(ms / 1000);
-    return `${String(Math.floor(total / 60))}:${String(total % 60).padStart(2, '0')}`;
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export function findLocalDevice(devices: readonly SpotifyDevice[], names: readonly string[]): SpotifyDevice | null {
+    return devices.find(device => names.includes(device.name) && !device.restricted) ?? null;
 }
