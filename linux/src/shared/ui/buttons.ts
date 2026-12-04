@@ -85,3 +85,10 @@ export function runBusy(button: St.Button, task: () => Promise<unknown>): void {
     };
     task().then(done, done);
 }
+
+export function setButtonText(button: St.Button, text: string): void {
+    const content = button.get_child();
+    const labels = content ? content.get_children().filter((child): child is St.Label => child instanceof St.Label) : [];
+    for (const item of labels) item.text = text;
+    button.accessible_name = text;
+}

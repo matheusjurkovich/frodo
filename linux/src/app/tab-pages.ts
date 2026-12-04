@@ -7,6 +7,7 @@ import {GitHubPage} from '../tabs/github/github-page.js';
 import {MixerPage} from '../tabs/mixer/mixer-page.js';
 import {NotificationsPage} from '../tabs/notifications/notifications-page.js';
 import {PerformancePage} from '../tabs/performance/performance-page.js';
+import {SpotifyPage} from '../tabs/spotify/spotify-page.js';
 import {WorkspacesPage} from '../tabs/workspaces/workspaces-page.js';
 import type {TabPagesDependencies} from './tab-pages.types.js';
 
@@ -25,6 +26,8 @@ export function createTabPages({
     performance,
     mixer,
     github,
+    spotify,
+    spotifyd,
     wifi,
     background,
     calendar,
@@ -54,6 +57,20 @@ export function createTabPages({
                     },
                     close: () => {
                         island.close();
+                    },
+                },
+            }),
+        ],
+        [
+            'spotify',
+            new SpotifyPage({
+                spotify,
+                spotifyd,
+                settings,
+                island,
+                actions: {
+                    openSettings: () => {
+                        actions.openSettings('spotify');
                     },
                 },
             }),

@@ -1,0 +1,159 @@
+import Clutter from 'gi://Clutter';
+import Pango from 'gi://Pango';
+import St from 'gi://St';
+import {formatDuration} from '../../features/spotify/spotify.js';
+import type {SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
+import {contentButton, iconButton} from '../../shared/ui/buttons.js';
+import {emptyState} from '../../shared/ui/card.js';
+import {frodoIcon} from '../../shared/ui/icons.js';
+import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
+import type {Component} from '../../shared/ui/lifecycle.types.js';
+import type {PlaylistListDependencies} from './playlist-list.types.js';
+import {ResultRow} from './result-row.js';
+import {NO_PLAYLISTS, PLAYLISTS_HINT} from './spotify-page.const.js';
+
+export class PlaylistList implements Component {
+    readonly actor = column('frodo-spotify-playlists');
+    readonly #deps: PlaylistListDependencies;
+    readonly #count = label('', 'frodo-dim');
+    readonly #list = column('frodo-spotify-list');
+    readonly #empty = emptyState(NO_PLAYLISTS);
+    readonly #error = wrappedLabel('', 'frodo-github-error');
+    #rows: {playlist: SpotifyPlaylist; row: ResultRow}[] = [];
+    #loaded = false;
+    #loading = false;
+    #destroyed = false;
+
+    constructor(deps: PlaylistListDependencies) {
+        this.#deps = deps;
+        const head = row('frodo-spotify-head');
+        const title = label('Suas playlists', 'frodo-card-title');
+        title.x_expand = true;
+        head.add_child(title);
+        head.add_child(this.#count);
+        this.#empty.visible = false;
+        this.#error.visible = false;
+        for (const child of [head, this.#error, this.#list, this.#empty, wrappedLabel(PLAYLISTS_HINT, 'frodo-settings-hint')])
+            this.actor.add_child(child);
+    }
+
+    async load(): Promise<void> {
+        if (this.#loaded || this.#loading) return;
+        this.#loading = true;
+        try {
+            const playlists = await this.#deps.spotify.playlists();
+            if (this.#destroyed) return;
+            this.#loaded = true;
+            this.#error.visible = false;
+            this.#render(playlists);
+        } catch (error) {
+            if (this.#destroyed) return;
+            this.#error.text = error instanceof Error ? error.message : String(error);
+            this.#error.visible = true;
+        } finally {
+            this.#loading = false;
+        }
+    }
+
+    reset(): void {
+        this.#loaded = false;
+        this.#clear();
+    }
+
+    syncPlaying(): void {
+        for (const {playlist, row: item} of this.#rows) item.playing = this.#deps.isPlaying(playlist);
+    }
+
+    #clear(): void {
+        for (const {row: item} of this.#rows) item.destroy();
+        this.#rows = [];
+        this.#list.destroy_all_children();
+    }
+
+    #render(playlists: readonly SpotifyPlaylist[]): void {
+        this.#clear();
+        this.#count.text = `${String(playlists.length)} playlists`;
+        this.#empty.visible = playlists.length === 0;
+        for (const playlist of playlists) {
+            const entry = column('frodo-spotify-playlist');
+            const line = row('frodo-spotify-playlist-line');
+            const item = new ResultRow(
+                {
+                    title: playlist.title,
+                    subtitle: playlist.subtitle,
+                    meta: '',
+                    imageUrl: playlist.imageUrl,
+                    round: false,
+                    accessibleName: `Tocar a playlist ${playlist.title}`,
+                },
+                () => {
+                    this.#deps.play({kind: 'context', uri: playlist.uri});
+                },
+            );
+            line.add_child(item.actor);
+            const tracks = column('frodo-spotify-tracks');
+            tracks.visible = false;
+            if (this.#deps.spotify.canListItems(playlist)) {
+                const toggle = iconButton(
+                    frodoIcon('expand'),
+                    `Mostrar as faixas de ${playlist.title}`,
+                    () => {
+                        this.#toggle(playlist, tracks, toggle);
+                    },
+                    'ghost',
+                    32,
+                );
+                toggle.y_align = Clutter.ActorAlign.CENTER;
+                line.add_child(toggle);
+            }
+            entry.add_child(line);
+            entry.add_child(tracks);
+            this.#list.add_child(entry);
+            this.#rows.push({playlist, row: item});
+        }
+        this.syncPlaying();
+    }
+
+    #toggle(playlist: SpotifyPlaylist, box: St.BoxLayout, toggle: St.Button): void {
+        const opening = !box.visible;
+        box.visible = opening;
+        const icon = toggle.child;
+        if (icon instanceof St.Icon) icon.gicon = frodoIcon(opening ? 'collapse' : 'expand');
+        toggle.accessible_name = `${opening ? 'Esconder' : 'Mostrar'} as faixas de ${playlist.title}`;
+        if (!opening || box.get_n_children() > 0) return;
+        void this.#deps.spotify.playlistItems(playlist).then(
+            tracks => {
+                if (this.#destroyed) return;
+                tracks.forEach((track, index) => {
+                    const content = row('frodo-spotify-track');
+                    const number = label(String(index + 1), 'frodo-spotify-row-meta frodo-mono');
+                    const name = label(track.artist ? `${track.title} · ${track.artist}` : track.title, 'frodo-spotify-track-title');
+                    name.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+                    name.x_expand = true;
+                    const duration = label(formatDuration(track.durationMs), 'frodo-spotify-row-meta frodo-mono');
+                    for (const child of [number, name, duration]) content.add_child(child);
+                    box.add_child(
+                        contentButton(
+                            'frodo-spotify-row',
+                            content,
+                            () => {
+                                this.#deps.play({kind: 'context', uri: playlist.uri, offsetUri: track.uri});
+                            },
+                            {x_expand: true, accessible_name: `Tocar ${track.title} da playlist ${playlist.title}`},
+                        ),
+                    );
+                });
+            },
+            (error: unknown) => {
+                if (this.#destroyed) return;
+                box.add_child(wrappedLabel(error instanceof Error ? error.message : String(error), 'frodo-github-error'));
+            },
+        );
+    }
+
+    destroy(): void {
+        this.#destroyed = true;
+        this.#clear();
+        this.actor.destroy();
+    }
+}

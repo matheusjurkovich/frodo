@@ -1,7 +1,7 @@
 import type Clutter from 'gi://Clutter';
 import type St from 'gi://St';
 
-export type SectionId = 'general' | 'screen' | 'pill' | 'tabs' | 'ai' | 'github' | 'agenda';
+export type SectionId = 'general' | 'screen' | 'pill' | 'tabs' | 'ai' | 'github' | 'spotify' | 'agenda';
 
 export interface SettingsActions {
     readonly back: () => void;
