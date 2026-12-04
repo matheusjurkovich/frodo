@@ -1,3 +1,4 @@
+import type {SpotifyPlayer} from '../../settings/schema-values.types.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Timer} from '../../shared/timer.js';
@@ -68,7 +69,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     readonly #settings: FrodoSettings;
     readonly #backend: SpotifyBackend;
     readonly #launchApp: () => boolean;
-    readonly #localPlayer: LocalPlayer | null;
+    readonly #localPlayers: Partial<Record<SpotifyPlayer, LocalPlayer>>;
     readonly #localNames: readonly string[];
     readonly #now: () => number;
     readonly #sleep: (ms: number) => Promise<void>;
@@ -93,12 +94,12 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     readonly #sleeps = new Set<Timer>();
     #destroyed = false;
 
-    constructor({settings, backend, launchApp, localPlayer, localNames, now, sleep}: SpotifyServiceDependencies) {
+    constructor({settings, backend, launchApp, localPlayers, localNames, now, sleep}: SpotifyServiceDependencies) {
         super();
         this.#settings = settings;
         this.#backend = backend;
         this.#launchApp = launchApp;
-        this.#localPlayer = localPlayer ?? null;
+        this.#localPlayers = localPlayers ?? {};
         this.#localNames = localNames ?? [];
         this.#now = now ?? Date.now;
         this.#sleep = sleep ?? (ms => this.#wait(ms));
@@ -305,6 +306,10 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         return this.#refreshing;
     }
 
+    token(): Promise<string | null> {
+        return this.#accessToken();
+    }
+
     async #accessToken(): Promise<string | null> {
         if (this.#tokens === null) return null;
         if (needsRefresh(this.#tokens.expiresAt, this.#now())) return (await this.#renew())?.accessToken ?? null;
@@ -426,12 +431,13 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
 
     #localNamesNow(): string[] {
         const names = [...this.#localNames];
-        if (this.#localPlayer) names.unshift(this.#localPlayer.deviceName);
+        for (const player of Object.values(this.#localPlayers)) names.unshift(player.deviceName);
         return names;
     }
 
     async #startLocal(): Promise<boolean> {
-        if (this.#settings.spotifyPlayer === 'spotifyd' && this.#localPlayer?.ready) return this.#localPlayer.start();
+        const player = this.#localPlayers[this.#settings.spotifyPlayer];
+        if (player?.ready && (await player.start())) return true;
         return this.#launchApp();
     }
 

@@ -3,6 +3,7 @@ import St from 'gi://St';
 import type {SpotifyPlayer} from '../../settings/schema-values.types.js';
 import type {SpotifyService} from '../../features/spotify/spotify-service.js';
 import type {SpotifydService} from '../../features/spotify/spotifyd-service.js';
+import type {WebPlayerService} from '../../features/spotify/webplayer-service.js';
 import type {PlayTarget, SearchResults, SpotifyItem, SpotifyKind, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
 import {formatDuration, playTargetFor} from '../../features/spotify/spotify.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
@@ -40,6 +41,7 @@ export class SpotifyPage implements Component {
     readonly actor = row('frodo-section frodo-spotify');
     readonly #spotify: SpotifyService;
     readonly #spotifyd: SpotifydService;
+    readonly #webplayer: WebPlayerService;
     readonly #settings: FrodoSettings;
     readonly #openSettings: () => void;
     readonly #disposables = new Disposables();
@@ -80,9 +82,10 @@ export class SpotifyPage implements Component {
     #starting = false;
     #ready = false;
 
-    constructor({spotify, spotifyd, settings, island, actions}: SpotifyPageDependencies) {
+    constructor({spotify, spotifyd, webplayer, settings, island, actions}: SpotifyPageDependencies) {
         this.#spotify = spotify;
         this.#spotifyd = spotifyd;
+        this.#webplayer = webplayer;
         this.#settings = settings;
         this.#openSettings = actions.openSettings;
 
@@ -203,7 +206,7 @@ export class SpotifyPage implements Component {
                     spotifyd.refresh();
                     this.#sync();
                     this.#now.start();
-                    for (const source of [spotify, spotifyd]) {
+                    for (const source of [spotify, spotifyd, webplayer]) {
                         this.#live.add(
                             source.on('changed', () => {
                                 this.#sync();
@@ -344,7 +347,10 @@ export class SpotifyPage implements Component {
     }
 
     #localMode(): SpotifyPlayer {
-        return this.#settings.spotifyPlayer === 'spotifyd' && this.#spotifyd.status !== 'refused' ? 'spotifyd' : 'app';
+        const mode = this.#settings.spotifyPlayer;
+        if (mode === 'spotifyd' && this.#spotifyd.status !== 'refused') return 'spotifyd';
+        if (mode === 'browser' && this.#webplayer.ready) return 'browser';
+        return 'app';
     }
 
     #localName(): string {
@@ -360,7 +366,7 @@ export class SpotifyPage implements Component {
             subtitle: device.active ? 'tocando' : device.type,
             active: device.active,
         }));
-        const hasLocal = this.#localMode() === 'spotifyd' ? devices.some(device => device.name === localName) : false;
+        const hasLocal = this.#localMode() !== 'app' ? devices.some(device => device.name === localName) : false;
         if (!hasLocal) choices.push({id: null, name: this.#localName(), subtitle: LOCAL_SUBS[this.#localMode()], active: false});
         return choices;
     }

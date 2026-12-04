@@ -28,6 +28,7 @@ export function createTabPages({
     github,
     spotify,
     spotifyd,
+    webplayer,
     wifi,
     background,
     calendar,
@@ -66,6 +67,7 @@ export function createTabPages({
             new SpotifyPage({
                 spotify,
                 spotifyd,
+                webplayer,
                 settings,
                 island,
                 actions: {

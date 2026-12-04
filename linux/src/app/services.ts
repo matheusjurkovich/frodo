@@ -12,6 +12,8 @@ import {launchSpotifyApp, localDeviceNames, SpotifyClient} from '../features/spo
 import {SpotifyService} from '../features/spotify/spotify-service.js';
 import {SpotifydClient} from '../features/spotify/spotifyd-client.js';
 import {SpotifydService} from '../features/spotify/spotifyd-service.js';
+import {WebPlayerClient} from '../features/spotify/webplayer-client.js';
+import {WebPlayerService} from '../features/spotify/webplayer-service.js';
 import {MediaService} from '../features/media/media-service.js';
 import {CalendarAccounts} from '../features/meetings/calendar-accounts-service.js';
 import {UpcomingMeeting} from '../features/meetings/meetings-service.js';
@@ -62,18 +64,23 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
     const spotifyd = disposables.own(new SpotifydService({settings, host: new SpotifydClient()}));
+    const token = {source: (): Promise<string | null> => Promise.resolve(null)};
+    const webplayer = disposables.own(new WebPlayerService({settings, host: new WebPlayerClient(), token: () => token.source()}));
     const spotify = disposables.own(
         new SpotifyService({
             settings,
             backend: new SpotifyClient(),
             launchApp: launchSpotifyApp,
-            localPlayer: spotifyd,
+            localPlayers: {spotifyd, browser: webplayer},
             localNames: localDeviceNames(),
         }),
     );
+    token.source = () => spotify.token();
     disposables.add(
         spotify.on('changed', () => {
-            if (spotify.status === 'signed-out' || spotify.status === 'no-client-id') void spotifyd.stop();
+            if (spotify.status !== 'signed-out' && spotify.status !== 'no-client-id') return;
+            void spotifyd.stop();
+            void webplayer.stop();
         }),
     );
     let refused = false;
@@ -112,6 +119,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
         github,
         spotify,
         spotifyd,
+        webplayer,
         wifi,
         background,
         calendar,

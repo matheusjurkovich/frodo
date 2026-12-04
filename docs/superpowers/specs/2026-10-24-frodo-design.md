@@ -41,7 +41,9 @@ Chat com agentes, troca de wallpaper, player de música, clipboard, voz, ditado,
 ## Decisões do usuário
 
 ### Ilha fechada
+
 Pílula preta no topo central com 3 modos, configurável:
+
 - **Minimalista:** só a hora.
 - **Compacto:** bateria (ícone + %), hora, RAM e um anel de progresso do uso do Claude (sessão), todos fixos.
 - **Rotativo:** hora fixa e, ao lado, um item que alterna com fade a cada N segundos (RAM, bateria, Claude sessão, Claude semana).
@@ -49,16 +51,20 @@ Pílula preta no topo central com 3 modos, configurável:
 O usuário escolhe quais itens aparecem nos modos compacto e rotativo, e o intervalo da rotação.
 
 ### Ilha aberta
+
 - **Padrão: painel único.** No topo, hora grande + data. Coluna esquerda com os tiles Wi-Fi e Bluetooth (azul quando ligados) e os sliders de volume e brilho. Coluna direita com "Sistema" (barra de RAM em GB, barra de bateria em %) e "Claude" (barras de sessão e semana, laranja `#d97757`). Embaixo, a lista "Notificações".
 - **Opção: abas**, no estilo Lydia: Controles, Sistema, Claude e 🔔 (com contador).
 
 ### Barra superior do GNOME
+
 Configuração **"Ocultar barra superior"**, desligada por padrão. Quando ligada, a barra some de vez.
 
 ### Ícones da bandeja
+
 O painel aberto ganha uma linha com os ícones da bandeja (AppIndicators: Discord, Spotify etc., vindos da extensão `ubuntu-appindicators` em `Main.panel.statusArea`). Clicar num ícone abre o menu daquele app, como faria na barra. A linha aparece com a barra visível ou oculta.
 
 ### Visual
+
 Seguir o Lydia: fundo preto, cantos bem arredondados (pílula = raio total, painel ≈ 22px), sombra suave, tiles em `#1a1a1a`, texto secundário cinza `#9aa0a6`. Os mockups aprovados estão em `docs/mockups/` (`ilha-fechada.html`, `ilha-aberta.html`).
 
 ## Decisões minhas (o usuário pode revisar)

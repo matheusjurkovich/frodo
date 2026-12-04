@@ -15,6 +15,9 @@ export const SCOPES = [
     'playlist-read-private',
     'playlist-read-collaborative',
     'user-library-read',
+    'streaming',
+    'user-read-email',
+    'user-read-private',
 ];
 
 export const REFRESH_MARGIN_MS = 60_000;

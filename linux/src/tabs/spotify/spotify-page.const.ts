@@ -57,11 +57,13 @@ export const STARTING_PLAYER = 'Ligando o player…';
 
 export const LOCAL_NAMES = {
     spotifyd: 'Este computador (frodo)',
+    browser: 'Este computador (frodo)',
     app: 'Este computador',
 };
 
 export const LOCAL_SUBS = {
     spotifyd: 'Player do frodo · liga ao tocar',
+    browser: 'Chrome escondido · liga ao tocar',
     app: 'App do Spotify · abre ao tocar',
 };
 

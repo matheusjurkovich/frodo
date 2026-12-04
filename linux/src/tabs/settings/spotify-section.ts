@@ -9,6 +9,8 @@ import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
 import {
     ACCOUNT_TEXT,
+    BROWSER_NOTE,
+    BROWSER_TEXTS,
     CLIENT_ID_HINTS,
     COPIED_MS,
     DISCONNECT_QUESTION,
@@ -50,6 +52,10 @@ export class SpotifySection implements SettingsSection {
     readonly #playerButton: St.Button;
     readonly #progress = new SegmentBar();
     readonly #removeAsk: St.BoxLayout;
+    readonly #browserBox = column('frodo-spotify-player-box');
+    readonly #browserStatus = wrappedLabel('', 'frodo-settings-subtitle');
+    readonly #browserButton: St.Button;
+    readonly #idleRow: St.BoxLayout;
     readonly #copy: St.Button;
     readonly #clientId = new St.Entry({
         style_class: 'frodo-entry frodo-mono',
@@ -62,7 +68,7 @@ export class SpotifySection implements SettingsSection {
 
     constructor(deps: SpotifySectionDependencies) {
         this.#deps = deps;
-        const {settings, spotify, spotifyd} = deps;
+        const {settings, spotify, spotifyd, webplayer} = deps;
         const bindings = new Bindings(this.#disposables, settings);
 
         this.#accountButton = textButton('Conectar', () => {
@@ -102,18 +108,23 @@ export class SpotifySection implements SettingsSection {
         this.#playerBox.add_child(line('Player do frodo', this.#playerStatus, this.#playerButton));
         this.#playerBox.add_child(this.#progress.actor);
         this.#playerBox.add_child(this.#removeAsk);
-        this.#playerBox.add_child(
-            line(
-                'Desligar o player sem uso depois de',
-                'Pausado ou parado. Liga de novo no próximo play.',
-                bindings.numbers(IDLE_OPTIONS, 'spotifydIdleMinutes'),
-            ),
-        );
         this.#playerBox.add_child(wrappedLabel(PLAYER_NOTE, 'frodo-settings-hint'));
+        this.#browserButton = textButton('Tentar de novo', () => {
+            webplayer.retry();
+        });
+        this.#browserBox.add_child(line('Chrome escondido', this.#browserStatus, this.#browserButton));
+        this.#browserBox.add_child(wrappedLabel(BROWSER_NOTE, 'frodo-settings-hint'));
+        this.#idleRow = line(
+            'Desligar o player sem uso depois de',
+            'Pausado ou parado. Liga de novo no próximo play.',
+            bindings.numbers(IDLE_OPTIONS, 'spotifydIdleMinutes'),
+        );
         this.actor.add_child(
             group('Tocar neste computador', [
                 line('Tocar com', this.#playerHint, bindings.choice(PLAYER_OPTIONS, 'spotifyPlayer')),
+                this.#browserBox,
                 this.#playerBox,
+                this.#idleRow,
             ]),
         );
 
@@ -166,7 +177,7 @@ export class SpotifySection implements SettingsSection {
         bindings.add(() => {
             this.#sync();
         }, ['spotify-player', 'spotify-client-id']);
-        for (const source of [spotify, spotifyd]) {
+        for (const source of [spotify, spotifyd, webplayer]) {
             this.#disposables.add(
                 source.on('changed', () => {
                     this.#sync();
@@ -222,7 +233,10 @@ export class SpotifySection implements SettingsSection {
         if (!ready) this.#disconnectAsk.visible = false;
         this.#playerHint.text = PLAYER_HINTS[settings.spotifyPlayer];
         this.#playerBox.visible = settings.spotifyPlayer === 'spotifyd';
+        this.#browserBox.visible = settings.spotifyPlayer === 'browser';
+        this.#idleRow.visible = settings.spotifyPlayer !== 'app';
         this.#syncPlayer();
+        this.#syncBrowser();
         this.#syncClientHint();
     }
 
@@ -255,6 +269,13 @@ export class SpotifySection implements SettingsSection {
         this.#progress.actor.visible = status === 'installing';
         this.#progress.segments = [{fraction: spotifyd.progress, styleClass: 'frodo-media-fill'}];
         if (!spotifyd.removable) this.#removeAsk.visible = false;
+    }
+
+    #syncBrowser(): void {
+        const {webplayer} = this.#deps;
+        const text = BROWSER_TEXTS[webplayer.status];
+        this.#browserStatus.text = webplayer.error === null ? text : `${text} · ${webplayer.error}`;
+        this.#browserButton.visible = webplayer.status === 'failed';
     }
 
     #syncClientHint(): void {

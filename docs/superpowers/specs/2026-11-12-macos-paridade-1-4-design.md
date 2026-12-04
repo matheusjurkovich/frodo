@@ -56,14 +56,14 @@ Ficam de fora porque o macOS não tem API pública (já registrados em `macos/RE
 Todas em `FrodoSettings` (`UserDefaults`), com o nome e o padrão do `linux/schemas/*.gschema.xml`, getter, setter, evento
 por chave e teste, como as que já existem:
 
-| Chave                | Tipo e padrão                                   | Onde aparece                                                          |
-| -------------------- | ----------------------------------------------- | --------------------------------------------------------------------- |
-| `disabled-ai`        | `[String]`, `[]`                                | IA › switch "Acompanhar" por assistente (spec 1.0, `disabled-ai`)     |
-| `gemini-daily-limit` | `Int`, 1000 (1000, 1500, 2000)                  | IA › Gemini                                                           |
-| `notify-done`        | `Bool`, `true`                                  | IA › Uso, "Avisar quando terminar"                                    |
-| `notify-quota`       | `Bool`, `true`                                  | IA › Uso, "Avisar cota em 80% e 95%"                                  |
-| `pill-ai-activity`   | `String` `always`/`change`/`never`, `change`    | Pílula, "Atividade da IA"                                             |
-| `tab-order`          | `[String]`, ordem padrão do Linux               | Abas, arrastando ou com ↑ ↓                                           |
+| Chave                | Tipo e padrão                                               | Onde aparece                                                           |
+| -------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `disabled-ai`        | `[String]`, `[]`                                            | IA › switch "Acompanhar" por assistente (spec 1.0, `disabled-ai`)      |
+| `gemini-daily-limit` | `Int`, 1000 (1000, 1500, 2000)                              | IA › Gemini                                                            |
+| `notify-done`        | `Bool`, `true`                                              | IA › Uso, "Avisar quando terminar"                                     |
+| `notify-quota`       | `Bool`, `true`                                              | IA › Uso, "Avisar cota em 80% e 95%"                                   |
+| `pill-ai-activity`   | `String` `always`/`change`/`never`, `change`                | Pílula, "Atividade da IA"                                              |
+| `tab-order`          | `[String]`, ordem padrão do Linux                           | Abas, arrastando ou com ↑ ↓                                            |
 | `show-seconds`       | `Bool`, `false` (só no Mac, como `show-battery-percentage`) | Geral, "Mostrar segundos no relógio": relógio da pílula e do cabeçalho |
 
 - `TabId` ganha `performance` ("Desempenho") e `mixer` ("Mixer de volume"); `claude` passa a se chamar "IA" (rótulo e o
@@ -100,13 +100,13 @@ pontos. Leitura do sistema em `FrodoPlatform` atrás de um protocolo (`Performan
 
 Aba nova `mixer`, layout do Linux (`linux/src/tabs/mixer/`): card "Volume por app" à esquerda, Saída e Microfone à direita.
 
-| Card              | No Mac                                                                                                                                                           |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Saída             | Seletor de dispositivo (todos os de saída), volume e mudo do padrão. Trocar define o dispositivo padrão (`kAudioHardwarePropertyDefaultOutputDevice`)           |
-| Microfone         | Seletor de dispositivo de entrada, volume e mudo do padrão; "Usando o microfone agora": apps com `kAudioProcessPropertyIsRunningInput`, só lista                |
-| Apps com som      | Apps com `kAudioProcessPropertyIsRunningOutput`, com ícone e nome (`NSRunningApplication` pelo pid), só lista, e o resumo "N tocando"                            |
+| Card         | No Mac                                                                                                                                                |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Saída        | Seletor de dispositivo (todos os de saída), volume e mudo do padrão. Trocar define o dispositivo padrão (`kAudioHardwarePropertyDefaultOutputDevice`) |
+| Microfone    | Seletor de dispositivo de entrada, volume e mudo do padrão; "Usando o microfone agora": apps com `kAudioProcessPropertyIsRunningInput`, só lista      |
+| Apps com som | Apps com `kAudioProcessPropertyIsRunningOutput`, com ícone e nome (`NSRunningApplication` pelo pid), só lista, e o resumo "N tocando"                 |
 
-- Volume e silenciar por app ficam de fora: o macOS só permite isso desviando o áudio do app por um *process tap* e um
+- Volume e silenciar por app ficam de fora: o macOS só permite isso desviando o áudio do app por um _process tap_ e um
   dispositivo agregado, com a permissão de gravação de áudio do sistema. A nota do card diz "O macOS não deixa mudar o volume
   de cada app."
 - A lista de processos de áudio é do macOS 14.2+. No 14.0 e 14.1 os cards de apps mostram "Disponível a partir do macOS
@@ -155,17 +155,17 @@ em `FrodoServices`.
 
 ## 6. Lacunas menores
 
-| Lacuna                          | No Mac                                                                                                                       |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Uso do Claude desatualizado     | Spec 1.0, seção 5, inteira                                                                                                    |
-| Captura de atalho               | "Alterar" grava a próxima combinação com modificador (monitor local de `keyDown` enquanto captura), Esc cancela, sair da seção cancela; conflito entre os dois atalhos do Frodo avisa e não grava. Formato gravado continua o atual |
-| Segmentado                      | Marcador em cápsula que desliza com a mola (`matchedGeometryEffect`), sem animar na primeira exibição                          |
-| Seção das configurações         | Entra pelo eixo y conforme a direção, mola padrão e fade de 220 ms                                                            |
-| Programas abertos recolhido     | Resumo com até N ícones e a contagem, como `apps-card.ts`                                                                     |
-| Card de som                     | Slider do microfone e nome do dispositivo de cada um, ao lado do volume                                                        |
-| Player                          | Álbum e barra de progresso (posição e duração pelo AppleScript do Music e do Spotify); capa só no Spotify (`artwork url`)     |
-| Menu de energia                 | Esconde a ação que o sistema não oferece, como o Linux                                                                        |
-| Segundos no relógio             | Chave `show-seconds` (seção 1)                                                                                                |
+| Lacuna                      | No Mac                                                                                                                                                                                                                              |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Uso do Claude desatualizado | Spec 1.0, seção 5, inteira                                                                                                                                                                                                          |
+| Captura de atalho           | "Alterar" grava a próxima combinação com modificador (monitor local de `keyDown` enquanto captura), Esc cancela, sair da seção cancela; conflito entre os dois atalhos do Frodo avisa e não grava. Formato gravado continua o atual |
+| Segmentado                  | Marcador em cápsula que desliza com a mola (`matchedGeometryEffect`), sem animar na primeira exibição                                                                                                                               |
+| Seção das configurações     | Entra pelo eixo y conforme a direção, mola padrão e fade de 220 ms                                                                                                                                                                  |
+| Programas abertos recolhido | Resumo com até N ícones e a contagem, como `apps-card.ts`                                                                                                                                                                           |
+| Card de som                 | Slider do microfone e nome do dispositivo de cada um, ao lado do volume                                                                                                                                                             |
+| Player                      | Álbum e barra de progresso (posição e duração pelo AppleScript do Music e do Spotify); capa só no Spotify (`artwork url`)                                                                                                           |
+| Menu de energia             | Esconde a ação que o sistema não oferece, como o Linux                                                                                                                                                                              |
+| Segundos no relógio         | Chave `show-seconds` (seção 1)                                                                                                                                                                                                      |
 
 ## 7. Componentização e boas práticas
 
