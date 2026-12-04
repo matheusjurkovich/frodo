@@ -14,6 +14,7 @@ import {
     DISCONNECT_QUESTION,
     IDLE_OPTIONS,
     KEY_HINTS,
+    KEY_PLACEHOLDER,
     PAIR_HINT,
     PLAYER_NOTE,
     RECONNECT_TEXT,
@@ -52,7 +53,12 @@ export class SpotifySection implements SettingsSection {
     readonly #progress = new SegmentBar();
     readonly #removeAsk: St.BoxLayout;
     readonly #keyBox = column('frodo-spotify-client');
-    readonly #key = new St.Entry({style_class: 'frodo-entry frodo-mono', hint_text: 'Chave do Soloist', can_focus: true, x_expand: true});
+    readonly #key = new St.Entry({
+        style_class: 'frodo-entry frodo-mono',
+        hint_text: KEY_PLACEHOLDER.empty,
+        can_focus: true,
+        x_expand: true,
+    });
     readonly #keyHint = wrappedLabel('', 'frodo-settings-subtitle');
     readonly #pairHint = wrappedLabel(PAIR_HINT, 'frodo-settings-hint frodo-spotify-note');
     readonly #accountGroup: St.BoxLayout;
@@ -293,6 +299,7 @@ export class SpotifySection implements SettingsSection {
         const installed = status !== 'missing' && status !== 'installing' && status !== 'unsupported';
         this.#keyBox.visible = installed;
         this.#keyHint.text = status === 'no-key' ? KEY_HINTS.empty : KEY_HINTS.saved;
+        this.#key.hint_text = status === 'no-key' ? KEY_PLACEHOLDER.empty : KEY_PLACEHOLDER.saved;
         this.#pairHint.visible = status === 'unpaired' || status === 'pairing';
     }
 
