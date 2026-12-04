@@ -1,5 +1,6 @@
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import type {SpotifyBackend} from './spotify-client.types.js';
+import type {SoloistCommand} from './soloist.types.js';
 
 export type SpotifyStatus = 'no-client-id' | 'signed-out' | 'connecting' | 'ready' | 'error';
 
@@ -11,6 +12,7 @@ export interface LocalPlayer {
     readonly ready: boolean;
     readonly deviceName: string;
     start(): Promise<boolean>;
+    control(command: SoloistCommand): boolean;
 }
 
 export interface SpotifyServiceDependencies {

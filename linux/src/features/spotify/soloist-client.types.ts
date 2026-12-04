@@ -8,6 +8,11 @@ export interface SoloistChildHandlers {
     onExit(code: number): void;
 }
 
+export interface SoloistSocket {
+    send(text: string): boolean;
+    close(): void;
+}
+
 export interface SoloistHost {
     readonly dataDir: string;
     readonly cacheDir: string;
@@ -22,5 +27,6 @@ export interface SoloistHost {
     saveApiKey(argv: string[], key: string): Promise<boolean>;
     remove(): Promise<void>;
     spawn(argv: string[], handlers: SoloistChildHandlers): SoloistChild | null;
+    openSocket(onClose: () => void): Promise<SoloistSocket | null>;
     destroy(): void;
 }

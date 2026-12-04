@@ -2,6 +2,7 @@ import {NO_DEVICE} from './spotify-service.const.js';
 import {SpotifyService} from './spotify-service.js';
 import type {HttpMethod, SpotifyBackend, SpotifyHttpResponse} from './spotify-client.types.js';
 import type {LocalPlayer} from './spotify-service.types.js';
+import type {SoloistCommand} from './soloist.types.js';
 import {createSettings, settle, waitFor} from '../../../tests/fixtures.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Timer} from '../../shared/timer.js';
@@ -329,6 +330,7 @@ describe('SpotifyService', () => {
                 up = true;
                 return Promise.resolve(true);
             },
+            control: () => false,
         };
         backend.route = call => {
             if (call.url.endsWith('/me/player/devices')) return ok({devices: up ? [device('d1', 'frodo')] : []});
@@ -345,7 +347,7 @@ describe('SpotifyService', () => {
     });
 
     it('player do frodo que não liga vira aviso sem tocar em outro lugar', async () => {
-        const failing: LocalPlayer = {ready: true, deviceName: 'frodo', start: () => Promise.resolve(false)};
+        const failing: LocalPlayer = {ready: true, deviceName: 'frodo', start: () => Promise.resolve(false), control: () => false};
         backend.route = call => {
             if (call.url.endsWith('/me/player/devices')) return ok({devices: [device('d4', 'notebook')]});
             if (call.url.includes('/me/player/play') && !call.url.includes('device_id')) {
@@ -368,6 +370,7 @@ describe('SpotifyService', () => {
                 started++;
                 return Promise.resolve(true);
             },
+            control: () => false,
         };
         backend.route = call => {
             if (call.url.endsWith('/me/player/devices')) return ok({devices: [device('d3', 'frodo')]});
@@ -389,9 +392,9 @@ describe('SpotifyService', () => {
         expect(created.notice).not.toBeNull();
     });
 
-    function playerJson(playing: boolean, volume = 50): unknown {
+    function playerJson(playing: boolean, volume = 50, name = 'PC'): unknown {
         return {
-            device: {id: 'd1', name: 'PC', type: 'Computer', is_active: true, is_restricted: false, volume_percent: volume},
+            device: {id: 'd1', name, type: 'Computer', is_active: true, is_restricted: false, volume_percent: volume},
             is_playing: playing,
             shuffle_state: false,
             repeat_state: 'off',
@@ -446,6 +449,60 @@ describe('SpotifyService', () => {
         expect(await created.pause()).toBeNull();
         await waitFor(created, () => created.player?.playing === true);
         expect(created.notice).not.toBeNull();
+    });
+
+    it('com o frodo tocando, os comandos vão pelo Soloist e não pela Web API', async () => {
+        const sent: SoloistCommand[] = [];
+        const local: LocalPlayer = {
+            ready: true,
+            deviceName: 'frodo',
+            start: () => Promise.resolve(true),
+            control: command => {
+                sent.push(command);
+                return true;
+            },
+        };
+        backend.route = call => {
+            if (call.url.endsWith('/me/player')) return ok(playerJson(true, 50, 'frodo'));
+            if (call.url.endsWith('/devices')) return ok({devices: []});
+            return ok(null, 204);
+        };
+        const created = await ready(local);
+        await created.refreshPlayer();
+        expect(await created.pause()).toBeTrue();
+        expect(await created.setVolume(31)).toBeTrue();
+        expect(await created.setRepeat('track')).toBeTrue();
+        expect(sent).toEqual([{kind: 'pause'}, {kind: 'volume', volume: 31}, {kind: 'repeat', mode: 'track'}]);
+        expect(backend.calls.filter(call => call.method !== 'GET')).toEqual([]);
+    });
+
+    it('Soloist sem websocket ou outro dispositivo ativo seguem pela Web API', async () => {
+        let name = 'frodo';
+        const sent: SoloistCommand[] = [];
+        const local: LocalPlayer = {
+            ready: true,
+            deviceName: 'frodo',
+            start: () => Promise.resolve(true),
+            control: command => {
+                sent.push(command);
+                return false;
+            },
+        };
+        backend.route = call => {
+            if (call.url.endsWith('/me/player')) return ok(playerJson(true, 50, name));
+            if (call.url.endsWith('/devices')) return ok({devices: []});
+            return ok(null, 204);
+        };
+        const created = await ready(local);
+        await created.refreshPlayer();
+        expect(await created.next()).toBeTrue();
+        expect(sent).toEqual([{kind: 'next'}]);
+        name = 'celular';
+        await created.refreshPlayer();
+        expect(await created.pause()).toBeTrue();
+        expect(sent).toEqual([{kind: 'next'}]);
+        expect(backend.paths()).toContain('/me/player/next');
+        expect(backend.paths()).toContain('/me/player/pause');
     });
 
     it('destroy descarta resposta que chega depois', async () => {

@@ -31,8 +31,9 @@ Decisão do dono (2026-12-04): Soloist como único player, Web API para conta, p
   `~/.local/share/frodo/soloist/settings/Users/<usuário>-user`.
 - **Ligar e desligar:** liga quando a pessoa toca algo sem dispositivo ativo ou escolhe "Este computador (frodo)";
   desliga no `disable()`, ao desconectar a Web API, no Remover e depois de `soloist-idle-minutes` (5, 15, 30, 60; padrão 15) sem tocar, contados pelas linhas `playing`/`paused` do log. Duas quedas em um minuto viram erro.
-- **Comando:** `soloist -n frodo -D ~/.local/share/frodo/soloist -C ~/.cache/frodo/soloist -i 70`. Sem `--ws`: o
-  controle vai pela Web API, que vê o Soloist como dispositivo `frodo` (tipo speaker) poucos segundos depois de ligar.
+- **Comando:** `soloist -n frodo -D ~/.local/share/frodo/soloist -C ~/.cache/frodo/soloist -i 70 --ws 127.0.0.1:0`. A
+  Web API vê o Soloist como dispositivo `frodo` (tipo speaker) poucos segundos depois de ligar. Os controles do player
+  com o frodo ativo vão pelo websocket: `2026-12-04-spotify-soloist-ws-design.md`.
 
 ## Cortes
 

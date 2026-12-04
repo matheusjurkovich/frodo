@@ -1,5 +1,5 @@
 import {SoloistService} from './soloist-service.js';
-import type {SoloistChild, SoloistChildHandlers, SoloistHost} from './soloist-client.types.js';
+import type {SoloistChild, SoloistChildHandlers, SoloistHost, SoloistSocket} from './soloist-client.types.js';
 import {createSettings, settle} from '../../../tests/fixtures.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Timer} from '../../shared/timer.js';
@@ -34,6 +34,25 @@ class FakeChild implements SoloistChild {
     }
 }
 
+class FakeSocket implements SoloistSocket {
+    sent: string[] = [];
+    open = true;
+    closed = 0;
+
+    constructor(readonly onClose: () => void) {}
+
+    send(text: string): boolean {
+        if (!this.open) return false;
+        this.sent.push(text);
+        return true;
+    }
+
+    close(): void {
+        this.closed++;
+        this.open = false;
+    }
+}
+
 class FakeHost implements SoloistHost {
     readonly dataDir = '/data/frodo/soloist';
     readonly cacheDir = '/cache/frodo/soloist';
@@ -50,6 +69,8 @@ class FakeHost implements SoloistHost {
     spawned: string[][] = [];
     children: FakeChild[] = [];
     destroyed = false;
+    socketReady = true;
+    sockets: FakeSocket[] = [];
 
     machine(): Promise<string> {
         return Promise.resolve(this.arch);
@@ -106,6 +127,13 @@ class FakeHost implements SoloistHost {
         const child = new FakeChild(handlers);
         this.children.push(child);
         return child;
+    }
+
+    openSocket(onClose: () => void): Promise<SoloistSocket | null> {
+        if (!this.socketReady) return Promise.resolve(null);
+        const socket = new FakeSocket(onClose);
+        this.sockets.push(socket);
+        return Promise.resolve(socket);
     }
 
     destroy(): void {
@@ -215,6 +243,42 @@ describe('SoloistService', () => {
         host.last().say('2026-12-04 16:45:25.334: logged in as ana');
         expect(created.status).toBe('running');
         expect(created.ready).toBeTrue();
+    });
+
+    it('logado, abre o websocket e manda os comandos por ele', async () => {
+        const created = paired();
+        expect(created.control({kind: 'pause'})).toBeFalse();
+        expect(host.sockets).toEqual([]);
+        await created.start();
+        host.last().say('2026-12-04 16:45:25.334: logged in as ana');
+        await settle(1);
+        expect(host.sockets.length).toBe(1);
+        expect(created.control({kind: 'volume', volume: 40})).toBeTrue();
+        expect(host.sockets[0]?.sent).toEqual(['{"type":"command","command":"set_volume","volume":40}']);
+        host.last().exit(1);
+        expect(host.sockets[0]?.closed).toBe(1);
+        expect(created.control({kind: 'pause'})).toBeFalse();
+    });
+
+    it('websocket que cai volta a abrir no próximo comando', async () => {
+        const created = paired();
+        host.socketReady = false;
+        await created.start();
+        host.last().say('2026-12-04 16:45:25.334: logged in as ana');
+        await settle(1);
+        expect(created.control({kind: 'next'})).toBeFalse();
+        await settle(1);
+        expect(host.sockets).toEqual([]);
+        host.socketReady = true;
+        expect(created.control({kind: 'next'})).toBeFalse();
+        await settle(1);
+        const first = host.sockets[0];
+        first?.onClose();
+        first?.close();
+        expect(created.control({kind: 'next'})).toBeFalse();
+        await settle(1);
+        expect(host.sockets.length).toBe(2);
+        expect(created.control({kind: 'next'})).toBeTrue();
     });
 
     it('sem chave não liga', async () => {

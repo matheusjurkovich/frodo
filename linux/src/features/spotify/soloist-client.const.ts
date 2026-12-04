@@ -11,3 +11,7 @@ export const API_KEY_FILE = ['credentials', 'api_key'];
 export const USERS_DIR = ['settings', 'Users'];
 
 export const DOWNLOAD_TIMEOUT_SECONDS = 120;
+
+export const WS_ADDR_FILE = 'ws.addr';
+
+export const WS_PORT_FILE = 'ws.port';

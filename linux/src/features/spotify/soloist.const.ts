@@ -14,6 +14,8 @@ export const DEVICE_NAME = 'frodo';
 
 export const INITIAL_VOLUME = 70;
 
+export const WS_ADDRESS = '127.0.0.1:0';
+
 export const BUILD_LIFETIME_DAYS = 90;
 
 export const UPDATE_MARGIN_DAYS = 7;

@@ -9,8 +9,9 @@ import {
     LOG_LINES,
     SOLOIST_BUILDS,
     UPDATE_MARGIN_DAYS,
+    WS_ADDRESS,
 } from './soloist.const.js';
-import type {ExitRecord, SoloistEvent} from './soloist.types.js';
+import type {ExitRecord, SoloistCommand, SoloistEvent} from './soloist.types.js';
 
 export function assetUrl(machine: string): string | null {
     const arch = ARCH_ALIASES[machine.trim().toLowerCase()];
@@ -18,7 +19,7 @@ export function assetUrl(machine: string): string | null {
 }
 
 export function runArgs(binary: string, dataDir: string, cacheDir: string): string[] {
-    return [binary, '-n', DEVICE_NAME, '-D', dataDir, '-C', cacheDir, '-i', String(INITIAL_VOLUME)];
+    return [binary, '-n', DEVICE_NAME, '-D', dataDir, '-C', cacheDir, '-i', String(INITIAL_VOLUME), '--ws', WS_ADDRESS];
 }
 
 export function setupKeyArgs(binary: string, dataDir: string): string[] {
@@ -67,4 +68,29 @@ export function keepLines(lines: readonly string[], line: string): string[] {
     const clean = line.trimEnd();
     if (clean === '') return [...lines];
     return [...lines, clean].slice(-LOG_LINES);
+}
+
+function message(command: string, fields: Record<string, unknown> = {}): string {
+    return JSON.stringify({type: 'command', command, ...fields});
+}
+
+export function controlMessages(command: SoloistCommand): string[] {
+    switch (command.kind) {
+        case 'pause':
+            return [message('pause')];
+        case 'resume':
+            return [message('play')];
+        case 'next':
+            return [message('skip_next')];
+        case 'previous':
+            return [message('skip_prev')];
+        case 'volume':
+            return [message('set_volume', {volume: Math.round(Math.min(100, Math.max(0, command.volume)))})];
+        case 'shuffle':
+            return [message('set_shuffle', {enabled: command.on})];
+        case 'repeat':
+            return command.mode === 'track'
+                ? [message('set_repeat_context', {enabled: false}), message('set_repeat_track', {enabled: true})]
+                : [message('set_repeat_track', {enabled: false}), message('set_repeat_context', {enabled: command.mode === 'context'})];
+    }
 }
