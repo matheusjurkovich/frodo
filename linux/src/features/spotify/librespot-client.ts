@@ -3,21 +3,24 @@ import Gio from 'gi://Gio';
 import Soup from 'gi://Soup?version=3.0';
 import {Timer} from '../../shared/timer.js';
 import {
+    AUTH_POLL_SECONDS,
     AUTH_TIMEOUT_MS,
     BIN_SUBDIR,
     BINARY_NAME,
-    CACHE_SUBDIR,
-    CREDENTIAL_FILES,
+    CONFIG_SUBDIR,
     DOWNLOAD_TIMEOUT_SECONDS,
     MPRIS_PATH,
     MPRIS_PLAYER,
+    STATE_FILE,
     VERSION_FILE,
-} from './spotifyd-client.const.js';
-import type {SpotifydChild, SpotifydChildHandlers, SpotifydHost} from './spotifyd-client.types.js';
-import {mprisName} from './spotifyd.js';
+} from './librespot-client.const.js';
+import type {LibrespotChild, LibrespotChildHandlers, LibrespotHost} from './librespot-client.types.js';
+import {hasStoredCredentials} from './librespot.js';
+import {MPRIS_NAME} from './librespot.const.js';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_check_async', 'wait_check_finish');
+Gio._promisify(Gio.Subprocess.prototype, 'wait_async', 'wait_finish');
 Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async', 'read_line_finish');
 Gio._promisify(Gio.InputStream.prototype, 'read_bytes_async', 'read_bytes_finish');
 Gio._promisify(Gio.DBusConnection.prototype, 'call', 'call_finish');
@@ -40,12 +43,13 @@ function isExecutable(path: string): boolean {
     return GLib.file_test(path, GLib.FileTest.IS_EXECUTABLE) && !GLib.file_test(path, GLib.FileTest.IS_DIR);
 }
 
-export class SpotifydClient implements SpotifydHost {
-    readonly cacheDir = GLib.build_filenamev([GLib.get_user_cache_dir(), ...CACHE_SUBDIR]);
+export class LibrespotClient implements LibrespotHost {
+    readonly configDir = GLib.build_filenamev([GLib.get_user_config_dir(), ...CONFIG_SUBDIR]);
     readonly #binDir = GLib.build_filenamev([GLib.get_user_data_dir(), ...BIN_SUBDIR]);
     readonly #session = new Soup.Session({timeout: DOWNLOAD_TIMEOUT_SECONDS, user_agent: 'frodo'});
     readonly #cancellable = new Gio.Cancellable();
     readonly #authTimer = new Timer();
+    readonly #authPoll = new Timer();
     #auth: Gio.Subprocess | null = null;
 
     get #ownPath(): string {
@@ -81,7 +85,12 @@ export class SpotifydClient implements SpotifydHost {
     }
 
     hasCredentials(): boolean {
-        return CREDENTIAL_FILES.some(parts => GLib.file_test(GLib.build_filenamev([this.cacheDir, ...parts]), GLib.FileTest.EXISTS));
+        try {
+            const [ok, bytes] = GLib.file_get_contents(GLib.build_filenamev([this.configDir, STATE_FILE]));
+            return ok && hasStoredCredentials(new TextDecoder().decode(bytes));
+        } catch {
+            return false;
+        }
     }
 
     async download(url: string, onProgress: (fraction: number) => void): Promise<Uint8Array | null> {
@@ -112,15 +121,15 @@ export class SpotifydClient implements SpotifydHost {
         }
     }
 
-    sha512(bytes: Uint8Array): string {
-        return GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA512, new GLib.Bytes(bytes)) ?? '';
+    sha256(bytes: Uint8Array): string {
+        return GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, new GLib.Bytes(bytes)) ?? '';
     }
 
     async extract(bytes: Uint8Array, version: string): Promise<boolean> {
         let dir: string | null = null;
         try {
-            dir = GLib.dir_make_tmp('frodo-spotifyd-XXXXXX');
-            const archive = GLib.build_filenamev([dir, 'spotifyd.tar.gz']);
+            dir = GLib.dir_make_tmp('frodo-go-librespot-XXXXXX');
+            const archive = GLib.build_filenamev([dir, 'go-librespot.tar.gz']);
             GLib.file_set_contents(archive, bytes);
             const tar = Gio.Subprocess.new(['tar', '-xzf', archive, '-C', dir, BINARY_NAME], Gio.SubprocessFlags.STDERR_SILENCE);
             await tar.wait_check_async(this.#cancellable);
@@ -155,27 +164,32 @@ export class SpotifydClient implements SpotifydHost {
     remove(): Promise<void> {
         this.#removeTree(Gio.File.new_for_path(this.#ownPath));
         this.#removeTree(Gio.File.new_for_path(GLib.build_filenamev([this.#binDir, VERSION_FILE])));
-        this.#removeTree(Gio.File.new_for_path(this.cacheDir));
+        this.#removeTree(Gio.File.new_for_path(this.configDir));
         return Promise.resolve();
     }
 
     async authenticate(argv: string[], onLine: (line: string) => void): Promise<boolean> {
         this.cancelAuthenticate();
         try {
-            GLib.mkdir_with_parents(this.cacheDir, 0o700);
+            GLib.mkdir_with_parents(this.configDir, 0o700);
             const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE);
             this.#auth = process;
             this.#authTimer.once(AUTH_TIMEOUT_MS, () => {
                 this.cancelAuthenticate();
             });
+            this.#authPoll.every(AUTH_POLL_SECONDS, () => {
+                if (!this.hasCredentials()) return;
+                process.send_signal(15);
+            });
             const stdout = process.get_stdout_pipe();
             if (stdout !== null) void readLines(stdout, onLine, this.#cancellable);
-            await process.wait_check_async(this.#cancellable);
-            return true;
+            await process.wait_async(this.#cancellable);
+            return this.hasCredentials();
         } catch {
             return false;
         } finally {
             this.#authTimer.stop();
+            this.#authPoll.stop();
             this.#auth = null;
         }
     }
@@ -184,9 +198,10 @@ export class SpotifydClient implements SpotifydHost {
         this.#auth?.force_exit();
         this.#auth = null;
         this.#authTimer.stop();
+        this.#authPoll.stop();
     }
 
-    spawn(argv: string[], handlers: SpotifydChildHandlers): SpotifydChild | null {
+    spawn(argv: string[], handlers: LibrespotChildHandlers): LibrespotChild | null {
         try {
             const process = Gio.Subprocess.new(argv, Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_PIPE);
             const stderr = process.get_stderr_pipe();
@@ -203,7 +218,6 @@ export class SpotifydClient implements SpotifydHost {
                 handlers.onExit();
             });
             return {
-                pid: process.get_identifier() ?? '',
                 terminate: () => {
                     process.send_signal(15);
                 },
@@ -216,10 +230,10 @@ export class SpotifydClient implements SpotifydHost {
         }
     }
 
-    async isPlaying(pid: string): Promise<boolean> {
+    async isPlaying(): Promise<boolean> {
         try {
             const reply = await Gio.DBus.session.call(
-                mprisName(pid),
+                MPRIS_NAME,
                 MPRIS_PATH,
                 'org.freedesktop.DBus.Properties',
                 'Get',
@@ -246,6 +260,7 @@ export class SpotifydClient implements SpotifydHost {
     destroy(): void {
         this.cancelAuthenticate();
         this.#authTimer.destroy();
+        this.#authPoll.destroy();
         this.#cancellable.cancel();
         this.#session.abort();
     }

@@ -10,10 +10,8 @@ import {GitHubClient} from '../features/github/github-client.js';
 import {GitHubService} from '../features/github/github-service.js';
 import {launchSpotifyApp, localDeviceNames, SpotifyClient} from '../features/spotify/spotify-client.js';
 import {SpotifyService} from '../features/spotify/spotify-service.js';
-import {SpotifydClient} from '../features/spotify/spotifyd-client.js';
-import {SpotifydService} from '../features/spotify/spotifyd-service.js';
-import {WebPlayerClient} from '../features/spotify/webplayer-client.js';
-import {WebPlayerService} from '../features/spotify/webplayer-service.js';
+import {LibrespotClient} from '../features/spotify/librespot-client.js';
+import {LibrespotService} from '../features/spotify/librespot-service.js';
 import {MediaService} from '../features/media/media-service.js';
 import {CalendarAccounts} from '../features/meetings/calendar-accounts-service.js';
 import {UpcomingMeeting} from '../features/meetings/meetings-service.js';
@@ -63,41 +61,26 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     const wifi = disposables.own(new WifiFailure());
     const background = disposables.own(new BackgroundApps());
     const github = disposables.own(new GitHubService({settings, backend: new GitHubClient()}));
-    const spotifyd = disposables.own(new SpotifydService({settings, host: new SpotifydClient()}));
-    const token: {source: () => Promise<string | null>; missing: (required: readonly string[]) => string[]} = {
-        source: () => Promise.resolve(null),
-        missing: () => [],
-    };
-    const webplayer = disposables.own(
-        new WebPlayerService({
-            settings,
-            host: new WebPlayerClient(),
-            token: () => token.source(),
-            missingScopes: required => token.missing(required),
-        }),
-    );
+    const librespot = disposables.own(new LibrespotService({settings, host: new LibrespotClient()}));
     const spotify = disposables.own(
         new SpotifyService({
             settings,
             backend: new SpotifyClient(),
             launchApp: launchSpotifyApp,
-            localPlayers: {spotifyd, browser: webplayer},
+            localPlayers: {librespot},
             localNames: localDeviceNames(),
         }),
     );
-    token.source = () => spotify.token();
-    token.missing = required => spotify.missingScopes(required);
     disposables.add(
         spotify.on('changed', () => {
             if (spotify.status !== 'signed-out' && spotify.status !== 'no-client-id') return;
-            void spotifyd.stop();
-            void webplayer.stop();
+            void librespot.stop();
         }),
     );
     let refused = false;
     disposables.add(
-        spotifyd.on('changed', () => {
-            const now = spotifyd.status === 'refused';
+        librespot.on('changed', () => {
+            const now = librespot.status === 'refused';
             if (now && !refused) void spotify.playLocal();
             refused = now;
         }),
@@ -129,8 +112,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
         performance,
         github,
         spotify,
-        spotifyd,
-        webplayer,
+        librespot,
         wifi,
         background,
         calendar,

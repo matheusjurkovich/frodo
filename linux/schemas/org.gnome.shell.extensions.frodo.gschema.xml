@@ -178,12 +178,11 @@
     <key name="spotify-player" type="s">
       <choices>
         <choice value="app"/>
-        <choice value="browser"/>
-        <choice value="spotifyd"/>
+        <choice value="librespot"/>
       </choices>
       <default>'app'</default>
     </key>
-    <key name="spotifyd-idle-minutes" type="i">
+    <key name="librespot-idle-minutes" type="i">
       <range min="5" max="60"/>
       <default>15</default>
     </key>

@@ -15,7 +15,6 @@ export const SCOPES = [
     'playlist-read-private',
     'playlist-read-collaborative',
     'user-library-read',
-    'streaming',
     'user-read-email',
     'user-read-private',
 ];

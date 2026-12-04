@@ -4,14 +4,12 @@ import type {NumberOption} from './settings-rows.types.js';
 
 export const PLAYER_OPTIONS: readonly {id: SpotifyPlayer; label: string}[] = [
     {id: 'app', label: 'App'},
-    {id: 'browser', label: 'Chrome'},
-    {id: 'spotifyd', label: 'spotifyd'},
+    {id: 'librespot', label: 'librespot'},
 ];
 
 export const PLAYER_HINTS: Record<SpotifyPlayer, string> = {
     app: 'App do Spotify. O frodo abre o app quando você dá play e a janela aparece.',
-    browser: 'Chrome escondido. Toca pelo player web do Spotify num Chrome sem janela, que liga quando você dá play.',
-    spotifyd: 'Player do frodo, experimental. Toca em segundo plano, sem janela, e liga quando você dá play.',
+    librespot: 'Player do frodo, experimental. Toca em segundo plano, sem janela, e liga quando você dá play.',
 };
 
 export const IDLE_OPTIONS: readonly NumberOption[] = [
@@ -36,7 +34,7 @@ export const REMOVE_QUESTION =
     'Remover o player? O programa e o login dele são apagados deste computador. O frodo volta a abrir o app do Spotify.';
 
 export const PLAYER_NOTE =
-    'Experimental. O player é o spotifyd, um programa não oficial: toca com o app do Spotify fechado e exige Premium. Em muitas contas recentes o Spotify recusa a chave das faixas e nada toca; quando isso acontece, o frodo desliga o player e toca pelo app.';
+    'Experimental. O player é o go-librespot, um programa não oficial: toca com o app do Spotify fechado, gasta uns 25 MB de memória e exige Premium. Se o Spotify recusar a chave das faixas, o frodo desliga o player e toca pelo app.';
 
 export const STEPS = [
     '1. Crie um app no painel de desenvolvedor do Spotify e marque Web API.',
@@ -52,15 +50,4 @@ export const CLIENT_ID_HINTS = {
 
 export const COPIED_MS = 2000;
 
-export const BROWSER_NOTE =
-    'Usa o Chrome ou Chromium deste computador com um perfil próprio, sem mexer no seu. Gasta uns 400 MB de memória enquanto está ligado (o monitor do sistema mostra perto de 1 GB porque soma o que os processos dividem). Se o player não ligar, o frodo abre o app do Spotify.';
-
-export const BROWSER_TEXTS = {
-    missing: 'Chrome ou Chromium não encontrado',
-    ready: 'Pronto · desligado agora',
-    starting: 'Ligando o Chrome escondido…',
-    running: 'Pronto · ligado agora',
-    failed: 'Não ligou',
-};
-
-export const RECONNECT_TEXT = 'Conectado · reconecte para liberar as músicas curtidas e o player pelo Chrome';
+export const RECONNECT_TEXT = 'Conectado · reconecte para liberar as músicas curtidas';

@@ -1,14 +1,16 @@
 export const BIN_SUBDIR = ['frodo', 'bin'];
 
-export const CACHE_SUBDIR = ['frodo', 'spotifyd'];
+export const CONFIG_SUBDIR = ['frodo', 'librespot'];
 
-export const BINARY_NAME = 'spotifyd';
+export const BINARY_NAME = 'go-librespot';
 
-export const VERSION_FILE = 'spotifyd.version';
+export const VERSION_FILE = 'go-librespot.version';
 
-export const CREDENTIAL_FILES = [['oauth', 'credentials.json'], ['credentials.json']];
+export const STATE_FILE = 'state.json';
 
 export const AUTH_TIMEOUT_MS = 5 * 60_000;
+
+export const AUTH_POLL_SECONDS = 1;
 
 export const DOWNLOAD_TIMEOUT_SECONDS = 120;
 

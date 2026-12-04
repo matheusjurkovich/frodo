@@ -311,10 +311,6 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         return missingScopes(this.#tokens?.scopes ?? null, required);
     }
 
-    token(): Promise<string | null> {
-        return this.#accessToken();
-    }
-
     async #accessToken(): Promise<string | null> {
         if (this.#tokens === null) return null;
         if (needsRefresh(this.#tokens.expiresAt, this.#now())) return (await this.#renew())?.accessToken ?? null;

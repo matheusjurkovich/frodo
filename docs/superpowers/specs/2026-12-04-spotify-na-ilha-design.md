@@ -26,7 +26,7 @@ Não-objetivos: macOS; criar, editar ou seguir playlist; curtir música; fila (v
 audiolivros; mostrar a lista de faixas de playlist de outra pessoa (a API não entrega desde fevereiro de 2026); mais de uma
 conta; distribuir um Client ID do Frodo.
 
-Anti-objetivos: spotifyd ligado sem ação do usuário ou sobrevivendo ao `disable()`; guardar refresh token ou access token no GSettings, em arquivo do Frodo ou em log; servidor HTTP aberto fora
+Anti-objetivos: player do frodo ligado sem ação do usuário ou sobrevivendo ao `disable()`; guardar refresh token ou access token no GSettings, em arquivo do Frodo ou em log; servidor HTTP aberto fora
 do login; poll da Web API com a ilha fechada; reimplementar o que o MPRIS já faz bem (faixa, capa, play/pause, anterior,
 próxima do player local).
 
@@ -110,11 +110,11 @@ aleatório, repetir, volume e dispositivo, e para o estado quando o som está em
 Poll de `GET /me/player`: só com a aba Spotify à vista (`whileMapped`), a cada 5 s, e só quando o player local não é o
 ativo. Com a ilha fechada não há nenhuma chamada.
 
-Tocar sem dispositivo ativo (`404 NO_ACTIVE_DEVICE` ou lista vazia) segue a chave `spotify-player` (`s`: `app` | `spotifyd`,
+Tocar sem dispositivo ativo (`404 NO_ACTIVE_DEVICE` ou lista vazia) segue a chave `spotify-player` (`s`: `app` | `librespot`,
 padrão `app`), escolhida em Configurações › Spotify:
 
 - `app`: abre o app oficial (`spotify.desktop`, depois `com.spotify.Client.desktop`).
-- `spotifyd`: liga o player do frodo (seção 5). Sem o player instalado ou sem login nele, cai no `app`.
+- `librespot`: liga o player do frodo (seção 5). Sem o player instalado ou sem login nele, cai no `app`.
 
 Depois, espera o dispositivo deste computador aparecer em `/me/player/devices` (até 10 s, a cada 1 s) e repete o pedido com o
 `device_id` dele. Nada apareceu: "Não deu para ligar o player. Abra o Spotify aqui ou no celular e tente de novo."
@@ -175,63 +175,56 @@ Seção nova `src/tabs/settings/spotify-section.ts`, depois de GitHub:
   Salvar (32 caracteres hexadecimais; outro formato não entra).
 - **Conta**: "Não conectado" / "Conectado como <nome>" / erro; botão Conectar ou Desconectar.
 
-## 5. Player do frodo (spotifyd)
+## 5. Player do frodo (go-librespot)
 
-Decisão do dono (2026-12-04): tocar com o Spotify fechado pelo [spotifyd](https://github.com/Spotifyd/spotifyd), um cliente
-Spotify Connect sem janela (librespot, não oficial, exige Premium). O frodo instala e liga o spotifyd; ele aparece na API como
+Decisão do dono (2026-12-04): tocar com o Spotify fechado pelo [go-librespot](https://github.com/devgianlu/go-librespot),
+um cliente Spotify Connect sem janela em Go (não oficial, exige Premium, ~25 MB de memória). Substitui o spotifyd, que não
+tocava nada, e o Chrome escondido, que gastava perto de 1 GB. O frodo instala e liga o go-librespot; ele aparece na API como
 mais um dispositivo, e o MPRIS dele alimenta o "Tocando agora" local.
 
-Exceção à regra "sem processo residente" do `linux/CLAUDE.md`, que passa a citar o spotifyd: ele só liga por ação do
-usuário (tocar algo), é filho da extensão (`Gio.Subprocess`) e sempre termina sozinho (abaixo).
+Exceção à regra "sem processo residente" do `linux/CLAUDE.md`: ele só liga por ação do usuário (tocar algo), é filho da
+extensão (`Gio.Subprocess`) e sempre termina sozinho (abaixo).
 
 ### Instalação
 
 - O binário nunca vai no zip (regra do extensions.gnome.org: pacote sem executável).
-- Versão fixa em `spotifyd.const.ts` (hoje `v0.4.2`), asset `spotifyd-linux-<arch>-full.tar.gz` da release no GitHub
-  (`x86_64` e `aarch64`; outra arquitetura: "Sem player pronto para este processador"). Conferir que o asset `x86_64` existe
-  antes de fixar o nome. Atualizar a versão é um PR que troca a constante.
-- Destino: `~/.local/share/frodo/bin/spotifyd`. Antes de baixar, procura `spotifyd` no `PATH` (pacote da distro) e usa esse.
-- Quem instala: `linux/install.sh` e `linux/get.sh` (baixam, conferem o `.sha512` e extraem; falha não impede o resto da
-  instalação) e o botão "Instalar o player" em Configurações › Spotify, para quem instalou pelo extensions.gnome.org. O botão
-  baixa pelo `Soup`, confere o SHA-512 com `GLib.Checksum` e extrai com `tar` (processo curto, ação do usuário). Hash
-  diferente: apaga o download e mostra "O download não bateu com a assinatura da release".
-- "Remover o player" apaga o binário e o cache de login.
+- Versão fixa em `librespot.const.ts` (hoje `v0.10.7`), asset `go-librespot_linux_<arch>.tar.gz` da release no GitHub
+  (`x86_64` e `arm64`; outra arquitetura: "Sem player pronto para este processador"). Atualizar a versão é um PR que troca a
+  constante e os SHA-256.
+- Destino: `~/.local/share/frodo/bin/go-librespot`. Antes de baixar, procura `go-librespot` no `PATH` e usa esse.
+- Quem instala: o botão Instalar em Configurações › Spotify. Baixa pelo `Soup`, confere o SHA-256 fixo no código com
+  `GLib.Checksum` e extrai com `tar` (processo curto, ação do usuário). Hash diferente: apaga o download e avisa.
+- Remover apaga o binário e a pasta de configuração com o login.
 
 ### Login do player
 
-O spotifyd não usa o token da Web API: tem login próprio, uma vez. "Entrar no player" roda
-`spotifyd authenticate --cache-path ~/.cache/frodo/spotifyd` (processo curto, ação do usuário), que abre o navegador; pronto
-quando `~/.cache/frodo/spotifyd/oauth/credentials.json` existe. O arquivo é do spotifyd; o frodo só checa se existe.
+O go-librespot não usa o token da Web API: tem login próprio, uma vez, por pareamento (`credentials.type=device_auth`).
+"Entrar no player" liga o go-librespot, acha `https://spotify.com/pair?code=…` no log e abre no navegador; pronto quando
+`~/.config/frodo/librespot/state.json` tem `credentials.username`. Aí o frodo encerra esse processo.
 
 ### Ligar e desligar
 
 - Liga quando o usuário toca algo e não há dispositivo ativo (seção 2), ou escolhe "Este computador (frodo)" em "Tocando em".
   Nunca liga sozinho com a sessão.
-- Comando: `spotifyd --no-daemon --cache-path ~/.cache/frodo/spotifyd --device-name "frodo" --device-type computer
---disable-discovery --use-mpris --backend pulseaudio --initial-volume 70` (a regra que monta os argumentos é pura e tem spec).
-- Desliga (SIGTERM, SIGKILL depois de 3 s): no `disable()` da extensão (bloquear a tela não desliga: a extensão segue no
-  `unlock-dialog` e a música continua), em Desconectar, em Remover, e depois de `spotifyd-idle-minutes` (`i`, 5, 15,
-  30, 60; padrão 15) sem tocar (pausado ou parado, contado pelo MPRIS dele).
-- Saiu sozinho (crash): estado "O player parou"; o próximo play liga de novo. Sem religar em laço: duas saídas em 1 min
-  viram erro com as últimas linhas do stderr (guardadas em memória, até 20).
-- `Gio.SubprocessFlags.STDOUT_SILENCE | STDERR_PIPE`; nada em arquivo de log.
+- Comando: `go-librespot --config_dir ~/.config/frodo/librespot -c device_name=frodo -c device_type=computer
+-c audio_backend=pulseaudio -c zeroconf_enabled=false -c credentials.type=device_auth -c mpris_enabled=true
+-c initial_volume=70` (regra pura com spec). Sem servidor HTTP: o controle segue pela Web API.
+- Desliga (SIGTERM, SIGKILL depois de 3 s): no `disable()` da extensão, em Desconectar, em Remover, e depois de
+  `librespot-idle-minutes` (5, 15, 30, 60; padrão 15) sem tocar, pelo MPRIS `org.mpris.MediaPlayer2.go-librespot`.
+- Saiu sozinho: "O player parou"; o próximo play liga de novo. Duas saídas em 1 min viram erro com as últimas linhas do log.
+- Três faixas com a chave recusada (`failed retrieving audio key` no log) na mesma execução: o frodo desliga o player, fica
+  em "recusado" até Remover e transfere o play para o app. Uma faixa só não conta: o go-librespot pula faixa restrita.
 
 ### Na UI
 
-- "Tocando em" lista o computador como "Este computador (frodo)" com `spotifyd` (mesmo desligado) e "Este computador" com
-  `app`, com o subtítulo "liga ao tocar" ou "abre ao tocar".
-- Enquanto liga: "Ligando o player…" no "Tocando agora".
-- Configurações › Spotify ganha o grupo "Tocar neste computador", entre Conta e App do Spotify: segmentado "Tocar com" (App
-  do Spotify / Player do frodo, `spotify-player`) com uma dica de cada. Com Player do frodo: linha de estado (Não instalado /
-  Baixando e conferindo a assinatura… com barra / Instalado, falta entrar / Pronto · v0.4.2) e um botão por estado
-  (Instalar, Entrar no player, Remover com confirmação), "Desligar o player sem uso depois de" (`spotifyd-idle-minutes`) e o
-  aviso "programa não oficial, toca com o app fechado, exige Premium".
+- "Tocando em" lista o computador como "Este computador (frodo)" com `librespot` e "Este computador" com `app`.
+- Configurações › Spotify › Tocar neste computador: segmentado "Tocar com" (App / librespot, `spotify-player`), estado e
+  botão do player (Instalar, Entrar no player, Remover) e "Desligar o player sem uso depois de".
 
 ### Riscos
 
-- O spotifyd é não oficial: o Spotify pode quebrá-lo numa mudança de protocolo. Nesse caso o frodo cai no app oficial (seção 2) e a versão fixa é atualizada.
-- O extensions.gnome.org desencoraja binário externo; a revisão pode pedir para tirar o botão de instalar. Plano B: deixar
-  só o `install.sh`/`get.sh` e um texto com o comando.
+- Não oficial: o Spotify pode quebrá-lo numa mudança de protocolo. O frodo cai no app oficial e a versão fixa é atualizada.
+- O extensions.gnome.org desencoraja binário externo; a revisão pode pedir para tirar o botão de instalar.
 
 ## Restrições
 
@@ -255,14 +248,11 @@ e `tabs/spotify`, aba nova na lista) e regravar as imagens com `npm run screensh
 
 ## Decisões na implementação
 
-- Terceira opção de player, "Chrome escondido": Web Playback SDK num Chrome/Chromium `--headless=new` com perfil próprio. O Widevine só funciona em origem http(s) (em `file://` o Chrome recusa o EME), por isso a página sai de um `Soup.Server` em `127.0.0.1`, porta livre, com um caminho aleatório por sessão que também protege o endpoint do token. Escopos novos: `streaming`, `user-read-email`, `user-read-private`. Medido no PC do dono: Chrome 158 com Widevine ok, 0,5 a 1,3 GB de RSS na árvore. Com as flags de pouca memória: 10 processos, ~1 GB de RSS e ~400 MB de PSS (antes 15 processos e ~450 MB de PSS). Player que falha encerra o Chrome na hora.
-- Player local que não liga (spotifyd ou Chrome) cai para o app do Spotify no mesmo play.
-- Player do frodo é experimental: o Spotify recusa a chave das faixas para o librespot em muitas contas recentes (librespot#1649). O frodo reconhece a recusa no stderr do spotifyd, desliga o player, fica no estado "recusado" até Remover e transfere o play para o app.
+- Player local que não liga cai para o app do Spotify no mesmo play.
 - Músicas curtidas (`GET /me/tracks`, escopo `user-library-read`) entram como a primeira linha das playlists; quem já estava conectado precisa reconectar para dar o escopo novo.
 - Capas: a URL `https` da Web API vai direto no `background-image` do St, como o card de mídia já faz; sem cache próprio.
 - "Tocando agora" lê o estado da Web API (poll de 5 s com a aba à vista, progresso interpolado a cada segundo) e controla
   tudo pela Web API, inclusive o player local. O card de mídia da aba Geral segue no MPRIS.
-- O SHA-512 de cada asset do spotifyd fica fixo em `spotifyd.const.ts` e no `get.sh` (o `get.test.sh` confere que batem),
-  em vez de confiar no `.sha512` baixado da mesma release.
+- O SHA-256 de cada asset do go-librespot fica fixo em `librespot.const.ts`, em vez de confiar no digest da mesma release.
 - `/me` só é chamado quando alguém olha (aba ou Configurações › Spotify); ao ligar, o serviço só lê o chaveiro.
 - Trocar o Client ID apaga o refresh token e volta para "Não conectado".

@@ -101,7 +101,7 @@ describe('FrodoSettings', () => {
         const settings = createSettings();
         expect(settings.spotifyClientId).toBe('');
         expect(settings.spotifyPlayer).toBe('app');
-        expect(settings.spotifydIdleMinutes).toBe(15);
+        expect(settings.librespotIdleMinutes).toBe(15);
     });
 
     it('grava o client id do Spotify sem espaços nas pontas', () => {

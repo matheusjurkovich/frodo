@@ -1,7 +1,7 @@
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
-import type {SpotifydHost} from './spotifyd-client.types.js';
+import type {LibrespotHost} from './librespot-client.types.js';
 
-export type SpotifydStatus =
+export type LibrespotStatus =
     | 'missing'
     | 'installing'
     | 'unsupported'
@@ -14,12 +14,12 @@ export type SpotifydStatus =
     | 'failed'
     | 'refused';
 
-export interface SpotifydServiceEvents {
+export interface LibrespotServiceEvents {
     changed: [];
 }
 
-export interface SpotifydServiceDependencies {
+export interface LibrespotServiceDependencies {
     readonly settings: FrodoSettings;
-    readonly host: SpotifydHost;
+    readonly host: LibrespotHost;
     readonly now?: () => number;
 }
