@@ -3,8 +3,26 @@ import {orderedTabs, tabToOpen, visibleTabs} from './tabs.js';
 
 describe('abas', () => {
     it('mostra as não ocultas na ordem fixa', () => {
-        expect(visibleTabs([])).toEqual(['general', 'calendar', 'workspaces', 'claude', 'notifications', 'performance', 'mixer', 'github', 'spotify']);
-        expect(visibleTabs(['calendar', 'claude'])).toEqual(['general', 'workspaces', 'notifications', 'performance', 'mixer', 'github', 'spotify']);
+        expect(visibleTabs([])).toEqual([
+            'general',
+            'calendar',
+            'workspaces',
+            'claude',
+            'notifications',
+            'performance',
+            'mixer',
+            'github',
+            'spotify',
+        ]);
+        expect(visibleTabs(['calendar', 'claude'])).toEqual([
+            'general',
+            'workspaces',
+            'notifications',
+            'performance',
+            'mixer',
+            'github',
+            'spotify',
+        ]);
     });
 
     it('nunca fica sem aba', () => {
