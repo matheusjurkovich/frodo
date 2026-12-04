@@ -205,8 +205,8 @@ quando `~/.cache/frodo/spotifyd/oauth/credentials.json` existe. O arquivo é do 
   Nunca liga sozinho com a sessão.
 - Comando: `spotifyd --no-daemon --cache-path ~/.cache/frodo/spotifyd --device-name "frodo" --device-type computer
 --disable-discovery --use-mpris --backend pulseaudio --initial-volume 70` (a regra que monta os argumentos é pura e tem spec).
-- Desliga (SIGTERM, SIGKILL depois de 3 s): no `disable()` da extensão (inclusive tela bloqueada não: ele segue tocando no
-  `unlock-dialog`, como o resto dos serviços), em Desconectar, em Remover, e depois de `spotifyd-idle-minutes` (`i`, 5, 15,
+- Desliga (SIGTERM, SIGKILL depois de 3 s): no `disable()` da extensão (bloquear a tela não desliga: a extensão segue no
+  `unlock-dialog` e a música continua), em Desconectar, em Remover, e depois de `spotifyd-idle-minutes` (`i`, 5, 15,
   30, 60; padrão 15) sem tocar (pausado ou parado, contado pelo MPRIS dele).
 - Saiu sozinho (crash): estado "O player parou"; o próximo play liga de novo. Sem religar em laço: duas saídas em 1 min
   viram erro com as últimas linhas do stderr (guardadas em memória, até 20).
