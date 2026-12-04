@@ -81,7 +81,7 @@ Para tocar neste computador, o frodo usa o [Spotify Soloist](https://developer.s
 2. **Chave do Soloist:** crie em [developer.spotify.com/dashboard/soloist](https://developer.spotify.com/dashboard/soloist) com a conta Premium, cole e salve. O frodo grava com `soloist setup-api-key` pela entrada padrão, em `~/.local/share/frodo/soloist/`.
 3. **Parear**, uma vez: o frodo liga o Soloist e você escolhe "frodo" nos dispositivos do app do Spotify (celular ou computador, na mesma rede). Depois disso o login fica salvo.
 
-O Soloist liga quando você dá play sem nada tocando ou escolhe "Este computador (frodo)" em Tocando em, e desliga no Remover, ao desconectar, ao desligar a extensão e depois de 5, 15, 30 ou 60 min parado. Cada versão dele expira em 90 dias: faltando uma semana, o próximo play baixa a nova antes de ligar. Duas quedas em um minuto viram erro, sem religar em laço.
+O Soloist liga quando você dá play sem nada tocando ou escolhe "Este computador (frodo)" em Tocando em, e desliga no Remover, ao desconectar, ao desligar a extensão e depois de 5, 15, 30 ou 60 min parado. Cada versão dele expira em 90 dias: faltando uma semana, o próximo play baixa a nova antes de ligar. Duas quedas em um minuto viram erro, sem religar em laço. Com o frodo tocando, os controles vão direto ao Soloist pela máquina (o som muda em menos de 0,3 s); em outros dispositivos, pela Web API.
 
 ## Estados da pílula
 
@@ -374,7 +374,7 @@ Fontes de dados em `src/features/`:
 - Mídia (`media/media-service.ts`): MPRIS com proxies próprios.
 - Áreas de trabalho (`workspaces/workspaces-service.ts`), gravação de tela (`system/recording-service.ts`), volume (`system/volume-service.ts`) e reuniões (`meetings/meetings-service.ts`, com o link do Meet por `meetings/meet-link-client.ts`).
 - Mixer (`system/mixer-service.ts`): streams de cada app, saída, microfone e apps gravando pelo `Gvc.MixerControl` do shell, só por sinais.
-- Spotify (`spotify/spotify-service.ts`, `spotify/spotify-client.ts`): Web API pelo `Soup`, login PKCE com `Soup.Server` só durante o login e token de renovação pelo `libsecret`. Player do frodo (`spotify/soloist-service.ts`, `spotify/soloist-client.ts`): instala, liga e desliga o Spotify Soloist por `Gio.Subprocess` e lê o log dele para pareamento e ociosidade.
+- Spotify (`spotify/spotify-service.ts`, `spotify/spotify-client.ts`): Web API pelo `Soup`, login PKCE com `Soup.Server` só durante o login e token de renovação pelo `libsecret`. Player do frodo (`spotify/soloist-service.ts`, `spotify/soloist-client.ts`): instala, liga e desliga o Spotify Soloist por `Gio.Subprocess` e lê o log dele para pareamento e ociosidade. Com o frodo tocando, pausar, retomar, pular, volume, aleatório e repetir vão pelo websocket local do Soloist (`--ws 127.0.0.1:0`), sem passar pelo servidor do Spotify.
 - Desempenho (`system/performance-service.ts`): CPU, memória, disco e processos por `/proc`, GPU pelo `fdinfo` do DRM (Intel e AMD; NVIDIA proprietária não expõe), a cada 2 s só com a aba aberta.
 
 Regras da arquitetura:

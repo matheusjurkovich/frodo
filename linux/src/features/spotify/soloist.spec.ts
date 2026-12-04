@@ -1,6 +1,7 @@
 import {
     assetUrl,
     buildDate,
+    controlMessages,
     hasSession,
     idleExpired,
     keepLines,
@@ -23,7 +24,19 @@ describe('soloist', () => {
     });
 
     it('monta os argumentos do player e da chave', () => {
-        expect(runArgs('/bin/soloist', '/d', '/c')).toEqual(['/bin/soloist', '-n', 'frodo', '-D', '/d', '-C', '/c', '-i', '70']);
+        expect(runArgs('/bin/soloist', '/d', '/c')).toEqual([
+            '/bin/soloist',
+            '-n',
+            'frodo',
+            '-D',
+            '/d',
+            '-C',
+            '/c',
+            '-i',
+            '70',
+            '--ws',
+            '127.0.0.1:0',
+        ]);
         expect(setupKeyArgs('/bin/soloist', '/d')).toEqual(['/bin/soloist', 'setup-api-key', '--data-dir', '/d']);
     });
 
@@ -73,5 +86,28 @@ describe('soloist', () => {
         expect(lines.length).toBe(20);
         expect(lines[0]).toBe('linha 5');
         expect(keepLines(lines, '   ')).toEqual(lines);
+    });
+
+    it('traduz os comandos do player para o websocket do Soloist', () => {
+        const parsed = (command: Parameters<typeof controlMessages>[0]): unknown[] =>
+            controlMessages(command).map(text => JSON.parse(text) as unknown);
+        expect(parsed({kind: 'pause'})).toEqual([{type: 'command', command: 'pause'}]);
+        expect(parsed({kind: 'resume'})).toEqual([{type: 'command', command: 'play'}]);
+        expect(parsed({kind: 'next'})).toEqual([{type: 'command', command: 'skip_next'}]);
+        expect(parsed({kind: 'previous'})).toEqual([{type: 'command', command: 'skip_prev'}]);
+        expect(parsed({kind: 'volume', volume: 140.4})).toEqual([{type: 'command', command: 'set_volume', volume: 100}]);
+        expect(parsed({kind: 'shuffle', on: true})).toEqual([{type: 'command', command: 'set_shuffle', enabled: true}]);
+        expect(parsed({kind: 'repeat', mode: 'track'})).toEqual([
+            {type: 'command', command: 'set_repeat_context', enabled: false},
+            {type: 'command', command: 'set_repeat_track', enabled: true},
+        ]);
+        expect(parsed({kind: 'repeat', mode: 'context'})).toEqual([
+            {type: 'command', command: 'set_repeat_track', enabled: false},
+            {type: 'command', command: 'set_repeat_context', enabled: true},
+        ]);
+        expect(parsed({kind: 'repeat', mode: 'off'})).toEqual([
+            {type: 'command', command: 'set_repeat_track', enabled: false},
+            {type: 'command', command: 'set_repeat_context', enabled: false},
+        ]);
     });
 });

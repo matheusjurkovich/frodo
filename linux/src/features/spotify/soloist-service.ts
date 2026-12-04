@@ -2,7 +2,7 @@ import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Timer} from '../../shared/timer.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
-import type {SoloistChild, SoloistHost} from './soloist-client.types.js';
+import type {SoloistChild, SoloistHost, SoloistSocket} from './soloist-client.types.js';
 import {
     DOWNLOAD_FAILED,
     EXPIRED,
@@ -14,8 +14,20 @@ import {
     UNSUPPORTED,
 } from './soloist-service.const.js';
 import type {SoloistServiceDependencies, SoloistServiceEvents, SoloistStatus} from './soloist-service.types.js';
-import {assetUrl, idleExpired, keepLines, lineEvent, needsUpdate, recentExits, recordExit, runArgs, setupKeyArgs} from './soloist.js';
+import {
+    assetUrl,
+    controlMessages,
+    idleExpired,
+    keepLines,
+    lineEvent,
+    needsUpdate,
+    recentExits,
+    recordExit,
+    runArgs,
+    setupKeyArgs,
+} from './soloist.js';
 import {DEVICE_NAME, EXIT_LIMIT, EXPIRED_EXIT_CODE} from './soloist.const.js';
+import type {SoloistCommand} from './soloist.types.js';
 
 export class SoloistService extends Emitter<SoloistServiceEvents> {
     readonly deviceName = DEVICE_NAME;
@@ -28,6 +40,8 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
     #error: string | null = null;
     #progress = 0;
     #child: SoloistChild | null = null;
+    #socket: SoloistSocket | null = null;
+    #opening = false;
     #stopping: Promise<void> | null = null;
     #stopped: SoloistChild | null = null;
     #exits: number[] = [];
@@ -177,6 +191,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         this.#log = keepLines(this.#log, line);
         const event = lineEvent(line);
         if (event === null || this.#child === null) return;
+        if (event !== 'waiting') this.#openSocket();
         if (event === 'playing' || event === 'paused') {
             this.#playing = event === 'playing';
             this.#lastActive = this.#now();
@@ -184,6 +199,40 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
             return;
         }
         this.#set(event === 'waiting' ? 'pairing' : 'running');
+    }
+
+    #openSocket(): void {
+        const child = this.#child;
+        if (child === null || this.#socket !== null || this.#opening) return;
+        this.#opening = true;
+        let socket: SoloistSocket | null = null;
+        void this.#host
+            .openSocket(() => {
+                if (socket !== null && this.#socket === socket) this.#socket = null;
+            })
+            .then(opened => {
+                this.#opening = false;
+                socket = opened;
+                if (opened !== null && (this.#child !== child || this.#destroyed)) opened.close();
+                else this.#socket = opened;
+            });
+    }
+
+    #closeSocket(): void {
+        this.#socket?.close();
+        this.#socket = null;
+    }
+
+    control(command: SoloistCommand): boolean {
+        const socket = this.#socket;
+        if (socket === null) {
+            this.#openSocket();
+            return false;
+        }
+        if (controlMessages(command).every(text => socket.send(text))) return true;
+        this.#closeSocket();
+        this.#openSocket();
+        return false;
     }
 
     #checkIdle(): void {
@@ -200,6 +249,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         if (child === null || this.#child !== child) return;
         this.#child = null;
         this.#playing = false;
+        this.#closeSocket();
         this.#idleTimer.stop();
         if (this.#destroyed) return;
         if (this.#stopped === child) {
@@ -253,6 +303,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         this.#destroyed = true;
         const child = this.#child;
         this.#child = null;
+        this.#closeSocket();
         if (child !== null) {
             child.terminate();
             new Timer().once(STOP_GRACE_MS, () => {

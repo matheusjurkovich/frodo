@@ -9,8 +9,10 @@ import {
     DOWNLOAD_TIMEOUT_SECONDS,
     USERS_DIR,
     VERSION_FILE,
+    WS_ADDR_FILE,
+    WS_PORT_FILE,
 } from './soloist-client.const.js';
-import type {SoloistChild, SoloistChildHandlers, SoloistHost} from './soloist-client.types.js';
+import type {SoloistChild, SoloistChildHandlers, SoloistHost, SoloistSocket} from './soloist-client.types.js';
 import {hasSession} from './soloist.js';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
@@ -18,6 +20,7 @@ Gio._promisify(Gio.Subprocess.prototype, 'wait_check_async', 'wait_check_finish'
 Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async', 'read_line_finish');
 Gio._promisify(Gio.InputStream.prototype, 'read_bytes_async', 'read_bytes_finish');
 Gio._promisify(Soup.Session.prototype, 'send_async', 'send_finish');
+Gio._promisify(Soup.Session.prototype, 'websocket_connect_async', 'websocket_connect_finish');
 
 async function readLines(stream: Gio.InputStream, onLine: (line: string) => void, cancellable: Gio.Cancellable): Promise<void> {
     const data = new Gio.DataInputStream({base_stream: stream, close_base_stream: true});
@@ -29,6 +32,15 @@ async function readLines(stream: Gio.InputStream, onLine: (line: string) => void
         }
     } catch {
         return;
+    }
+}
+
+function readText(path: string): string {
+    try {
+        const [ok, bytes] = GLib.file_get_contents(path);
+        return ok ? new TextDecoder().decode(bytes).trim() : '';
+    } catch {
+        return '';
     }
 }
 
@@ -209,6 +221,29 @@ export class SoloistClient implements SoloistHost {
                 },
                 kill: () => {
                     process.force_exit();
+                },
+            };
+        } catch {
+            return null;
+        }
+    }
+
+    async openSocket(onClose: () => void): Promise<SoloistSocket | null> {
+        const port = readText(GLib.build_filenamev([this.dataDir, WS_PORT_FILE]));
+        const address = readText(GLib.build_filenamev([this.dataDir, WS_ADDR_FILE])) || '127.0.0.1';
+        if (!/^\d+$/.test(port)) return null;
+        try {
+            const message = Soup.Message.new('GET', `ws://${address}:${port}`);
+            const connection = await this.#session.websocket_connect_async(message, null, null, GLib.PRIORITY_DEFAULT, this.#cancellable);
+            connection.connect('closed', onClose);
+            return {
+                send: text => {
+                    if (connection.get_state() !== Soup.WebsocketState.OPEN) return false;
+                    connection.send_text(text);
+                    return true;
+                },
+                close: () => {
+                    if (connection.get_state() === Soup.WebsocketState.OPEN) connection.close(Soup.WebsocketCloseCode.NORMAL, null);
                 },
             };
         } catch {

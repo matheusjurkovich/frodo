@@ -49,6 +49,7 @@ import {
     PORT_BUSY,
     WATCH_SECONDS,
 } from './spotify-service.const.js';
+import type {SoloistCommand} from './soloist.types.js';
 import type {LocalPlayer, SpotifyServiceDependencies, SpotifyServiceEvents, SpotifyStatus} from './spotify-service.types.js';
 import type {
     PlayerPatch,
@@ -549,7 +550,14 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         });
     }
 
+    #controlLocal(command: SoloistCommand): boolean {
+        const local = this.#localPlayer;
+        if (local === null || this.#player?.device?.name !== local.deviceName) return false;
+        return local.control(command);
+    }
+
     #command(
+        local: SoloistCommand,
         method: HttpMethod,
         path: string,
         patch: PlayerPatch = {},
@@ -558,7 +566,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         this.#optimistic(patch);
         return this.#withNotice(async () => {
             try {
-                await this.#api(method, path);
+                if (!this.#controlLocal(local)) await this.#api(method, path);
             } catch (error) {
                 this.#dropPatch();
                 throw error;
@@ -569,11 +577,11 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     pause(): Promise<boolean | null> {
-        return this.#command('PUT', '/me/player/pause', {playing: false});
+        return this.#command({kind: 'pause'}, 'PUT', '/me/player/pause', {playing: false});
     }
 
     resume(): Promise<boolean | null> {
-        return this.#command('PUT', '/me/player/play', {playing: true});
+        return this.#command({kind: 'resume'}, 'PUT', '/me/player/play', {playing: true});
     }
 
     #trackChanged(): (player: PlayerState | null) => boolean {
@@ -582,24 +590,24 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     next(): Promise<boolean | null> {
-        return this.#command('POST', '/me/player/next', {}, this.#trackChanged());
+        return this.#command({kind: 'next'}, 'POST', '/me/player/next', {}, this.#trackChanged());
     }
 
     previous(): Promise<boolean | null> {
-        return this.#command('POST', '/me/player/previous', {}, this.#trackChanged());
+        return this.#command({kind: 'previous'}, 'POST', '/me/player/previous', {}, this.#trackChanged());
     }
 
     setShuffle(on: boolean): Promise<boolean | null> {
-        return this.#command('PUT', `/me/player/shuffle?state=${String(on)}`, {shuffle: on});
+        return this.#command({kind: 'shuffle', on}, 'PUT', `/me/player/shuffle?state=${String(on)}`, {shuffle: on});
     }
 
     setRepeat(mode: RepeatMode): Promise<boolean | null> {
-        return this.#command('PUT', `/me/player/repeat?state=${mode}`, {repeat: mode});
+        return this.#command({kind: 'repeat', mode}, 'PUT', `/me/player/repeat?state=${mode}`, {repeat: mode});
     }
 
     setVolume(percent: number): Promise<boolean | null> {
         const volume = Math.round(Math.min(100, Math.max(0, percent)));
-        return this.#command('PUT', `/me/player/volume?volume_percent=${String(volume)}`, {volume});
+        return this.#command({kind: 'volume', volume}, 'PUT', `/me/player/volume?volume_percent=${String(volume)}`, {volume});
     }
 
     transfer(deviceId: string): Promise<boolean | null> {
