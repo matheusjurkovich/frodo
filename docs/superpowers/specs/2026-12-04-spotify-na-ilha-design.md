@@ -3,7 +3,7 @@
 Data: 2026-12-04. Só Linux (`linux/`); o macOS não acompanha nesta rodada.
 
 Design visual: canvas "Dynamic Island Ubuntu", https://claude.ai/artifact/Qaxnc6pbjZPvZFU6ndEDK4, seção 8 (artboards `Spotify`,
-`SpotifyBusca`, `SpotifyDispositivos`, `SpotifySemDispositivo`, `SpotifyDesconectado`, `SpotifyConectando`, `ConfigSpotify`,
+`SpotifyBusca`, `SpotifyDispositivos`, `SpotifySemDispositivo`, `SpotifyDesconectado`, `SpotifyConectando`, `SpotifyLigando`, `ConfigSpotify`, `ConfigSpotifyPlayer`,
 `ConfigSpotifySemApp`; a marcação está em `project/Main.dc.html`). Onde este documento e o desenho divergem, vale o desenho.
 Sem login, a coluna lateral continua com "Tocando agora" pelo MPRIS; só a coluna principal vira o estado vazio.
 
@@ -110,10 +110,14 @@ aleatório, repetir, volume e dispositivo, e para o estado quando o som está em
 Poll de `GET /me/player`: só com a aba Spotify à vista (`whileMapped`), a cada 5 s, e só quando o player local não é o
 ativo. Com a ilha fechada não há nenhuma chamada.
 
-Tocar sem dispositivo ativo (`404 NO_ACTIVE_DEVICE` ou lista vazia): liga o player do frodo (seção 5), espera ele aparecer
-em `/me/player/devices` (até 10 s, a cada 1 s) e repete o pedido com o `device_id` dele. Sem o player instalado ou sem login
-nele: abre o app oficial (`spotify.desktop`, depois `com.spotify.Client.desktop`) e espera do mesmo jeito. Nada apareceu:
-"Não deu para ligar o player. Abra o Spotify aqui ou no celular e tente de novo."
+Tocar sem dispositivo ativo (`404 NO_ACTIVE_DEVICE` ou lista vazia) segue a chave `spotify-player` (`s`: `app` | `spotifyd`,
+padrão `app`), escolhida em Configurações › Spotify:
+
+- `app`: abre o app oficial (`spotify.desktop`, depois `com.spotify.Client.desktop`).
+- `spotifyd`: liga o player do frodo (seção 5). Sem o player instalado ou sem login nele, cai no `app`.
+
+Depois, espera o dispositivo deste computador aparecer em `/me/player/devices` (até 10 s, a cada 1 s) e repete o pedido com o
+`device_id` dele. Nada apareceu: "Não deu para ligar o player. Abra o Spotify aqui ou no celular e tente de novo."
 
 Erros, regra pura:
 
@@ -214,11 +218,14 @@ quando `~/.cache/frodo/spotifyd/oauth/credentials.json` existe. O arquivo é do 
 
 ### Na UI
 
-- "Tocando em" lista o player como "Este computador (frodo)", mesmo desligado (entrada fixa enquanto instalado e com login).
+- "Tocando em" lista o computador como "Este computador (frodo)" com `spotifyd` (mesmo desligado) e "Este computador" com
+  `app`, com o subtítulo "liga ao tocar" ou "abre ao tocar".
 - Enquanto liga: "Ligando o player…" no "Tocando agora".
-- Configurações › Spotify ganha o grupo "Player do frodo": estado (Não instalado / Instalado, sem login / Pronto · v0.4.2 /
-  Tocando), botões Instalar, Entrar no player, Remover, e "Desligar o player sem uso depois de" (`spotifyd-idle-minutes`).
-  Dica: "Player não oficial (spotifyd). Toca com o app do Spotify fechado; exige Premium."
+- Configurações › Spotify ganha o grupo "Tocar neste computador", entre Conta e App do Spotify: segmentado "Tocar com" (App
+  do Spotify / Player do frodo, `spotify-player`) com uma dica de cada. Com Player do frodo: linha de estado (Não instalado /
+  Baixando e conferindo a assinatura… com barra / Instalado, falta entrar / Pronto · v0.4.2) e um botão por estado
+  (Instalar, Entrar no player, Remover com confirmação), "Desligar o player sem uso depois de" (`spotifyd-idle-minutes`) e o
+  aviso "programa não oficial, toca com o app fechado, exige Premium".
 
 ### Riscos
 
