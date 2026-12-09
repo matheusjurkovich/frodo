@@ -637,6 +637,23 @@ describe('ActivityFeed', () => {
         expect(feed.current).toBeNull();
     });
 
+    it('sessão esperando aparece por 5 s e não volta enquanto espera', () => {
+        sessions.set([session('a', 'waiting')]);
+        expect(feed.current?.kind).toBe('claude-waiting');
+        timers.fire(5000);
+        expect(feed.current).toBeNull();
+        sessions.set([session('a', 'waiting')]);
+        expect(feed.current).toBeNull();
+    });
+
+    it('volume passa por cima sem entrar na fila de quem espera a vez', () => {
+        recording.set(1000);
+        bridge.push('Oi');
+        volume.set(40);
+        expect(feed.current?.kind).toBe('notification');
+        expect(feed.queue.map(a => a.kind)).toEqual(['recording']);
+    });
+
     it('pedido de permissão não arma o tempo de 5 s e fica até ser decidido', () => {
         sessions.set([session('a', 'waiting')], [request('a', 'r1', 10)]);
         expect(feed.current?.kind).toBe('claude-permission');
@@ -704,6 +721,14 @@ describe('ActivityFeed', () => {
             sessions.set([session('a', 'waiting')]);
             sessions.decide(decided('x'));
             expect(decidedKey()).toBe('a.x');
+        });
+
+        it('confirmação passa por cima sem entrar na fila de quem espera a vez', () => {
+            recording.set(1000);
+            bridge.push('Oi');
+            sessions.decide(decided('x'));
+            expect(feed.current?.kind).toBe('notification');
+            expect(feed.queue.map(a => a.kind)).toEqual(['recording']);
         });
 
         it('decisão sem sessão não quebra', () => {
