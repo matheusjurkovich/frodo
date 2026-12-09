@@ -1,7 +1,7 @@
 import type St from 'gi://St';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
 import {levelClass} from '../../shared/level.js';
-import {meterLevel, shownMeterPercent} from '../../shared/meter.js';
+import {shownMeterPercent} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
 import {column, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
@@ -35,11 +35,10 @@ export class ProviderMeters implements Component {
         const fill = `frodo-fill-${this.#provider}`;
         meters.forEach((meter, index) => {
             const shown = shownMeterPercent(meter.percent, remaining);
-            const level = meterLevel(meter.percent);
             this.#rows[index]?.show({
                 name: short ? meter.short : meter.label,
                 percent: shown,
-                fillClass: level === 'ok' ? fill : `${fill} ${levelClass(level)}`,
+                fillClass: meter.level === 'ok' ? fill : `${fill} ${levelClass(meter.level)}`,
                 note: meter.note,
             });
         });

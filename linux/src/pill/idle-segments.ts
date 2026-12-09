@@ -26,7 +26,7 @@ function present(actor: Clutter.Actor | null): Clutter.Actor[] {
 
 function reading(item: QuotaItem, {settings, claude, codex, gemini}: SegmentContext): UsageReading | null {
     const sources: QuotaSources = {
-        claudeWindows: claude.active?.windows ?? [],
+        claude,
         codex,
         gemini,
         providerEnabled: provider => settings.providerEnabled(provider),

@@ -341,6 +341,7 @@ export function claudeMeters(windows: readonly UsageWindow[], now: number): Mete
                 label: window.label,
                 short: SHORT_LABELS[window.role] ?? window.label,
                 percent: window.utilization,
+                level: displayLevel(window, now),
                 note: Number.isFinite(reset) ? resetNote(reset, now) : '',
             };
         });

@@ -2,7 +2,7 @@ import {addCell, hourStart} from '../../shared/consumption.js';
 import type {ModelGroups, UsageCell} from '../../shared/consumption.types.js';
 import {capitalize} from '../../shared/format.js';
 import {count, isRecord, text} from '../../shared/json.js';
-import {resetNote} from '../../shared/meter.js';
+import {meterLevel, resetNote} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
 import {DAY_DIR_SLACK_MS, FAMILIES} from './codex-usage.const.js';
 import type {CodexLine, RateWindow, CodexLimits, CodexRollout, Mutable, CodexSession, Json} from './codex-usage.types.js';
@@ -177,12 +177,13 @@ function windowName(minutes: number): string {
 
 function windowMeter(key: string, window: RateWindow, nowMs: number): Meter {
     const label = windowName(window.windowMinutes);
-    const expired = window.resetsAt <= nowMs;
+    const percent = window.resetsAt <= nowMs ? 0 : window.usedPercent;
     return {
         key,
         label,
         short: label.replace('Janela de ', 'Janela '),
-        percent: expired ? 0 : window.usedPercent,
+        percent,
+        level: meterLevel(percent),
         note: resetNote(window.resetsAt, nowMs),
     };
 }

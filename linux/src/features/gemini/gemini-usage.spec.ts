@@ -128,6 +128,11 @@ describe('gemini-usage', () => {
         ]);
     });
 
+    it('medidor do Gemini fica em aviso aos 80% e crítico aos 95%', () => {
+        const at = (requests: number): string | undefined => geminiMeters({requests, limit: 100, perMinute: 0, resetsAt: 0})[0]?.level;
+        expect([at(79), at(92), at(95)]).toEqual(['ok', 'warn', 'crit']);
+    });
+
     it('estima a cota diária e por minuto', () => {
         const [daily, minute] = geminiMeters({requests: 412, limit: 1000, perMinute: 12, resetsAt: new Date(2026, 9, 28, 4, 0).getTime()});
         expect(daily?.percent).toBeCloseTo(41.2);

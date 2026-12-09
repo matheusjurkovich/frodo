@@ -1,3 +1,4 @@
+import {claudeMeters} from '../features/claude/claude-usage.js';
 import {codexMeters} from '../features/codex/codex-usage.js';
 import {geminiMeters} from '../features/gemini/gemini-usage.js';
 import type {UsageWindow} from '../features/claude/claude-usage.types.js';
@@ -15,8 +16,10 @@ const window = (role: UsageWindow['role'], utilization: number): UsageWindow => 
     isActive: true,
 });
 
+const claudeWith = (windows: readonly UsageWindow[]): QuotaSources['claude'] => ({meters: now => claudeMeters(windows, now)});
+
 const sources = (overrides: Partial<QuotaSources> = {}): QuotaSources => ({
-    claudeWindows: [window('session', 30), window('weekly', 90)],
+    claude: claudeWith([window('session', 30), window('weekly', 90)]),
     codex: {meters: now => codexMeters(null, now)},
     gemini: {meters: () => geminiMeters({requests: 25, limit: 100, perMinute: 0, resetsAt: 0})},
     providerEnabled: () => true,
@@ -35,7 +38,7 @@ describe('quotaReading', () => {
     });
 
     it('sem janela não há leitura', () => {
-        expect(quotaReading('claude-session', sources({claudeWindows: []}), 0)).toBeNull();
+        expect(quotaReading('claude-session', sources({claude: claudeWith([])}), 0)).toBeNull();
     });
 
     it('lê a cota do Gemini com o sufixo', () => {
@@ -43,13 +46,13 @@ describe('quotaReading', () => {
     });
 
     it('Claude fica crítico na regra própria, antes dos 95%', () => {
-        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 92)]}), 0)?.level).toBe('crit');
-        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 85)]}), 0)?.level).toBe('warn');
+        expect(quotaReading('claude-session', sources({claude: claudeWith([window('session', 92)])}), 0)?.level).toBe('crit');
+        expect(quotaReading('claude-session', sources({claude: claudeWith([window('session', 85)])}), 0)?.level).toBe('warn');
     });
 
     it('Claude segue o aviso da API mesmo com uso baixo', () => {
         const warned = {...window('session', 10), apiLevel: 'warn' as const};
-        expect(quotaReading('claude-session', sources({claudeWindows: [warned]}), 0)?.level).toBe('warn');
+        expect(quotaReading('claude-session', sources({claude: claudeWith([warned])}), 0)?.level).toBe('warn');
     });
 
     it('Claude aparece mesmo com o assistente desligado', () => {
@@ -57,10 +60,10 @@ describe('quotaReading', () => {
     });
 
     it('Claude mostra o uso sem limitar a 100 e o restante arredondado', () => {
-        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 105)]}), 0)?.percent).toBe(105);
-        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 30.5)], showRemaining: true}), 0)?.percent).toBe(
-            69,
-        );
+        expect(quotaReading('claude-session', sources({claude: claudeWith([window('session', 105)])}), 0)?.percent).toBe(105);
+        expect(
+            quotaReading('claude-session', sources({claude: claudeWith([window('session', 30.5)]), showRemaining: true}), 0)?.percent,
+        ).toBe(69);
     });
 
     it('Codex fica em aviso até 95%', () => {
