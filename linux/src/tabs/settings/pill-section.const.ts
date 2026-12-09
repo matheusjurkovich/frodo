@@ -1,6 +1,6 @@
 import Clutter from 'gi://Clutter';
 import {PEEK_EVERY_MINUTES, PEEK_SECONDS} from '../../settings/schema-values.const.js';
-import type {ClosedMode, HorizontalPosition, PillAiActivity} from '../../settings/schema-values.types.js';
+import type {ClosedMode, HorizontalPosition, PillAiActivity, PillMediaMode} from '../../settings/schema-values.types.js';
 import type {NumberOption} from './settings-rows.types.js';
 
 export const ROTATE_SECONDS = {min: 2, max: 30} as const;
@@ -21,6 +21,12 @@ export const AI_ACTIVITIES: readonly {id: PillAiActivity; label: string}[] = [
     {id: 'always', label: 'Sempre'},
     {id: 'change', label: 'Ao mudar'},
     {id: 'never', label: 'Nunca'},
+];
+
+export const MEDIA_MODES: readonly {id: PillMediaMode; label: string}[] = [
+    {id: 'cover', label: 'Capa'},
+    {id: 'cover-title', label: 'Capa e música'},
+    {id: 'cover-album', label: 'Capa e álbum'},
 ];
 
 export const ALIGN_BY_SIDE: Record<HorizontalPosition, Clutter.ActorAlign> = {

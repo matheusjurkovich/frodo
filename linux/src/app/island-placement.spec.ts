@@ -48,7 +48,7 @@ describe('IslandPlacement', () => {
         top.anchorTo(38, 36);
         expect(top.panelY(400)).toBe(38);
         expect(top.pivotY(38, 400)).toBe(0);
-        expect(top.available()).toBe(862);
+        expect(top.available()).toBe(651);
     });
 
     it('abre o painel para cima a partir da base da pílula de baixo', () => {
@@ -56,7 +56,7 @@ describe('IslandPlacement', () => {
         bottom.anchorTo(858, 36);
         expect(bottom.panelY(400)).toBe(494);
         expect(bottom.pivotY(494, 400)).toBe(1);
-        expect(bottom.available()).toBe(862);
+        expect(bottom.available()).toBe(651);
     });
 
     it('centraliza o painel do meio na pílula sem sair da área de trabalho', () => {
@@ -64,7 +64,15 @@ describe('IslandPlacement', () => {
         middle.anchorTo(448, 36);
         expect(middle.panelY(400)).toBe(266);
         expect(middle.panelY(900)).toBe(32);
-        expect(middle.available()).toBe(868);
+        expect(middle.available()).toBe(651);
+    });
+
+    it('limita a ilha aberta a 75% da altura da área de trabalho, menos quando falta espaço', () => {
+        const top = placement('center');
+        top.anchorTo(700, 36);
+        expect(top.available()).toBe(200);
+        top.anchorTo(38, 36);
+        expect(top.available()).toBe(Math.round(868 * 0.75));
     });
 
     it('centraliza o painel na pílula e o prende dentro da área de trabalho', () => {

@@ -7,6 +7,7 @@ import type {ActivityServices} from './activity-view.types.js';
 import type {CodexUsage} from '../features/codex/codex-service.js';
 import type {GitHubService} from '../features/github/github-service.js';
 import type {GeminiUsage} from '../features/gemini/gemini-service.js';
+import type {MediaService} from '../features/media/media-service.js';
 
 export interface PillDependencies extends ActivityServices {
     readonly settings: FrodoSettings;
@@ -17,4 +18,5 @@ export interface PillDependencies extends ActivityServices {
     readonly bridge: NotificationBridge;
     readonly feed: ActivityFeed;
     readonly github: GitHubService;
+    readonly media: MediaService;
 }

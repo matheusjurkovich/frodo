@@ -8,6 +8,7 @@ import {Timer} from '../shared/timer.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
 import {closedItemsFor, isTextItem, rotatingItems} from './closed-items.js';
 import {createSegment, itemText} from './idle-segments.js';
+import {TEXT_ITEM_ICONS} from './closed-items.const.js';
 import type {IdleViewDependencies, Segment, SegmentContext} from './idle-view.types.js';
 import {RotatingSlot} from './rotating-slot.js';
 
@@ -27,7 +28,7 @@ export class IdleView extends Emitter<{rebuilt: []}> implements Component {
     constructor(deps: IdleViewDependencies) {
         super();
         this.#deps = deps;
-        const {settings, state, claude, codex, gemini, bridge, github} = deps;
+        const {settings, state, claude, codex, gemini, bridge, github, media} = deps;
         this.#context = {
             ...deps,
             built: this.#built,
@@ -52,12 +53,13 @@ export class IdleView extends Emitter<{rebuilt: []}> implements Component {
                 this.#build();
             }),
         );
-        this.#disposables.add(settings.onChanged(['disabled-ai', 'claude-show-remaining', 'ram-percent'], refresh));
+        this.#disposables.add(settings.onChanged(['disabled-ai', 'claude-show-remaining', 'ram-percent', 'pill-media'], refresh));
         this.#disposables.add(claude.on('changed', refresh));
         this.#disposables.add(codex.on('changed', refresh));
         this.#disposables.add(gemini.on('changed', refresh));
         this.#disposables.add(bridge.on('changed', refresh));
         this.#disposables.add(github.on('changed', refresh));
+        this.#disposables.add(media.on('changed', refresh));
         this.#disposables.add(settings.onChanged(['github-alerts', 'github-muted'], refresh));
         for (const event of ['memory', 'battery'] as const) this.#disposables.add(state.on(event, refresh));
         this.#build();
@@ -104,6 +106,7 @@ export class IdleView extends Emitter<{rebuilt: []}> implements Component {
                     providerEnabled: provider => settings.providerEnabled(provider),
                 }),
             item => itemText(item, this.#context),
+            item => TEXT_ITEM_ICONS[item],
         );
         this.#slot = slot;
         if (this.#vertical) slot.label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;

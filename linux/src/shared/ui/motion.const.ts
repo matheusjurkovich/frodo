@@ -15,5 +15,7 @@ export const BOTH_AXES: Axes = {width: true, height: true};
 export const HEIGHT_AXIS: Axes = {width: false, height: true};
 export const SPRING_KEYS = 24;
 export const DOUBLE_PROPERTIES = new Set(['scale-x', 'scale-y', 'rotation-angle-z']);
+export const PIXEL_PROPERTIES = new Set(['width', 'height']);
+export const ROTATION = 'rotation-angle-z';
 export const FOLLOW_SAMPLE_FRAMES = 4;
 export const SPIN_MS = 800;

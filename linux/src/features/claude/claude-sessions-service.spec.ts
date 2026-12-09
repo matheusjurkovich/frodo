@@ -304,6 +304,26 @@ describe('ClaudeSessions', () => {
         expect(GLib.file_test(`${dir}/alive`, GLib.FileTest.EXISTS)).toBeFalse();
     });
 
+    it('sem permitir pela pílula, tira a marca de vivo para o hook não esperar a ilha', () => {
+        const dir = tmp();
+        const sessions = new ClaudeSessions({settings, root: dir, claudeDir: NO_CLAUDE_DIR});
+        settings.pillDecisions = false;
+        expect(GLib.file_test(`${dir}/alive`, GLib.FileTest.EXISTS)).toBeFalse();
+        settings.pillDecisions = true;
+        const [, bytes] = GLib.file_get_contents(`${dir}/alive`);
+        expect(new TextDecoder().decode(bytes).trim()).toBe(`${self} gnome-shell`);
+        sessions.destroy();
+    });
+
+    it('não marca a extensão viva quando nasce com o permitir pela pílula desligado', () => {
+        const dir = tmp();
+        settings.pillDecisions = false;
+        const sessions = new ClaudeSessions({settings, root: dir, claudeDir: NO_CLAUDE_DIR});
+        expect(GLib.file_test(`${dir}/alive`, GLib.FileTest.EXISTS)).toBeFalse();
+        sessions.destroy();
+        settings.pillDecisions = true;
+    });
+
     it('não apaga a marca de outro shell ao destruir', () => {
         const dir = tmp();
         const sessions = new ClaudeSessions({settings, root: dir, claudeDir: NO_CLAUDE_DIR});

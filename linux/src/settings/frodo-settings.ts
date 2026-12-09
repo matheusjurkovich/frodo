@@ -7,6 +7,7 @@ import {
     MONITOR_MODES,
     PILL_POSITIONS,
     PILL_AI_ACTIVITIES,
+    PILL_MEDIA_MODES,
     SURFACE_STYLES,
     TAB_IDS,
     GITHUB_ALERT_KINDS,
@@ -116,6 +117,8 @@ export const accessors = {
     notifyDone: bool('notify-done'),
     notifyQuota: bool('notify-quota'),
     ramPercent: bool('ram-percent'),
+    pillMedia: choice('pill-media', PILL_MEDIA_MODES, 'cover-title'),
+    pillDecisions: bool('pill-decisions'),
     hiddenTabs: subset('hidden-tabs', TAB_IDS),
     tabOrder: accessor<'tab-order', TabId[]>(
         'tab-order',

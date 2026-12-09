@@ -6,10 +6,11 @@ import {card} from '../../shared/ui/card.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {PeekGroup} from './peek-group.js';
 import {PillItemsEditor} from './pill-items-editor.js';
+import {showsMediaOption} from './pill-items.js';
 import {Bindings, line} from './settings-rows.js';
 import {BATTERY_PERCENT_KEY} from './settings-rows.const.js';
 import type {SettingsSection} from './settings-rows.types.js';
-import {AI_ACTIVITIES, ALIGN_BY_SIDE, MODE_HINTS, PILL_MODES, ROTATE_SECONDS} from './pill-section.const.js';
+import {AI_ACTIVITIES, ALIGN_BY_SIDE, MEDIA_MODES, MODE_HINTS, PILL_MODES, ROTATE_SECONDS} from './pill-section.const.js';
 import type {PillSectionDependencies} from './pill-section.types.js';
 
 export class PillSection implements SettingsSection {
@@ -73,10 +74,27 @@ export class PillSection implements SettingsSection {
         const activityChoice = bindings.choice(AI_ACTIVITIES, 'pillAiActivity');
         activityChoice.x_align = Clutter.ActorAlign.START;
         options.add_child(activityChoice);
+        options.add_child(
+            bindings.toggleLine(
+                'Permitir e negar pela pílula',
+                'Desligado, o pedido de permissão da IA fica só no terminal, sem esperar a ilha',
+                'pillDecisions',
+                true,
+            ),
+        );
+        const media = line('Mídia tocando', 'Spotify, YouTube Music ou outro player');
+        media.add_style_class_name('frodo-settings-line-flat');
+        options.add_child(media);
+        const mediaChoice = bindings.choice(MEDIA_MODES, 'pillMedia');
+        mediaChoice.x_align = Clutter.ActorAlign.START;
+        options.add_child(mediaChoice);
         bindings.add(() => {
             hint.text = MODE_HINTS[settings.closedMode];
             rotate.visible = settings.closedMode === 'rotating';
-        }, ['closed-mode']);
+            const showsMedia = showsMediaOption(settings.closedMode, settings.closedItems);
+            media.visible = showsMedia;
+            mediaChoice.visible = showsMedia;
+        }, ['closed-mode', 'closed-items']);
         const columns = row('frodo-settings-columns');
         columns.layout_manager.homogeneous = true;
         columns.add_child(options);

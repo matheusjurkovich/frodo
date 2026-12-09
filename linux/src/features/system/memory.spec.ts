@@ -16,16 +16,16 @@ describe('memory', () => {
         expect(formatGb(6501171)).toBe('6.2G');
     });
 
-    it('formatRam mostra GB por padrão', () => {
-        expect(formatRam({usedKb: 10276044, totalKb: 16777216}, false)).toBe(`RAM ${formatGb(10276044)}`);
+    it('formatRam mostra só o valor em GB por padrão, sem o nome RAM', () => {
+        expect(formatRam({usedKb: 10276044, totalKb: 16777216}, false)).toBe(formatGb(10276044));
     });
 
     it('formatRam mostra porcentagem quando pedido', () => {
-        expect(formatRam({usedKb: 10276044, totalKb: 16777216}, true)).toBe('RAM 61%');
+        expect(formatRam({usedKb: 10276044, totalKb: 16777216}, true)).toBe('61%');
     });
 
     it('formatRam sem leitura mostra traço', () => {
-        expect(formatRam(null, true)).toBe('RAM —');
+        expect(formatRam(null, true)).toBe('—');
     });
 
     it('calcula a porcentagem usada', () => {

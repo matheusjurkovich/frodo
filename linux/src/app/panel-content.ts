@@ -42,7 +42,7 @@ export class PanelContent {
     #nextTarget: TabTarget | null = null;
 
     constructor(dependencies: PanelDependencies) {
-        const {island, claude, sessions, codex, gemini, settings, state, bridge, recording, github, spotify, soloist} = dependencies;
+        const {island, claude, sessions, codex, gemini, settings, state, bridge, recording, github, spotify, soloist, media} = dependencies;
         this.#settings = settings;
 
         this.#tabBar = new TabBar();
@@ -63,7 +63,7 @@ export class PanelContent {
             },
             recording,
         );
-        this.#preview = new IdleView({settings, state, claude, codex, gemini, bridge, github});
+        this.#preview = new IdleView({settings, state, claude, codex, gemini, bridge, github, media});
         this.#settingsPage = new SettingsPage(settings, sessions, github, spotify, soloist, this.#preview.actor, {
             back: () => {
                 this.#leaveSettings();
@@ -75,6 +75,7 @@ export class PanelContent {
                 island.grabKeyboard(focus);
             },
             overlay: island.overlay,
+            scroll: this.#scroll.vadjustment,
         });
         this.#disposables.add(
             island.on('opening', () => {

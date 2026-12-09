@@ -7,6 +7,7 @@ import type {SoloistService} from '../../features/spotify/soloist-service.js';
 import type {ClaudeSessions} from '../../features/claude/claude-sessions-service.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
+import {pinnedOffset} from '../../shared/geometry.js';
 import {backHeader} from '../../shared/ui/card.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {contentButton} from '../../shared/ui/buttons.js';
@@ -85,6 +86,11 @@ export class SettingsPage implements Component {
         body.add_child(nav);
         body.add_child(content);
         this.actor.add_child(body);
+        const pin = (): void => {
+            nav.translation_y = pinnedOffset(actions.scroll.value, this.actor.y + body.y + nav.y, body.height - nav.y - nav.height);
+        };
+        this.#disposables.signal(actions.scroll, actions.scroll.connect('notify::value', pin));
+        this.#disposables.signal(body, body.connect('notify::height', pin));
 
         this.show(this.#section);
     }

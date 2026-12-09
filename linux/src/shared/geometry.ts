@@ -43,3 +43,7 @@ export function segmentWidths(fractions: readonly number[], width: number): numb
 export function barHeight(value: number, max: number, future: boolean): number {
     return future || max <= 0 ? BAR_MIN : Math.max(BAR_MIN, Math.round((value / max) * BAR_FULL));
 }
+
+export function pinnedOffset(scrolled: number, start: number, room: number): number {
+    return clamp(scrolled - start, 0, room);
+}

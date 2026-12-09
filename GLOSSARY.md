@@ -38,6 +38,10 @@ _Avoid_: tema, transparência
 **Aba** (`TabId`):
 Uma página da ilha aberta: Geral, Calendário, Áreas de trabalho, IA, Notificações, Desempenho, Mixer, GitHub ou Spotify.
 
+**Esqueleto** (`Skeleton`):
+Linhas cinza pulsando que ocupam o lugar do conteúdo de uma aba enquanto ele carrega, com a mesma altura, para a ilha aberta não saltar quando os dados chegam.
+_Avoid_: loading, carregando, spinner
+
 ## A pílula
 
 **Repouso** (`idle view`):
@@ -45,7 +49,11 @@ O que a pílula mostra quando não há atividade: os itens escolhidos pelo usuá
 _Avoid_: estado ocioso, idle (que é status de sessão)
 
 **Item da pílula** (`ClosedItem`):
-Um dado mostrado no repouso: hora, data, bateria, RAM, uma cota, contagem de notificações, alertas do GitHub e afins.
+Um dado mostrado no repouso: hora, data, bateria, RAM, uma cota, contagem de notificações, alertas do GitHub, mídia tocando e afins.
+
+**Mídia tocando** (`ClosedItem` `media`, `pill-media`):
+O item da pílula com a capa do que toca agora num player MPRIS (Spotify, YouTube Music e afins), sozinha, com a música ou com o álbum; some quando nada toca.
+_Avoid_: música (é a atividade), player
 
 **Modo da pílula** (`ClosedMode`):
 Como o repouso arruma os itens: mínimo (`minimal`), compacto (`compact`) ou rotativo (`rotating`, um item de texto por vez).
@@ -89,6 +97,10 @@ _Avoid_: prompt, aprovação
 
 **Decisão** (`Decision`, `DecidedRequest`):
 A resposta do usuário a um pedido de permissão: permitir uma vez (`allow`) ou negar (`deny`).
+
+**Marca de vivo** (`alive`):
+O arquivo em que a extensão avisa o hook que a ilha decide pedidos de permissão. Sem ela (extensão desligada ou "Permitir e negar pela pílula", `pill-decisions`, desligado), o hook não espera e o pedido fica no diálogo do assistente.
+_Avoid_: lock, heartbeat
 
 **Perfil do Claude** (`ClaudeProfile`):
 Uma conta do Claude Code identificada pela sua pasta de configuração; um deles é o ativo.
@@ -149,6 +161,7 @@ Uso, dentro da ilha, de um controle nativo do sistema, devolvido ao lugar origin
 - **"Nível" tem três escalas.** `Level` (ok/warn/crit) das cotas, `BatteryAlertLevel` (none/low/critical/full) e `VolumeLevel` (muted/low/medium/high).
 - **O limiar do nível muda conforme quem calcula.** Para o Claude, pílula e aba usam `displayLevel` (crítico pela regra de 75%/90% com severidade da API e projeção, aviso a partir de 80%); o aviso de cota (`QuotaAlerts`) usa `meterLevel` (80% e 95%) para os três. Uma janela do Claude pode estar crítica na pílula e ainda não ter gerado o aviso de 95%.
 - **Agenda, calendário e reunião.** A falha da conta de agenda se chama `agenda` em `FaultKind`, mas a entrada que a alimenta é `calendarAttention` e a feature é `meetings`; a aba é Calendário.
+- **"Mídia" é atividade e é item.** A atividade `media` (música, na UI) toma a pílula por alguns segundos quando uma faixa começa; o item `media` (**Mídia tocando**) fica no repouso enquanto toca. Os dois leem o mesmo `MediaService`.
 - **"Idle" e "repouso".** `idle` é status de sessão (parada) e também o nome da visão de repouso da pílula (`idle-view`).
 - **"Closed" e "pílula".** As chaves gravadas falam em `closed-items` e `closed-mode`; o resto do código e a UI falam em pílula.
 - **Fundo `clear` aparece como Translúcido** na UI.

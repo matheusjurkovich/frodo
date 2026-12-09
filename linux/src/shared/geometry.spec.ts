@@ -1,4 +1,4 @@
-import {alignX, anchorCenter, barHeight, centerClamp, clamp, segmentWidths, topEdgeSpan} from './geometry.js';
+import {alignX, anchorCenter, barHeight, centerClamp, clamp, pinnedOffset, segmentWidths, topEdgeSpan} from './geometry.js';
 
 describe('geometry', () => {
     it('centraliza o painel na pílula dentro do monitor', () => {
@@ -72,5 +72,19 @@ describe('barHeight', () => {
         expect(clamp(-1, 0, 1)).toBe(0);
         expect(clamp(2, 0, 1)).toBe(1);
         expect(clamp(0.4, 0, 1)).toBe(0.4);
+    });
+});
+
+describe('pinnedOffset', () => {
+    it('elemento fixo acompanha a rolagem depois que o topo dele passa', () => {
+        expect(pinnedOffset(400, 150, 500)).toBe(250);
+    });
+
+    it('elemento fixo fica no lugar enquanto a rolagem não chega ao topo dele', () => {
+        expect(pinnedOffset(100, 150, 500)).toBe(0);
+    });
+
+    it('elemento fixo para no fim do espaço que o contêiner dá', () => {
+        expect(pinnedOffset(900, 150, 500)).toBe(500);
     });
 });

@@ -14,8 +14,8 @@ export function formatGb(kb: number): string {
 }
 
 export function formatRam(memory: MemoryInfo | null, percent: boolean): string {
-    if (!memory) return 'RAM —';
-    return percent ? `RAM ${usedPercent(memory)}%` : `RAM ${formatGb(memory.usedKb)}`;
+    if (!memory) return '—';
+    return percent ? `${usedPercent(memory)}%` : formatGb(memory.usedKb);
 }
 
 export function usedPercent(memory: MemoryInfo): number {
