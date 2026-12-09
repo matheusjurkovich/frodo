@@ -1,5 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import {frodoIcon} from '../shared/ui/icons.js';
+import type {FrodoIconName} from '../shared/ui/icons.types.js';
 import {dimLabel} from '../shared/ui/layout.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
 import {FADE_MS} from './idle-view.const.js';
@@ -8,15 +10,21 @@ import type {TextItem} from './closed-items.types.js';
 export class RotatingSlot implements Component {
     readonly actor = new St.BoxLayout({style_class: 'frodo-rotating', y_align: Clutter.ActorAlign.CENTER});
     readonly label = dimLabel();
+    readonly #icon = new St.Icon({style_class: 'frodo-pill-status-icon', y_align: Clutter.ActorAlign.CENTER, visible: false});
     readonly #dots = new St.BoxLayout({style_class: 'frodo-rotating-dots', y_align: Clutter.ActorAlign.CENTER});
     readonly #items: () => TextItem[];
     readonly #text: (item: TextItem) => string;
+    readonly #iconOf: (item: TextItem) => FrodoIconName | null;
     #index = 0;
 
-    constructor(items: () => TextItem[], text: (item: TextItem) => string) {
+    constructor(items: () => TextItem[], text: (item: TextItem) => string, icon: (item: TextItem) => FrodoIconName | null) {
         this.#items = items;
         this.#text = text;
-        this.actor.add_child(this.label);
+        this.#iconOf = icon;
+        const value = new St.BoxLayout({style_class: 'frodo-rotating-value', y_align: Clutter.ActorAlign.CENTER});
+        value.add_child(this.#icon);
+        value.add_child(this.label);
+        this.actor.add_child(value);
         this.actor.add_child(this.#dots);
     }
 
@@ -28,7 +36,12 @@ export class RotatingSlot implements Component {
         const items = this.#items();
         const current = this.#index % Math.max(1, items.length);
         const item = items[current];
-        if (item) this.label.text = this.#text(item);
+        if (item) {
+            this.label.text = this.#text(item);
+            const name = this.#iconOf(item);
+            this.#icon.visible = name !== null;
+            if (name) this.#icon.gicon = frodoIcon(name);
+        }
         this.#syncDots(items.length, current);
     }
 
@@ -50,6 +63,7 @@ export class RotatingSlot implements Component {
     advance(): void {
         const count = this.#items().length;
         if (count === 0) return;
+        this.#icon.ease({opacity: 0, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         this.label.ease({
             opacity: 0,
             duration: FADE_MS,
@@ -57,7 +71,8 @@ export class RotatingSlot implements Component {
             onComplete: () => {
                 this.#index = (this.#index + 1) % count;
                 this.update();
-                this.label.ease({opacity: 255, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+                for (const part of [this.#icon, this.label])
+                    part.ease({opacity: 255, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             },
         });
     }

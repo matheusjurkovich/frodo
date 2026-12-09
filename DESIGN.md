@@ -482,6 +482,14 @@ Cabeçalho com botão voltar redondo de 36px e título em Title; interruptor à 
 
 38px, `full`, fundo `island`, Body strong. Estados seguem a prioridade do README; ação dentro dela tem 36px e usa contorno da
 família do estado (Negar com borda de perigo, Permitir uma vez com borda de aviso). Fila mostra `+N` em `chip-neutral`.
+Item com ícone (RAM, notificações, GitHub) usa ícone de 16px a 4px do valor. Mídia tocando: capa de 22px com raio `kbd`
+(sem capa, nota musical sobre `ok-fill`) e a legenda em `text-secondary`, cortada com reticências.
+
+### Esqueleto (`.frodo-skeleton`, `Skeleton`)
+
+Enquanto uma aba carrega, linhas com a forma do conteúdo final ocupam o lugar com a mesma altura: bloco quadrado (o ícone ou a
+capa da linha) e duas barras de 10px, uma curta. Blocos em `overlay-subtle`, raio `thumb` (bloco quadrado com o raio do tile
+do tamanho dele). A coluna pulsa a opacidade só enquanto está visível; com animações desligadas, fica parada.
 
 ## Do's and Don'ts
 

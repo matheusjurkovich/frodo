@@ -102,6 +102,17 @@
     <key name="ram-percent" type="b">
       <default>false</default>
     </key>
+    <key name="pill-media" type="s">
+      <choices>
+        <choice value="cover"/>
+        <choice value="cover-title"/>
+        <choice value="cover-album"/>
+      </choices>
+      <default>'cover-title'</default>
+    </key>
+    <key name="pill-decisions" type="b">
+      <default>true</default>
+    </key>
     <key name="hidden-tabs" type="as">
       <default>['workspaces', 'mixer', 'performance']</default>
     </key>

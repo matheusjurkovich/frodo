@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {formatClock, formatDate, percentLabel} from '../shared/format.js';
 import {formatRam} from '../features/system/memory.js';
@@ -13,6 +14,7 @@ import {
 import {dimLabel, label} from '../shared/ui/layout.js';
 import {frodoIcon} from '../shared/ui/icons.js';
 import {QUOTA_ITEMS} from './closed-items.const.js';
+import {mediaCaption, showsMedia} from './media-item.js';
 import {isQuotaItem} from './closed-items.js';
 import type {QuotaItem, TextItem} from './closed-items.types.js';
 import type {Segment, SegmentContext} from './idle-view.types.js';
@@ -130,12 +132,48 @@ function cloneSegment({built, refresh, rebuild}: SegmentContext, read: () => Clu
 }
 
 function ramSegment(context: SegmentContext): Segment {
+    const box = new St.BoxLayout({style_class: 'frodo-pill-ram', y_align: Clutter.ActorAlign.CENTER});
     const text = dimLabel();
+    box.add_child(new St.Icon({gicon: frodoIcon('memory'), style_class: 'frodo-pill-status-icon', y_align: Clutter.ActorAlign.CENTER}));
+    box.add_child(text);
+    box.accessible_name = 'Memória RAM';
     return {
-        actor: text,
+        actor: box,
         isVisible: () => true,
         update: () => {
             text.text = itemText('ram', context);
+        },
+    };
+}
+
+function mediaSegment({media, settings}: SegmentContext): Segment {
+    const box = new St.BoxLayout({style_class: 'frodo-pill-media', y_align: Clutter.ActorAlign.CENTER});
+    const cover = new St.Bin({
+        style_class: 'frodo-pill-media-cover frodo-pill-media-cover-empty',
+        child: new St.Icon({gicon: frodoIcon('music')}),
+        y_align: Clutter.ActorAlign.CENTER,
+    });
+    const text = label('', 'frodo-pill-media-text');
+    text.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    box.add_child(cover);
+    box.add_child(text);
+    let coverUrl: string | null = null;
+    return {
+        actor: box,
+        isVisible: () => showsMedia(media.current),
+        update: () => {
+            const track = media.current;
+            if (!track) return;
+            text.text = mediaCaption(track, settings.pillMedia);
+            text.visible = text.text !== '';
+            box.accessible_name = [track.title, track.artist].filter(part => part !== '').join(' · ');
+            if (track.coverUrl === coverUrl) return;
+            coverUrl = track.coverUrl;
+            const empty = coverUrl === '';
+            cover.style = empty ? null : `background-image: url(${JSON.stringify(coverUrl)});`;
+            cover.child.visible = empty;
+            if (empty) cover.add_style_class_name('frodo-pill-media-cover-empty');
+            else cover.remove_style_class_name('frodo-pill-media-cover-empty');
         },
     };
 }
@@ -178,5 +216,7 @@ export function createSegment(item: ClosedItem, context: SegmentContext): Segmen
             return ramSegment(context);
         case 'github':
             return githubSegment(context);
+        case 'media':
+            return mediaSegment(context);
     }
 }

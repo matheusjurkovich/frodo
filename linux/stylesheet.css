@@ -573,6 +573,37 @@
     spacing: 2px;
 }
 
+.frodo-pill-media {
+    spacing: 8px;
+}
+
+.frodo-pill-media-cover {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background-size: cover;
+}
+
+.frodo-pill-media-cover-empty {
+    background-color: #1e7a45;
+    color: #ffffff;
+}
+
+.frodo-pill-media-cover-empty StIcon {
+    icon-size: 14px;
+}
+
+.frodo-pill-media-text {
+    max-width: 180px;
+    color: #d4d4d8;
+}
+
+.frodo-rotating-value,
+.frodo-pill-ram {
+    spacing: 4px;
+    color: #a1a1aa;
+}
+
 .frodo-rotating-dot {
     width: 4px;
     height: 4px;
@@ -2968,6 +2999,48 @@
     spacing: 12px;
     padding: 6px 0;
     border-top: 1px solid #232327;
+}
+
+.frodo-skeleton-row {
+    spacing: 12px;
+}
+
+.frodo-skeleton-text {
+    spacing: 8px;
+}
+
+.frodo-skeleton-block {
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 4px;
+}
+
+.frodo-skeleton-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+}
+
+.frodo-skeleton-line {
+    width: 180px;
+    height: 10px;
+}
+
+.frodo-skeleton-line-short {
+    width: 96px;
+}
+
+.frodo-consumption-skeleton {
+    padding: 6px 0;
+}
+
+.frodo-spotify-skeleton {
+    spacing: 10px;
+}
+
+.frodo-spotify-skeleton .frodo-skeleton-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
 }
 
 .frodo-perf-head {

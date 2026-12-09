@@ -19,4 +19,5 @@ export const ITEM_LABELS: Record<ClosedItem, string> = {
     'gemini-daily': 'Gemini · hoje',
     extensions: 'Ícones de extensões',
     github: 'GitHub',
+    media: 'Mídia tocando',
 };

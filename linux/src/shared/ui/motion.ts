@@ -6,6 +6,8 @@ import {FIRM_SPRING, SPRING} from '../spring.const.js';
 import type {Spring} from '../spring.types.js';
 import {
     DOUBLE_PROPERTIES,
+    PIXEL_PROPERTIES,
+    ROTATION,
     SPRING_KEYS,
     BOTH_AXES,
     FADE_OUT_SCALE,
@@ -33,6 +35,9 @@ function typedValue(property: string, value: number): GObject.Value {
     if (DOUBLE_PROPERTIES.has(property)) {
         typed.init(GObject.TYPE_DOUBLE);
         typed.set_double(value);
+    } else if (PIXEL_PROPERTIES.has(property)) {
+        typed.init(GObject.TYPE_INT);
+        typed.set_int(Math.round(value));
     } else {
         typed.init(GObject.TYPE_FLOAT);
         typed.set_float(value);
@@ -134,16 +139,23 @@ export function settle(actor: Clutter.Actor): void {
 
 export function spin(actor: Clutter.Actor): () => void {
     if (!St.Settings.get().enable_animations) return () => undefined;
-    actor.remove_all_transitions();
+    actor.remove_transition(ROTATION);
     actor.set_pivot_point(0.5, 0.5);
     actor.rotation_angle_z = 0;
-    actor.ease({rotationAngleZ: 360, duration: SPIN_MS, mode: Clutter.AnimationMode.LINEAR, repeatCount: -1});
+    const loop = new Clutter.PropertyTransition({
+        property_name: ROTATION,
+        duration: SPIN_MS,
+        progress_mode: Clutter.AnimationMode.LINEAR,
+        repeat_count: -1,
+    });
+    loop.set_from(typedValue(ROTATION, 0));
+    loop.set_to(typedValue(ROTATION, 360));
+    actor.add_transition(ROTATION, loop);
     return () => {
         const angle = actor.rotation_angle_z % 360;
-        actor.remove_all_transitions();
+        actor.remove_transition(ROTATION);
         actor.rotation_angle_z = angle;
-        actor.ease({
-            rotationAngleZ: 360,
+        actor.ease_property(ROTATION, 360, {
             duration: Math.round(((360 - angle) / 360) * SPIN_MS),
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onStopped: () => {

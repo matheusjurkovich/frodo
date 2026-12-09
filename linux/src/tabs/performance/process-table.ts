@@ -10,6 +10,7 @@ import {card} from '../../shared/ui/card.js';
 import {column, dimLabel, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Segmented} from '../../shared/ui/segmented.js';
+import {Skeleton} from '../../shared/ui/skeleton.js';
 import {ProcessConfirm} from './process-confirm.js';
 import {ProcessRow} from './process-row.js';
 import {IDLE_FOOTER, MONITOR_APPS, SORT_VALUE, SORTS, TOP} from './process-table.const.js';
@@ -22,7 +23,7 @@ export class ProcessTable implements Component {
     readonly #headers = row('frodo-perf-row frodo-perf-head');
     readonly #columns = new Map<SortKey, St.Label>();
     readonly #rows = column('frodo-perf-rows');
-    readonly #loading = dimLabel('Lendo o uso do sistema…');
+    readonly #loading = new Skeleton(TOP, 'frodo-perf-row');
     readonly #lines: ProcessRow[] = [];
     readonly #footer = dimLabel(IDLE_FOOTER);
     readonly #sorter: Segmented<SortKey>;
@@ -68,7 +69,7 @@ export class ProcessTable implements Component {
         this.#headers.add_child(label('', 'frodo-perf-col-action'));
         this.actor.add_child(this.#headers);
 
-        this.#rows.add_child(this.#loading);
+        this.#rows.add_child(this.#loading.actor);
         for (let index = 0; index < TOP; index++) {
             const line = new ProcessRow({
                 ask: process => {
@@ -110,7 +111,7 @@ export class ProcessTable implements Component {
     #paint(asking: number | null = null): void {
         this.#paintHeaders();
         const snapshot = this.#snapshot;
-        this.#loading.visible = snapshot === null;
+        this.#loading.actor.visible = snapshot === null;
         if (!snapshot) {
             for (const line of this.#lines) line.actor.visible = false;
             return;
@@ -180,6 +181,7 @@ export class ProcessTable implements Component {
         this.#destroyed = true;
         this.#closeConfirm();
         this.#disposables.dispose();
+        this.#loading.destroy();
         for (const line of this.#lines) line.destroy();
         this.actor.destroy();
     }

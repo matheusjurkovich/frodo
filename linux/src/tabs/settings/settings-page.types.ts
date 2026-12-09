@@ -8,4 +8,5 @@ export interface SettingsActions {
     readonly close: () => void;
     readonly grabKeyboard: (focus: Clutter.Actor) => void;
     readonly overlay: St.Widget;
+    readonly scroll: St.Adjustment;
 }

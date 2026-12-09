@@ -1,5 +1,6 @@
 import type {ClosedItem} from '../settings/schema-values.types.js';
-import type {QuotaItem, QuotaSpec} from './closed-items.types.js';
+import type {FrodoIconName} from '../shared/ui/icons.types.js';
+import type {QuotaItem, QuotaSpec, TextItem} from './closed-items.types.js';
 
 export const TEXT_ITEMS: readonly ClosedItem[] = [
     'battery',
@@ -33,4 +34,14 @@ export const QUOTA_PERIODS: Record<QuotaItem, string> = {
     'codex-session': 'de 5 h',
     'codex-weekly': 'da semana',
     'gemini-daily': 'de hoje',
+};
+
+export const TEXT_ITEM_ICONS: Record<TextItem, FrodoIconName | null> = {
+    battery: null,
+    ram: 'memory',
+    'claude-session': null,
+    'claude-weekly': null,
+    'codex-session': null,
+    'codex-weekly': null,
+    'gemini-daily': null,
 };

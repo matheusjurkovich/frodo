@@ -4,8 +4,9 @@ import type {AiProvider} from '../../shared/ai-provider.types.js';
 import {formatTokens} from '../../shared/format.js';
 import {Disposables} from '../../shared/disposables.js';
 import {card, cardHeading, cardTitle} from '../../shared/ui/card.js';
-import {column, dimLabel, label, row} from '../../shared/ui/layout.js';
+import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
+import {Skeleton} from '../../shared/ui/skeleton.js';
 import {swap} from '../../shared/ui/motion.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
 import {Segmented} from '../../shared/ui/segmented.js';
@@ -25,7 +26,7 @@ export class ConsumptionCard implements Component {
     readonly actor = card('frodo-consumption');
     readonly #transcripts: ConsumptionSource;
     readonly #period: Segmented<Period>;
-    readonly #loading = dimLabel('Lendo histórico…');
+    readonly #loading = new Skeleton(4, 'frodo-consumption-skeleton');
     readonly #body = column('frodo-consumption-body');
     readonly #stats = STATS.map(stat => ({...stat, value: label('', 'frodo-stat-value')}));
     readonly #chartTitle = label('', 'frodo-chart-title');
@@ -77,7 +78,7 @@ export class ConsumptionCard implements Component {
 
         for (const child of [stats, chart, this.#modelsSection, this.#projectsSection]) this.#body.add_child(child);
         this.actor.add_child(header);
-        this.actor.add_child(this.#loading);
+        this.actor.add_child(this.#loading.actor);
         this.actor.add_child(this.#body);
 
         this.#disposables.add(
@@ -113,7 +114,7 @@ export class ConsumptionCard implements Component {
         const source = this.#transcripts;
         const summary = source.summary(this.#selected, now);
         const reading = source.scanning && summary.sessions === 0 && source.summary('30d', now).sessions === 0;
-        this.#loading.visible = reading;
+        this.#loading.actor.visible = reading;
         this.#body.visible = !reading;
         if (reading) return;
 
@@ -134,6 +135,7 @@ export class ConsumptionCard implements Component {
     destroy(): void {
         this.#disposables.dispose();
         this.#period.destroy();
+        this.#loading.destroy();
         this.actor.destroy();
     }
 }

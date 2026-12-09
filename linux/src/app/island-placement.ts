@@ -2,7 +2,7 @@ import {alignX, anchorCenter, centerClamp, clamp, topEdgeSpan} from '../shared/g
 import type {EdgeSpan, Rect} from '../shared/geometry.types.js';
 import {horizontalOf, isBottom, isMiddle} from '../settings/schema-values.js';
 import type {HorizontalPosition} from '../settings/schema-values.types.js';
-import {EDGE_SPAN, FLOAT_GAP} from './island-placement.const.js';
+import {EDGE_SPAN, FLOAT_GAP, MAX_HEIGHT_SHARE} from './island-placement.const.js';
 import type {IslandPlacementDependencies, Point} from './island-placement.types.js';
 
 export class IslandPlacement {
@@ -85,9 +85,10 @@ export class IslandPlacement {
 
     available(): number {
         const area = this.workArea();
-        if (this.bottom) return this.#openEdge - area.y;
-        if (this.middle) return area.height;
-        return area.y + area.height - this.#openEdge;
+        const cap = Math.round(area.height * MAX_HEIGHT_SHARE);
+        if (this.bottom) return Math.min(cap, this.#openEdge - area.y);
+        if (this.middle) return cap;
+        return Math.min(cap, area.y + area.height - this.#openEdge);
     }
 
     #span(monitor: Rect): {x: number; width: number} {

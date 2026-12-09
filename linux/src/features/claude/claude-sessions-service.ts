@@ -70,7 +70,12 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
         this.#activate = activate;
         for (const dir of [this.#dir, pendingDir, this.#decisionsDir]) GLib.mkdir_with_parents(dir, 0o700);
         this.#alive = GLib.build_filenamev([root, 'alive']);
-        GLib.file_set_contents(this.#alive, `${this.#pid} gnome-shell\n`);
+        this.#syncAlive();
+        this.#disposables.add(
+            settings.onChanged('pill-decisions', () => {
+                this.#syncAlive();
+            }),
+        );
         this.#sessionsWatch = new WatchedDirectory(this.#dir, {
             read: (file, atMs) => this.#read(file, atMs),
             forget: file => this.#forget(file),
@@ -244,7 +249,16 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
         this.#hooks.destroy();
         this.#repo.destroy();
         this.#disposables.dispose();
-        if (readAlive(this.#alive)?.split(' ')[0] === this.#pid) GLib.unlink(this.#alive);
+        this.#dropAlive();
         this.clearListeners();
+    }
+
+    #syncAlive(): void {
+        if (this.#settings.pillDecisions) GLib.file_set_contents(this.#alive, `${this.#pid} gnome-shell\n`);
+        else this.#dropAlive();
+    }
+
+    #dropAlive(): void {
+        if (readAlive(this.#alive)?.split(' ')[0] === this.#pid) GLib.unlink(this.#alive);
     }
 }

@@ -19,6 +19,7 @@ export const CLOSED_ITEMS = [
     'gemini-daily',
     'extensions',
     'github',
+    'media',
 ] as const;
 
 export const PILL_POSITIONS = [
@@ -38,6 +39,7 @@ export const PEEK_EVERY_MINUTES = [5, 10, 15, 30] as const;
 export const PEEK_SECONDS = [5, 10, 15, 30] as const;
 export const MONITOR_MODES = ['primary', 'secondary', 'both'] as const;
 export const PILL_AI_ACTIVITIES = ['always', 'change', 'never'] as const;
+export const PILL_MEDIA_MODES = ['cover', 'cover-title', 'cover-album'] as const;
 export const SURFACE_STYLES = ['solid', 'frosted', 'clear'] as const;
 export const TAB_IDS = [
     'general',

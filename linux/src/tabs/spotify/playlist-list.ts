@@ -8,9 +8,10 @@ import {emptyState} from '../../shared/ui/card.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
+import {Skeleton} from '../../shared/ui/skeleton.js';
 import type {PlaylistListDependencies} from './playlist-list.types.js';
 import {ResultRow} from './result-row.js';
-import {NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE} from './spotify-page.const.js';
+import {NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE, SKELETON_ROWS} from './spotify-page.const.js';
 
 export class PlaylistList implements Component {
     readonly actor = column('frodo-spotify-playlists');
@@ -19,6 +20,7 @@ export class PlaylistList implements Component {
     readonly #list = column('frodo-spotify-list');
     readonly #empty = emptyState(NO_PLAYLISTS);
     readonly #error = wrappedLabel('', 'frodo-github-error');
+    readonly #skeleton = new Skeleton(SKELETON_ROWS, 'frodo-spotify-row frodo-spotify-skeleton');
     #rows: {playlist: SpotifyPlaylist; row: ResultRow}[] = [];
     #savedRow: ResultRow | null = null;
     #loaded = false;
@@ -34,13 +36,22 @@ export class PlaylistList implements Component {
         head.add_child(this.#count);
         this.#empty.visible = false;
         this.#error.visible = false;
-        for (const child of [head, this.#error, this.#list, this.#empty, wrappedLabel(PLAYLISTS_HINT, 'frodo-settings-hint')])
+        this.#skeleton.actor.visible = false;
+        for (const child of [
+            head,
+            this.#error,
+            this.#skeleton.actor,
+            this.#list,
+            this.#empty,
+            wrappedLabel(PLAYLISTS_HINT, 'frodo-settings-hint'),
+        ])
             this.actor.add_child(child);
     }
 
     async load(): Promise<void> {
         if (this.#loaded || this.#loading) return;
         this.#loading = true;
+        this.#skeleton.actor.visible = true;
         try {
             const [playlists, saved] = await Promise.all([
                 this.#deps.spotify.playlists(),
@@ -56,6 +67,7 @@ export class PlaylistList implements Component {
             this.#error.visible = true;
         } finally {
             this.#loading = false;
+            if (!this.#destroyed) this.#skeleton.actor.visible = false;
         }
     }
 
@@ -201,6 +213,7 @@ export class PlaylistList implements Component {
     destroy(): void {
         this.#destroyed = true;
         this.#clear();
+        this.#skeleton.destroy();
         this.actor.destroy();
     }
 }
