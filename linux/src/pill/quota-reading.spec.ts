@@ -42,6 +42,35 @@ describe('quotaReading', () => {
         expect(quotaReading('gemini-daily', sources(), 0)).toEqual({percent: 25, level: 'ok'});
     });
 
+    it('Claude fica crítico na regra própria, antes dos 95%', () => {
+        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 92)]}), 0)?.level).toBe('crit');
+        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 85)]}), 0)?.level).toBe('warn');
+    });
+
+    it('Claude segue o aviso da API mesmo com uso baixo', () => {
+        const warned = {...window('session', 10), apiLevel: 'warn' as const};
+        expect(quotaReading('claude-session', sources({claudeWindows: [warned]}), 0)?.level).toBe('warn');
+    });
+
+    it('Claude aparece mesmo com o assistente desligado', () => {
+        expect(quotaReading('claude-session', sources({providerEnabled: () => false}), 0)).toEqual({percent: 30, level: 'ok'});
+    });
+
+    it('Claude mostra o uso sem limitar a 100 e o restante arredondado', () => {
+        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 105)]}), 0)?.percent).toBe(105);
+        expect(quotaReading('claude-session', sources({claudeWindows: [window('session', 30.5)], showRemaining: true}), 0)?.percent).toBe(
+            69,
+        );
+    });
+
+    it('Codex fica em aviso até 95%', () => {
+        const codex = {
+            meters: (now: number) =>
+                codexMeters({plan: null, primary: {usedPercent: 92, windowMinutes: 300, resetsAt: now + 1}, secondary: null, at: now}, now),
+        };
+        expect(quotaReading('codex-session', sources({codex}), 0)).toEqual({percent: 92, level: 'warn'});
+    });
+
     it('provedor desativado ou sem dado não tem leitura', () => {
         expect(quotaReading('gemini-daily', sources({providerEnabled: () => false}), 0)).toBeNull();
         expect(quotaReading('codex-session', sources(), 0)).toBeNull();
