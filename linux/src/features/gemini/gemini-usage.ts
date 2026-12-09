@@ -2,7 +2,7 @@ import {capitalize} from '../../shared/format.js';
 import {count, isRecord} from '../../shared/json.js';
 import {addCell, hourStart} from '../../shared/consumption.js';
 import type {ModelGroups, UsageCell} from '../../shared/consumption.types.js';
-import {clockTime} from '../../shared/meter.js';
+import {clockTime, meterLevel} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
 import {PACIFIC, HASH, MINUTE_MS, DROPPED_WORDS, FAMILIES, GEMINI_PER_MINUTE_LIMIT} from './gemini-usage.const.js';
 import type {GeminiRequest, GeminiSession, GeminiQuota} from './gemini-usage.types.js';
@@ -170,19 +170,23 @@ export const geminiModels: ModelGroups = {order: FAMILIES, family: geminiFamily,
 export function geminiMeters(quota: GeminiQuota | null): Meter[] {
     if (!quota) return [];
     const count = (n: number): string => n.toLocaleString('pt-BR');
+    const daily = quota.limit > 0 ? (quota.requests / quota.limit) * 100 : 0;
+    const minute = (quota.perMinute / GEMINI_PER_MINUTE_LIMIT) * 100;
     return [
         {
             key: 'daily',
             label: 'Pedidos hoje (estimado)',
             short: 'Pedidos hoje',
-            percent: quota.limit > 0 ? (quota.requests / quota.limit) * 100 : 0,
+            percent: daily,
+            level: meterLevel(daily),
             note: `${count(quota.requests)} de ${count(quota.limit)} · reinicia às ${clockTime(quota.resetsAt)}`,
         },
         {
             key: 'minute',
             label: 'Pedidos por minuto (estimado)',
             short: 'Por minuto',
-            percent: (quota.perMinute / GEMINI_PER_MINUTE_LIMIT) * 100,
+            percent: minute,
+            level: meterLevel(minute),
             note: `${quota.perMinute} de ${GEMINI_PER_MINUTE_LIMIT} no último minuto`,
         },
     ];

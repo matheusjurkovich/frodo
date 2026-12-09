@@ -225,6 +225,18 @@ describe('conta e erros', () => {
         expect(claudeErrorMessage(500, null)).toBe('Erro do Claude (HTTP 500).');
     });
 
+    it('medidor do Claude traz o nível da regra do Claude', () => {
+        const base = {key: 'five_hour', label: 'Sessão', role: 'session', resetsAt: null, totalSeconds: null, isActive: true} as const;
+        const levels = claudeMeters(
+            [
+                {...base, utilization: 92, apiLevel: 'ok'},
+                {...base, key: 'seven_day', role: 'weekly', utilization: 10, apiLevel: 'warn'},
+            ],
+            0,
+        ).map(({level}) => level);
+        expect(levels).toEqual(['crit', 'warn']);
+    });
+
     it('resume sessão e semana como medidores', () => {
         const now = Date.UTC(2026, 9, 28, 12);
         const window = {totalSeconds: null, apiLevel: 'ok', isActive: true} as const;

@@ -114,6 +114,14 @@ describe('codex-usage', () => {
         expect(models.map(codexModels.label)).toEqual(['GPT-5.6 Sol', 'GPT-5 Codex', 'GPT-5.1 Codex Mini', 'o3']);
     });
 
+    it('medidor do Codex fica em aviso aos 80% e crítico aos 95%', () => {
+        const now = Date.UTC(2026, 9, 28, 12);
+        const at = (usedPercent: number): string | undefined =>
+            codexMeters({plan: null, primary: {usedPercent, windowMinutes: 300, resetsAt: now + 1}, secondary: null, at: now}, now)[0]
+                ?.level;
+        expect([at(79), at(92), at(95)]).toEqual(['ok', 'warn', 'crit']);
+    });
+
     it('converte as janelas em medidores e zera a que já reiniciou', () => {
         const now = Date.UTC(2026, 9, 28, 12);
         const meters = codexMeters(
