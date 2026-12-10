@@ -5,6 +5,8 @@ import {
     formatDuration,
     parseAccount,
     parseDevices,
+    mprisMetadata,
+    mprisStatus,
     parsePlayer,
     parsePlaylistItems,
     parsePlaylists,
@@ -227,5 +229,28 @@ describe('regra pura do Spotify', () => {
             expect(isPlayingTarget(playing, {kind: 'context', uri: 'spotify:playlist:p1', offsetUri: 'spotify:track:t9'})).toBeFalse();
             expect(isPlayingTarget(withPatch(playing, {playing: false}, 0), {kind: 'tracks', uris: ['spotify:track:t1']})).toBeFalse();
         });
+    });
+});
+
+describe('MPRIS do player do frodo', () => {
+    const playing = parsePlayer({is_playing: true, item: track()});
+
+    it('status segue o player: tocando, pausado ou parado sem faixa', () => {
+        expect(mprisStatus(playing)).toBe('Playing');
+        expect(mprisStatus(parsePlayer({is_playing: false, item: track()}))).toBe('Paused');
+        expect(mprisStatus(parsePlayer({is_playing: false}))).toBe('Stopped');
+        expect(mprisStatus(null)).toBe('Stopped');
+    });
+
+    it('metadados trazem faixa, artistas, álbum, capa e duração em microssegundos', () => {
+        expect(mprisMetadata(playing)).toEqual({
+            trackId: '/org/mpris/MediaPlayer2/frodo/track/t1',
+            title: 'Chuva de verão',
+            artist: 'Banda Aurora, Lia Marés',
+            album: 'Estações',
+            artUrl: 'p',
+            lengthUs: 221000000,
+        });
+        expect(mprisMetadata(null)).toBeNull();
     });
 });

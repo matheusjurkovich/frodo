@@ -90,3 +90,14 @@ export interface SavedTracks {
     readonly tracks: PlaylistTrack[];
     readonly total: number;
 }
+
+export type MprisStatus = 'Playing' | 'Paused' | 'Stopped';
+
+export interface MprisMetadata {
+    readonly trackId: string;
+    readonly title: string;
+    readonly artist: string;
+    readonly album: string;
+    readonly artUrl: string;
+    readonly lengthUs: number | null;
+}
