@@ -12,6 +12,7 @@ import {Disposables} from '../shared/disposables.js';
 import type {Disposer} from '../shared/disposables.types.js';
 import {Emitter} from '../shared/emitter.js';
 import {Timer} from '../shared/timer.js';
+import {beforeNextFrame} from '../shared/ui/next-frame.js';
 import type {IslandHandle} from '../shared/island-handle.types.js';
 import type {FrodoServices} from './services.types.js';
 import type {ActivityFeed} from '../pill/activity-feed.js';
@@ -89,16 +90,14 @@ export class Island extends Emitter<IslandEvents> implements IslandHandle {
                 this.#syncMemoryNeed();
             }),
         );
-        this.#disposables.signal(
-            pill,
-            pill.connect('notify::width', () => {
-                this.#positionFloating();
-            }),
-        );
+        const reposition = beforeNextFrame(pill, () => {
+            this.#positionFloating();
+        });
+        this.#disposables.signal(pill, pill.connect('notify::width', reposition));
         this.#disposables.signal(
             pill,
             pill.connect('notify::height', () => {
-                if (placement.bottom || placement.middle) this.#positionFloating();
+                if (placement.bottom || placement.middle) reposition();
             }),
         );
         this.#motion = this.#disposables.own(

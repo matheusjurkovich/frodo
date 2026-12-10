@@ -4,6 +4,7 @@ import type {TabId} from '../settings/schema-values.types.js';
 import {Emitter} from '../shared/emitter.js';
 import {chip, contentButton} from '../shared/ui/buttons.js';
 import {frodoIcon} from '../shared/ui/icons.js';
+import {beforeNextFrame} from '../shared/ui/next-frame.js';
 import {SlidingIndicator} from '../shared/ui/sliding-indicator.js';
 import {NAMED_TABS_MAX, TAB_SPECS} from './tab-bar.const.js';
 import type {TabItem} from './tab-bar.types.js';
@@ -36,9 +37,10 @@ export class TabBar extends Emitter<{selected: [TabId]}> {
                 },
                 {y_align: Clutter.ActorAlign.CENTER, accessible_name: label},
             );
-            button.connect('notify::allocation', () => {
+            const follow = beforeNextFrame(button, () => {
                 if (button === this.#selected) this.#indicator.place(this.#indicator.actor.get_transition('x') !== null);
             });
+            button.connect('notify::allocation', follow);
             this.#row.add_child(button);
             this.#items.set(id, {button, badge, label: text});
         }

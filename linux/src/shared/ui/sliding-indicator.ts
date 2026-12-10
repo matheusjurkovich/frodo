@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {SPRING} from '../spring.const.js';
 import {springEase} from './motion.js';
+import {beforeNextFrame} from './next-frame.js';
 
 export class SlidingIndicator {
     readonly actor: St.Widget;
@@ -17,9 +18,10 @@ export class SlidingIndicator {
             y_align: Clutter.ActorAlign.START,
             visible: false,
         });
-        row.connect('notify::allocation', () => {
+        const follow = beforeNextFrame(this.actor, () => {
             if (!this.actor.get_transition('x')) this.place(false);
         });
+        row.connect('notify::allocation', follow);
     }
 
     place(animate: boolean): void {

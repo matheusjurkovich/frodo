@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {segmentWidths} from '../geometry.js';
 import {allocatedWidth} from './layout.js';
+import {beforeNextFrame} from './next-frame.js';
 import type {Segment} from './segment-bar.types.js';
 
 export class SegmentBar {
@@ -22,9 +23,12 @@ export class SegmentBar {
         });
         this.actor.add_child(this.#fills);
         this.actor.add_child(this.#marker);
-        this.actor.connect('notify::width', () => {
-            this.#layout();
-        });
+        this.actor.connect(
+            'notify::width',
+            beforeNextFrame(this.actor, () => {
+                this.#layout();
+            }),
+        );
     }
 
     set segments(value: readonly Segment[]) {
