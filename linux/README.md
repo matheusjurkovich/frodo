@@ -121,7 +121,7 @@ Em tela cheia (um vídeo, um jogo) a pílula e a lingueta somem; a pílula só v
 
 ## Posição
 
-Em Configurações › Tela e posição, a grade 3×3 põe a ilha no topo ou embaixo (à esquerda, ao centro ou à direita) ou no meio de uma das laterais; o centro da tela fica de fora. No meio da lateral, a pílula fica vertical, com os itens empilhados, e a ilha abre centrada nela. A lingueta (com janela maximizada ou em tela cheia) sai da mesma borda em que a pílula está: do topo, de baixo ou da lateral. A ilha aberta ocupa no máximo 75% da altura da área útil e rola o resto; a barra lateral das configurações fica parada enquanto o conteúdo rola. A ilha sempre flutua dentro da área útil do monitor: no topo, logo abaixo da barra superior (ou colada no topo, com a barra oculta); embaixo, acima da dock, abrindo para cima. Nos cantos ela encosta na borda da tela; ao centro, fica a 6 px dela.
+Em Configurações › Tela e posição, a grade 3×3 põe a ilha no topo ou embaixo (à esquerda, ao centro ou à direita) ou no meio de uma das laterais; o centro da tela fica de fora. No meio da lateral, a pílula fica vertical, com os itens empilhados, e a ilha abre centrada nela. A lingueta (com janela maximizada ou em tela cheia) sai da mesma borda em que a pílula está: do topo, de baixo ou da lateral. A ilha aberta ocupa no máximo 75% da altura da área útil e rola o resto; o cabeçalho e a barra lateral das configurações ficam parados enquanto o conteúdo rola. A ilha sempre flutua dentro da área útil do monitor: no topo, logo abaixo da barra superior (ou colada no topo, com a barra oculta); embaixo, acima da dock, abrindo para cima. Nos cantos ela encosta na borda da tela; ao centro, fica a 6 px dela.
 
 ## Fundo
 
