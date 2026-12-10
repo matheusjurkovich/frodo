@@ -115,7 +115,7 @@ openTab}`). Nada global além de `Main` e `global` do shell.
 - Jasmine no `gjs`: `tests/entry.js` lista todo `src/**/*.spec.ts`, o esbuild empacota e o `gjs` executa. Não há lista
   para manter.
 - Spec ao lado do arquivo que testa, com o mesmo nome base (`claude-usage.ts` → `claude-usage.spec.ts`). Helper usado por dois
-  specs vai para `tests/fixtures.ts` (`createSettings`, `Changes`, `waitFor`, `tmpDir`, `writeFile`).
+  specs vai para `tests/fixtures.ts` (`createSettings`, `Changes`, `waitFor`, `tmpDir`, `writeFile`, `fakeTimers`).
 - O `entry.js` troca `resource:///org/gnome/shell/**/<nome>.js` por `tests/shell/<nome>.ts` e `gi://Shell`, `Meta`, `Clutter`,
   `St`, `UPowerGlib` e `Gvc` por `tests/shell/<Namespace>.ts` (stub que falta quebra o build). O spec importa o mesmo stub para
   configurar e inspecionar; stub só tem o que algum código testado toca. Schemas de fora do Frodo ficam em

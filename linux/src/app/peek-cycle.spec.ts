@@ -9,6 +9,10 @@ describe('PeekCycle', () => {
     let events: string[];
     let cycle: PeekCycle;
 
+    function armedMs(): number[] {
+        return [...timers.armed.values()].map(({ms}) => ms);
+    }
+
     beforeEach(() => {
         timers = fakeTimers();
         jasmine.clock().install();
@@ -48,7 +52,7 @@ describe('PeekCycle', () => {
         timers.fire(150_000);
         expect(events).toEqual(['start 15']);
         expect(cycle.peeking).toBeTrue();
-        expect([...timers.armed.values()].map(({ms}) => ms)).toEqual([15_000]);
+        expect(armedMs()).toEqual([15_000]);
     });
 
     it('no fim da espiada avisa e arma a próxima', () => {
@@ -58,7 +62,7 @@ describe('PeekCycle', () => {
         timers.fire(15_000);
         expect(events).toEqual(['start 15', 'end']);
         expect(cycle.peeking).toBeFalse();
-        expect([...timers.armed.values()].map(({ms}) => ms)).toEqual([585_000]);
+        expect(armedMs()).toEqual([585_000]);
     });
 
     it('com a ilha aberta ou alerta na pílula adia para o próximo horário', () => {
@@ -68,7 +72,7 @@ describe('PeekCycle', () => {
         timers.fire(150_000);
         expect(events).toEqual([]);
         expect(cycle.peeking).toBeFalse();
-        expect([...timers.armed.values()].map(({ms}) => ms)).toEqual([600_000]);
+        expect(armedMs()).toEqual([600_000]);
     });
 
     it('ao desativar cancela a espiada armada', () => {
@@ -103,7 +107,7 @@ describe('PeekCycle', () => {
         cycle.sync();
         state.everyMinutes = 15;
         cycle.rearm();
-        expect([...timers.armed.values()].map(({ms}) => ms)).toEqual([450_000]);
+        expect(armedMs()).toEqual([450_000]);
     });
 
     it('mudar as configurações no meio da espiada não a corta', () => {
@@ -112,6 +116,6 @@ describe('PeekCycle', () => {
         state.everyMinutes = 15;
         cycle.rearm();
         expect(cycle.peeking).toBeTrue();
-        expect([...timers.armed.values()].map(({ms}) => ms)).toEqual([15_000]);
+        expect(armedMs()).toEqual([15_000]);
     });
 });
