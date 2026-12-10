@@ -181,3 +181,37 @@ export function settle(ms = 0): Promise<void> {
         new Timer().once(ms, resolve);
     });
 }
+
+export interface Armed {
+    readonly ms: number;
+    readonly callback: () => void;
+}
+
+export interface FakeTimers {
+    readonly armed: Map<Timer, Armed>;
+    onceMs(): number[];
+    fire(ms: number): void;
+}
+
+export function fakeTimers(): FakeTimers {
+    const armed = new Map<Timer, Armed>();
+    const once = spyOn(Timer.prototype, 'once').and.callFake(function (this: Timer, ms: number, callback: () => void): void {
+        armed.set(this, {ms, callback});
+    });
+    spyOnProperty(Timer.prototype, 'active', 'get').and.callFake(function (this: Timer): boolean {
+        return armed.has(this);
+    });
+    spyOn(Timer.prototype, 'stop').and.callFake(function (this: Timer): void {
+        armed.delete(this);
+    });
+    return {
+        armed,
+        onceMs: (): number[] => once.calls.allArgs().map(([ms]) => ms),
+        fire: (ms: number): void => {
+            const entry = [...armed].find(([, candidate]) => candidate.ms === ms);
+            if (!entry) throw new Error(`nenhum timer de ${ms} ms armado`);
+            armed.delete(entry[0]);
+            entry[1].callback();
+        },
+    };
+}

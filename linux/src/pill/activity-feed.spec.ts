@@ -6,9 +6,9 @@ import type {NotificationBridgeEvents} from '../features/notifications/notificat
 import {ActivityFeed} from './activity-feed.js';
 import type {FeedSources} from './activity-feed.types.js';
 import {Emitter} from '../shared/emitter.js';
-import {Timer} from '../shared/timer.js';
 import type {FrodoSettings} from '../settings/frodo-settings.js';
-import {createSettings} from '../../tests/fixtures.js';
+import {createSettings, fakeTimers} from '../../tests/fixtures.js';
+import type {FakeTimers} from '../../tests/fixtures.js';
 
 class FakeRecording extends Emitter<{changed: []}> {
     startedAt: number | null = null;
@@ -130,40 +130,6 @@ function request(sessionId: string, name: string, since: number): PendingRequest
 
 function track(playing: boolean, title = 't'): MediaTrack {
     return {title, artist: 'a', album: '', coverUrl: '', lengthUs: null, app: 'p', playing, canPrevious: false, canNext: false};
-}
-
-interface Armed {
-    readonly ms: number;
-    readonly callback: () => void;
-}
-
-interface FakeTimers {
-    readonly armed: Map<Timer, Armed>;
-    onceMs(): number[];
-    fire(ms: number): void;
-}
-
-function fakeTimers(): FakeTimers {
-    const armed = new Map<Timer, Armed>();
-    const once = spyOn(Timer.prototype, 'once').and.callFake(function (this: Timer, ms: number, callback: () => void): void {
-        armed.set(this, {ms, callback});
-    });
-    spyOnProperty(Timer.prototype, 'active', 'get').and.callFake(function (this: Timer): boolean {
-        return armed.has(this);
-    });
-    spyOn(Timer.prototype, 'stop').and.callFake(function (this: Timer): void {
-        armed.delete(this);
-    });
-    return {
-        armed,
-        onceMs: (): number[] => once.calls.allArgs().map(([ms]) => ms),
-        fire: (ms: number): void => {
-            const entry = [...armed].find(([, candidate]) => candidate.ms === ms);
-            if (!entry) throw new Error(`nenhum timer de ${ms} ms armado`);
-            armed.delete(entry[0]);
-            entry[1].callback();
-        },
-    };
 }
 
 describe('ActivityFeed', () => {
