@@ -1,10 +1,12 @@
+import {Disposables} from '../shared/disposables.js';
 import {nextPeek} from '../shared/peek.js';
 import {Timer} from '../shared/timer.js';
 import type {PeekCycleDependencies} from './peek-cycle.types.js';
 
 export class PeekCycle {
     readonly #dependencies: PeekCycleDependencies;
-    readonly #timer = new Timer();
+    readonly #disposables = new Disposables();
+    readonly #timer = this.#disposables.own(new Timer());
     #peeking = false;
 
     constructor(dependencies: PeekCycleDependencies) {
@@ -54,6 +56,6 @@ export class PeekCycle {
     }
 
     destroy(): void {
-        this.#timer.stop();
+        this.#disposables.dispose();
     }
 }
