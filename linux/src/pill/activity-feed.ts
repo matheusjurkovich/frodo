@@ -10,6 +10,7 @@ import {Timer} from '../shared/timer.js';
 import {VOLUME_MS, FLASH_MS, SHOWN_MS, DECISION_MS} from './activity-feed.const.js';
 import {queued} from './activity-queue.js';
 import {pickFault} from './fault.js';
+import {playingTrack} from './media-item.js';
 import {KIND_POLICIES} from './activity-kinds.const.js';
 import type {PillActivity, FeedSources} from './activity-feed.types.js';
 import type {PillAiActivity} from '../settings/schema-values.types.js';
@@ -65,6 +66,7 @@ export class ActivityFeed extends Emitter<{changed: []}> {
     #volume: number | null = null;
     #current: PillActivity | null = null;
     #waiting: readonly PillActivity[] = [];
+    #releaseSpotify: (() => void) | null = null;
 
     constructor(sources: FeedSources) {
         super();
@@ -76,6 +78,18 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         this.#disposables.add(sources.sessions.on('changed', refresh));
         this.#disposables.add(sources.meetings.on('changed', refresh));
         this.#disposables.add(sources.media.on('changed', refresh));
+        this.#disposables.add(sources.spotify.on('changed', refresh));
+        this.#disposables.add(
+            sources.soloist.on('changed', () => {
+                this.#followSpotify();
+                refresh();
+            }),
+        );
+        this.#disposables.add(() => {
+            this.#releaseSpotify?.();
+            this.#releaseSpotify = null;
+        });
+        this.#followSpotify();
         this.#disposables.add(sources.github.on('changed', refresh));
         if (sources.faults.wifi) this.#disposables.add(sources.faults.wifi.on('changed', refresh));
         if (sources.faults.calendar) this.#disposables.add(sources.faults.calendar.on('changed', refresh));
@@ -166,7 +180,7 @@ export class ActivityFeed extends Emitter<{changed: []}> {
     }
 
     #candidates(): PillActivity[] {
-        const {recording, sessions, meetings, media, github, settings, faults} = this.#sources;
+        const {recording, sessions, meetings, media, spotify, github, settings, faults} = this.#sources;
         const now = Date.now();
         const candidates: PillActivity[] = [];
         if (recording.startedAt !== null) candidates.push({kind: 'recording', startedAt: recording.startedAt});
@@ -200,9 +214,18 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         if (this.#github) candidates.push(this.#github);
         if (this.#decision) candidates.push(this.#decision);
         if (this.#volume !== null) candidates.push({kind: 'volume', percent: this.#volume});
-        const track = media.current;
-        if (track?.playing) candidates.push({kind: 'media', track});
+        const playing = playingTrack(media.current, spotify.player);
+        if (playing) candidates.push({kind: 'media', track: playing.track, source: playing.source});
         return candidates;
+    }
+
+    #followSpotify(): void {
+        const {soloist, spotify} = this.#sources;
+        if (soloist.running && !this.#releaseSpotify) this.#releaseSpotify = spotify.watch();
+        else if (!soloist.running && this.#releaseSpotify) {
+            this.#releaseSpotify();
+            this.#releaseSpotify = null;
+        }
     }
 
     #showsWorking(session: SessionState, nowMs: number): boolean {

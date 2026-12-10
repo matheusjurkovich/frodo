@@ -1,6 +1,6 @@
 import type {MediaTrack} from '../features/media/media-service.types.js';
 import type {PlayerState} from '../features/spotify/spotify.types.js';
-import {mediaCaption, nowPlaying} from './media-item.js';
+import {mediaCaption, nowPlaying, playingTrack} from './media-item.js';
 
 const track: MediaTrack = {
     title: 'Noites de Outubro',
@@ -29,6 +29,7 @@ const frodo: PlayerState = {
         durationMs: 348000,
         imageUrl: 'https://i.scdn.co/capa',
         album: 'The Poison',
+        artist: 'Bullet For My Valentine',
     },
     contextUri: null,
 };
@@ -50,6 +51,27 @@ describe('media-item', () => {
 
     it('o player MPRIS tocando vence o Spotify do frodo', () => {
         expect(nowPlaying(track, frodo)?.title).toBe('Noites de Outubro');
+    });
+
+    it('o player do frodo vira faixa tocando, com o Spotify como fonte', () => {
+        expect(playingTrack(null, frodo)).toEqual({
+            source: 'spotify',
+            track: {
+                title: "Tears Don't Fall",
+                artist: 'Bullet For My Valentine',
+                album: 'The Poison',
+                coverUrl: 'https://i.scdn.co/capa',
+                lengthUs: 348000000,
+                app: 'Spotify',
+                playing: true,
+                canPrevious: true,
+                canNext: true,
+            },
+        });
+    });
+
+    it('player MPRIS tocando vem com o MPRIS como fonte', () => {
+        expect(playingTrack(track, frodo)).toEqual({source: 'mpris', track});
     });
 
     it('Spotify do frodo pausado ou sem faixa não entra', () => {

@@ -2,6 +2,7 @@ import type {DecidedRequest, PendingRequest, SessionState, SessionStatus} from '
 import type {GitHubServiceEvents, GitHubStatus} from '../features/github/github-service.types.js';
 import type {ClassifiedPr, PrKind} from '../features/github/github.types.js';
 import type {MediaTrack} from '../features/media/media-service.types.js';
+import type {PlayerState} from '../features/spotify/spotify.types.js';
 import type {NotificationBridgeEvents} from '../features/notifications/notification-bridge-service.types.js';
 import {ActivityFeed} from './activity-feed.js';
 import type {FeedSources} from './activity-feed.types.js';
@@ -109,6 +110,44 @@ class FakeMedia extends Emitter<{changed: []}> {
     }
 }
 
+class FakeSpotify extends Emitter<{changed: []}> {
+    player: PlayerState | null = null;
+    watchers = 0;
+
+    watch(): () => void {
+        this.watchers++;
+        return () => {
+            this.watchers--;
+        };
+    }
+
+    set(player: PlayerState | null): void {
+        this.player = player;
+        this.emit('changed');
+    }
+}
+
+class FakeSoloist extends Emitter<{changed: []}> {
+    running = false;
+
+    set(running: boolean): void {
+        this.running = running;
+        this.emit('changed');
+    }
+}
+
+function frodoPlaying(title: string): PlayerState {
+    return {
+        device: null,
+        playing: true,
+        shuffle: false,
+        repeat: 'off',
+        progressMs: 0,
+        item: {kind: 'track', id: 't', uri: 'spotify:track:t', title, subtitle: '', durationMs: null, imageUrl: null},
+        contextUri: null,
+    };
+}
+
 function session(id: string, status: SessionStatus, step = '', tool: string | null = null): SessionState {
     return {
         provider: 'claude',
@@ -140,6 +179,8 @@ describe('ActivityFeed', () => {
     let bridge: FakeBridge;
     let volume: FakeVolume;
     let media: FakeMedia;
+    let spotify: FakeSpotify;
+    let soloist: FakeSoloist;
     let github: FakeGitHub;
     let settings: FrodoSettings;
     let now: number;
@@ -169,6 +210,8 @@ describe('ActivityFeed', () => {
         bridge = new FakeBridge();
         volume = new FakeVolume();
         media = new FakeMedia();
+        spotify = new FakeSpotify();
+        soloist = new FakeSoloist();
         github = new FakeGitHub();
         settings = createSettings();
         now = 1_000_000;
@@ -180,6 +223,8 @@ describe('ActivityFeed', () => {
             bridge,
             volume,
             media,
+            spotify,
+            soloist,
             github,
             settings,
             faults: {wifi: null, calendar: null},
@@ -362,6 +407,8 @@ describe('ActivityFeed', () => {
             bridge,
             volume,
             media,
+            spotify,
+            soloist,
             github,
             settings,
             faults: {wifi: null, calendar: null},
@@ -439,6 +486,8 @@ describe('ActivityFeed', () => {
             bridge,
             volume,
             media,
+            spotify,
+            soloist,
             github,
             settings,
             faults: {wifi: null, calendar: null},
@@ -452,6 +501,21 @@ describe('ActivityFeed', () => {
         expect(feed.current).toBeNull();
         media.set(track(true));
         expect(feed.current?.kind).toBe('media');
+    });
+
+    it('o player do frodo tocando vira atividade de música com o Spotify como fonte', () => {
+        soloist.set(true);
+        spotify.set(frodoPlaying("Tears Don't Fall"));
+        const current = feed.current;
+        expect(current?.kind === 'media' ? [current.track.title, current.source] : null).toEqual(["Tears Don't Fall", 'spotify']);
+    });
+
+    it('olha o Spotify só enquanto o player do frodo está ligado', () => {
+        expect(spotify.watchers).toBe(0);
+        soloist.set(true);
+        expect(spotify.watchers).toBe(1);
+        soloist.set(false);
+        expect(spotify.watchers).toBe(0);
     });
 
     it('mídia aparece 5 s ao começar a tocar e some', () => {
@@ -484,6 +548,8 @@ describe('ActivityFeed', () => {
             bridge,
             volume,
             media,
+            spotify,
+            soloist,
             github,
             settings,
             faults: {wifi: null, calendar: null},

@@ -56,8 +56,15 @@ describe('sameSubject', () => {
     });
 
     it('música troca de assunto só com outra faixa', () => {
-        expect(sameSubject({kind: 'media', track: track('t', 'a.png')}, {kind: 'media', track: track('t', 'b.png')})).toBeTrue();
-        expect(sameSubject({kind: 'media', track: track('t')}, {kind: 'media', track: track('u')})).toBeFalse();
+        expect(
+            sameSubject(
+                {kind: 'media', track: track('t', 'a.png'), source: 'mpris'},
+                {kind: 'media', track: track('t', 'b.png'), source: 'mpris'},
+            ),
+        ).toBeTrue();
+        expect(
+            sameSubject({kind: 'media', track: track('t'), source: 'mpris'}, {kind: 'media', track: track('u'), source: 'mpris'}),
+        ).toBeFalse();
     });
 
     it('decisões do mesmo pedido são o mesmo assunto', () => {

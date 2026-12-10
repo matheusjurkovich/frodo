@@ -76,7 +76,19 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
     disposables.own(new QuotaAlerts({settings, claude, codex, gemini, notifier}));
     disposables.own(new GitHubNotifier({settings, github}));
     const feed = disposables.own(
-        new ActivityFeed({recording, sessions, meetings, bridge, volume, media, github, settings, faults: {wifi, calendar}}),
+        new ActivityFeed({
+            recording,
+            sessions,
+            meetings,
+            bridge,
+            volume,
+            media,
+            spotify,
+            soloist,
+            github,
+            settings,
+            faults: {wifi, calendar},
+        }),
     );
     return {
         settings,

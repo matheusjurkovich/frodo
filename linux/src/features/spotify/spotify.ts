@@ -69,6 +69,7 @@ export function parseTrack(value: unknown): SpotifyItem | null {
         durationMs: duration(field(value, 'duration_ms')),
         imageUrl: pickImage(field(value, 'album', 'images')),
         ...(album ? {album} : {}),
+        ...(artist ? {artist} : {}),
     };
 }
 

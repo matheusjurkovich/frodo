@@ -62,7 +62,7 @@ export class Pill extends Emitter<{rebuilt: []}> {
         this.#feed = feed;
         this.#settings = settings;
         this.#idle = new IdleView({settings, state, claude, codex, gemini, bridge, github, media, spotify, soloist});
-        this.#activity = new ActivityView({recording, sessions, media, github, actions});
+        this.#activity = new ActivityView({recording, sessions, media, spotify, github, actions});
         this.actor.add_child(this.#idle.actor);
         this.actor.add_child(this.#activity.actor);
         this.actor.add_child(this.#peek.actor);
