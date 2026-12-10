@@ -52,7 +52,7 @@ _Avoid_: estado ocioso, idle (que é status de sessão)
 Um dado mostrado no repouso: hora, data, bateria, RAM, uma cota, contagem de notificações, alertas do GitHub, mídia tocando e afins.
 
 **Mídia tocando** (`ClosedItem` `media`, `pill-media`):
-O item da pílula com a capa do que toca agora num player MPRIS (Spotify, YouTube Music e afins), sozinha, com a música ou com o álbum; some quando nada toca.
+O item da pílula com a capa do que toca agora num player MPRIS (Spotify, YouTube Music e afins) ou no player do frodo (Soloist, pela Web API), sozinha, com a música ou com o álbum; some quando nada toca.
 _Avoid_: música (é a atividade), player
 
 **Modo da pílula** (`ClosedMode`):

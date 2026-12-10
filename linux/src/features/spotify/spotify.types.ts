@@ -15,6 +15,7 @@ export interface SpotifyItem {
     readonly subtitle: string;
     readonly durationMs: number | null;
     readonly imageUrl: string | null;
+    readonly album?: string;
 }
 
 export interface SpotifyPlaylist extends SpotifyItem {

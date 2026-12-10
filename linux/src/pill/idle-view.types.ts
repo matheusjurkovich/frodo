@@ -3,6 +3,8 @@ import type {ClaudeService} from '../features/claude/claude-service.js';
 import type {CodexUsage} from '../features/codex/codex-service.js';
 import type {GitHubService} from '../features/github/github-service.js';
 import type {MediaService} from '../features/media/media-service.js';
+import type {SoloistService} from '../features/spotify/soloist-service.js';
+import type {SpotifyService} from '../features/spotify/spotify-service.js';
 import type {GeminiUsage} from '../features/gemini/gemini-service.js';
 import type {NotificationBridge} from '../features/notifications/notification-bridge-service.js';
 import type {FrodoSettings} from '../settings/frodo-settings.js';
@@ -18,6 +20,8 @@ export interface IdleViewDependencies {
     readonly bridge: NotificationBridge;
     readonly github: Pick<GitHubService, 'alertCount' | 'status' | 'on'>;
     readonly media: Pick<MediaService, 'current' | 'on'>;
+    readonly spotify: Pick<SpotifyService, 'player' | 'on' | 'watch'>;
+    readonly soloist: Pick<SoloistService, 'running' | 'on'>;
 }
 
 export interface Segment {

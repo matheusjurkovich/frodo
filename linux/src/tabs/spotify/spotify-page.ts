@@ -201,7 +201,7 @@ export class SpotifyPage implements Component {
             whileMapped(
                 this.actor,
                 () => {
-                    spotify.setWatching(true);
+                    this.#live.add(spotify.watch());
                     soloist.refresh();
                     this.#sync();
                     this.#now.start();
@@ -214,7 +214,6 @@ export class SpotifyPage implements Component {
                     }
                 },
                 () => {
-                    spotify.setWatching(false);
                     this.#now.stop();
                     this.#live.dispose();
                 },

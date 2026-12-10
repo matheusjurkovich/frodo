@@ -97,7 +97,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     #blockedUntil = 0;
     #searchRun = 0;
     #session = 0;
-    #watching = false;
+    #watchers = 0;
     #loadingAccount = false;
     readonly #sleeps = new Set<Timer>();
     #destroyed = false;
@@ -447,15 +447,21 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         });
     }
 
-    setWatching(watching: boolean): void {
-        if (watching === this.#watching) return;
-        this.#watching = watching;
-        if (watching) this.ensureAccount();
+    watch(): () => void {
+        this.#watchers++;
+        if (this.#watchers === 1) this.ensureAccount();
         this.#syncWatch();
+        let released = false;
+        return () => {
+            if (released) return;
+            released = true;
+            this.#watchers--;
+            this.#syncWatch();
+        };
     }
 
     #syncWatch(): void {
-        const on = this.#watching && this.#status === 'ready';
+        const on = this.#watchers > 0 && this.#status === 'ready';
         if (on === this.#watchTimer.active) return;
         if (!on) {
             this.#watchTimer.stop();
