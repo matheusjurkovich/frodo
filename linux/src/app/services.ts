@@ -9,6 +9,7 @@ import {GeminiUsage} from '../features/gemini/gemini-service.js';
 import {GitHubClient} from '../features/github/github-client.js';
 import {GitHubService} from '../features/github/github-service.js';
 import {SpotifyClient} from '../features/spotify/spotify-client.js';
+import {FrodoMpris} from '../features/spotify/frodo-mpris-service.js';
 import {SpotifyService} from '../features/spotify/spotify-service.js';
 import {SoloistClient} from '../features/spotify/soloist-client.js';
 import {SoloistService} from '../features/spotify/soloist-service.js';
@@ -69,6 +70,7 @@ export function createServices(gsettings: Gio.Settings, disposables: Disposables
             void soloist.stop();
         }),
     );
+    disposables.own(new FrodoMpris({spotify, soloist}));
     disposables.own(new MemoryAlert(state));
     disposables.own(new BatteryAlert(state));
     const notifier = disposables.own(new ProviderNotifier());

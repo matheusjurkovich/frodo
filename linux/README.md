@@ -65,7 +65,7 @@ Um alerta sai quando um PR entra num tipo ligado em "Alertar quando" (conflito, 
 
 ## Spotify
 
-A aba Spotify fala com a Web API do Spotify pela sua própria conta e exige Spotify Premium (o Spotify só deixa controlar o player com Premium). Ela pesquisa músicas, artistas, álbuns e playlists (10 por vez, com "Mais resultados"), lista Suas playlists e as Músicas curtidas, toca qualquer resultado e mostra Tocando agora (capa, progresso, aleatório, repetir e volume) e Tocando em, para passar a música para outro dispositivo. O Spotify só entrega a lista de faixas das suas playlists e das colaborativas; as de outras pessoas tocam inteiras.
+A aba Spotify fala com a Web API do Spotify pela sua própria conta e exige Spotify Premium (o Spotify só deixa controlar o player com Premium). Ela pesquisa músicas, artistas, álbuns e playlists (10 por vez, com "Mais resultados"), lista Suas playlists e as Músicas curtidas, toca qualquer resultado e mostra Tocando agora (capa, progresso, aleatório, repetir e volume) e Tocando em, para passar a música para outro dispositivo. O Spotify só entrega a lista de faixas das suas playlists e das colaborativas; as de outras pessoas tocam inteiras. Enquanto o player do frodo está ligado, ele aparece no sistema como player MPRIS ("frodo (Spotify)"): as teclas de mídia do teclado e o controle de mídia do GNOME tocam, pausam e trocam a faixa.
 
 Para conectar, o Spotify pede um app seu no [painel de desenvolvedor](https://developer.spotify.com/dashboard), em modo de desenvolvimento (até 5 usuários, todos com Premium):
 

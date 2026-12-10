@@ -25,3 +25,4 @@ export const ERROR_TEXT: Record<SpotifyErrorKind, string> = {
 };
 
 export const DEFAULT_RETRY_SECONDS = 5;
+export const MPRIS_TRACK_PATH = '/org/mpris/MediaPlayer2/frodo/track';

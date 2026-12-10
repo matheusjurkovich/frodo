@@ -1,6 +1,16 @@
 import {count, isRecord, text} from '../../shared/json.js';
-import {DEFAULT_RETRY_SECONDS, ERROR_TEXT, IMAGE_MIN_WIDTH, SEARCH_KINDS, SEARCH_LIMIT, SPOTIFY_API} from './spotify.const.js';
+import {
+    DEFAULT_RETRY_SECONDS,
+    ERROR_TEXT,
+    IMAGE_MIN_WIDTH,
+    MPRIS_TRACK_PATH,
+    SEARCH_KINDS,
+    SEARCH_LIMIT,
+    SPOTIFY_API,
+} from './spotify.const.js';
 import type {
+    MprisMetadata,
+    MprisStatus,
     PlayerPatch,
     PlayerState,
     PlaylistPage,
@@ -290,4 +300,22 @@ export function formatDuration(ms: number | null): string {
 
 export function findLocalDevice(devices: readonly SpotifyDevice[], names: readonly string[]): SpotifyDevice | null {
     return devices.find(device => names.includes(device.name) && !device.restricted) ?? null;
+}
+
+export function mprisStatus(player: PlayerState | null): MprisStatus {
+    if (!player?.item) return 'Stopped';
+    return player.playing ? 'Playing' : 'Paused';
+}
+
+export function mprisMetadata(player: PlayerState | null): MprisMetadata | null {
+    const item = player?.item;
+    if (!item) return null;
+    return {
+        trackId: `${MPRIS_TRACK_PATH}/${item.id.replace(/[^A-Za-z0-9_]/g, '_')}`,
+        title: item.title,
+        artist: item.artist ?? '',
+        album: item.album ?? '',
+        artUrl: item.imageUrl ?? '',
+        lengthUs: item.durationMs === null ? null : item.durationMs * 1000,
+    };
 }
