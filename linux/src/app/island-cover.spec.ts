@@ -36,7 +36,14 @@ describe('pillCover', () => {
     });
 
     it('não trata outras atividades como alerta', () => {
-        expect(pillCover({...FREE, fullscreen: true, kind: 'media'}).pillWanted).toBeFalse();
+        for (const kind of ['recording', 'volume', 'fault', 'meeting', 'github', 'media', 'claude-working'] as const) {
+            expect(pillCover({...FREE, maximized: true, kind}).pillWanted)
+                .withContext(kind)
+                .toBeFalse();
+            expect(pillCover({...FREE, fullscreen: true, kind}).pillWanted)
+                .withContext(kind)
+                .toBeFalse();
+        }
     });
 
     it('mostra a pílula durante a espiada da hora em tela cheia', () => {

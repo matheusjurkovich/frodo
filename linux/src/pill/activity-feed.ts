@@ -10,7 +10,9 @@ import {Timer} from '../shared/timer.js';
 import {VOLUME_MS, FLASH_MS, SHOWN_MS, DECISION_MS} from './activity-feed.const.js';
 import {queued} from './activity-queue.js';
 import {pickFault} from './fault.js';
+import {KIND_POLICIES} from './activity-kinds.const.js';
 import type {PillActivity, FeedSources} from './activity-feed.types.js';
+import type {PillAiActivity} from '../settings/schema-values.types.js';
 
 function identity(activity: PillActivity): readonly unknown[] {
     switch (activity.kind) {
@@ -145,7 +147,7 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         this.#queue = [];
         this.#notification = null;
         this.#volume = null;
-        this.#seen = this.#transient().filter(({kind}) => kind !== 'claude-permission' && kind !== 'decision');
+        this.#seen = this.#transient().filter(({kind}) => !KIND_POLICIES[kind].staysWhenOpening);
         this.#refresh();
     }
 
@@ -239,23 +241,26 @@ export class ActivityFeed extends Emitter<{changed: []}> {
             this.#gate.shown(current.session.sessionId, Date.now());
             this.#held = current;
         }
-        if (current?.kind === 'claude-working' && mode === 'always') this.#shownTimer.stop();
-        else if (
-            current &&
-            current.kind !== 'notification' &&
-            current.kind !== 'volume' &&
-            current.kind !== 'github' &&
-            current.kind !== 'decision' &&
-            (current.kind !== 'fault' || !current.resting) &&
-            current.kind !== 'claude-permission'
-        )
-            this.#shownTimer.once(current.kind === 'claude-working' ? STEP_SHOWN_MS : SHOWN_MS, () => {
+        if (current && this.#timed(current, mode))
+            this.#shownTimer.once(KIND_POLICIES[current.kind].lifetime === 'step' ? STEP_SHOWN_MS : SHOWN_MS, () => {
                 this.#seen.push(current);
                 if (this.#held === current) this.#held = null;
                 this.#refresh();
             });
         else this.#shownTimer.stop();
         this.emit('changed');
+    }
+
+    #timed(activity: PillActivity, mode: PillAiActivity): boolean {
+        switch (KIND_POLICIES[activity.kind].lifetime) {
+            case 'shown':
+                return activity.kind !== 'fault' || !activity.resting;
+            case 'step':
+                return mode !== 'always';
+            case 'source':
+            case 'until-decided':
+                return false;
+        }
     }
 
     destroy(): void {

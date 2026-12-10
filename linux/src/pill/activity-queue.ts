@@ -1,8 +1,9 @@
 import type {PillActivity} from './activity-feed.types.js';
-import {OVERLAY_KINDS, QUEUE_NAMES} from './activity-queue.const.js';
+import {KIND_POLICIES} from './activity-kinds.const.js';
+import {QUEUE_NAMES} from './activity-queue.const.js';
 
 export function queued(unseen: readonly PillActivity[], current: PillActivity | null): PillActivity[] {
-    return unseen.filter(activity => activity !== current && !OVERLAY_KINDS.includes(activity.kind));
+    return unseen.filter(activity => activity !== current && !KIND_POLICIES[activity.kind].overlay);
 }
 
 function name(activity: PillActivity): string {
