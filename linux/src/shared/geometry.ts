@@ -47,3 +47,7 @@ export function barHeight(value: number, max: number, future: boolean): number {
 export function pinnedOffset(scrolled: number, start: number, room: number): number {
     return clamp(scrolled - start, 0, room);
 }
+
+export function fitInside(natural: number, outerTarget: number, outerFrom: number, innerFrom: number): number {
+    return Math.min(natural, outerTarget - (outerFrom - innerFrom));
+}
