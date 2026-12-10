@@ -11,6 +11,8 @@ Guia do monorepo para o Claude Code. Cada plataforma tem o próprio guia; leia o
 | `shared/`            | Hook do Claude Code (`hooks/`) e ícones (`icons/`), usados pelas duas         |
 | `docs/superpowers/`  | Specs (`specs/`) e planos (`plans/`) de mudanças grandes, com prefixo de data |
 | `.github/workflows/` | `ci-<plataforma>.yml`, `release-please.yml` (Linux) e `release-macos.yml`     |
+| `GLOSSARY.md`        | Vocabulário do domínio e ambiguidades abertas                                 |
+| `docs/adr/`          | Decisões de arquitetura (ADRs)                                                |
 | `DESIGN.md`          | Design system: tokens (cor, fonte, raio, espaço) e componentes das telas      |
 | `LICENSE`            | GPL-2.0                                                                       |
 
@@ -46,7 +48,7 @@ Bug achado no meio de outra mudança vira issue à parte, com a reprodução ver
 
 Regras decididas na revisão de arquitetura de dezembro de 2026; os guias das plataformas dizem onde cada uma mora.
 
-- **Decisão separada da cola.** Quando e se algo acontece (prioridade, prazo, cobertura, espiada, hover) é regra pura num módulo testado sem shell e sem janela; o código de UI (St, SwiftUI, AppKit) só aplica o resultado. UI sem teste unitário é cola fina, conferida no shell headless ou no `--snapshot`.
+- **Decisão separada da cola.** Quando e se algo acontece (prioridade, prazo, cobertura, espiada, hover) é regra num módulo testável sem shell e sem janela (timer espionado, relógio manual); o código de UI (St, SwiftUI, AppKit) só aplica o resultado. UI sem teste unitário é cola fina, conferida no shell headless ou no `--snapshot`.
 - **Fato por tipo mora no dono.** O que varia por tipo de atividade fica numa tabela exaustiva por tipo (tipo novo sem entrada não compila); o que varia por assistente fica no próprio dado que ele entrega (o `Meter` traz `level`). Os consumidores só leem o fato pronto.
 - **Seam com dois adaptadores.** Porta nova só quando há produção e teste (ou duas implementações reais) atrás dela; um adaptador só é indireção.
 - **Um PR por módulo.** Refatoração entra em PRs pequenos, um módulo por vez, cada um com os testes que o cobrem antes.

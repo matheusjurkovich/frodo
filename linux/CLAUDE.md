@@ -127,7 +127,7 @@ openTab}`). Nada global além de `Main` e `global` do shell.
   `.build/` com backend em memória.
 - Nome de teste em pt-BR, descrevendo o comportamento.
 - UI St não tem teste unitário: confira no shell headless (abaixo).
-- Ciclo de TDD e caracterização: `../CLAUDE.md`, seção TDD. Lógica presa em código St sai para um módulo puro antes do teste (`app/peek-cycle.ts` é o exemplo); relógio falso com `fakeTimers()` (`tests/fixtures.ts`).
+- Ciclo de TDD e caracterização: `../CLAUDE.md`, seção TDD. Lógica presa em código St sai para um módulo testável sem shell antes do teste.
 
 ## Comandos
 
