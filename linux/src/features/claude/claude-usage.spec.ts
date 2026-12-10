@@ -178,6 +178,18 @@ describe('displayLevel', () => {
     it('mantém o crítico da API', () => {
         expect(displayLevel({...base, utilization: 62, apiLevel: 'crit'}, now)).toBe('crit');
     });
+
+    it('medidor do Claude traz o nível da regra do Claude', () => {
+        const session = {key: 'five_hour', label: 'Sessão', role: 'session', resetsAt: null, totalSeconds: null, isActive: true} as const;
+        const levels = claudeMeters(
+            [
+                {...session, utilization: 92, apiLevel: 'ok'},
+                {...session, key: 'seven_day', role: 'weekly', utilization: 10, apiLevel: 'warn'},
+            ],
+            0,
+        ).map(({level}) => level);
+        expect(levels).toEqual(['crit', 'warn']);
+    });
 });
 
 describe('tempos', () => {
@@ -223,18 +235,6 @@ describe('conta e erros', () => {
         expect(claudeErrorMessage(429, null)).toBe('Limite de requisições do Claude; tentando de novo em breve.');
         expect(claudeErrorMessage(null, null)).toBe('Não foi possível falar com o Claude.');
         expect(claudeErrorMessage(500, null)).toBe('Erro do Claude (HTTP 500).');
-    });
-
-    it('medidor do Claude traz o nível da regra do Claude', () => {
-        const base = {key: 'five_hour', label: 'Sessão', role: 'session', resetsAt: null, totalSeconds: null, isActive: true} as const;
-        const levels = claudeMeters(
-            [
-                {...base, utilization: 92, apiLevel: 'ok'},
-                {...base, key: 'seven_day', role: 'weekly', utilization: 10, apiLevel: 'warn'},
-            ],
-            0,
-        ).map(({level}) => level);
-        expect(levels).toEqual(['crit', 'warn']);
     });
 
     it('resume sessão e semana como medidores', () => {
