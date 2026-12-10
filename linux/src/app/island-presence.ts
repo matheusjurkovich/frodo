@@ -1,27 +1,39 @@
 import Clutter from 'gi://Clutter';
 import {onWindowCoverChanged, windowCover} from '../shared/shell-internals.js';
 import {Disposables} from '../shared/disposables.js';
-import {nextPeek} from '../shared/peek.js';
 import {PILL_SOFT_SPRING, PILL_SPRING} from '../shared/spring.const.js';
-import {Timer} from '../shared/timer.js';
 import {springEase} from '../shared/ui/motion.js';
 import {pillCover, tongueVisible} from './island-cover.js';
+import {PeekCycle} from './peek-cycle.js';
 import {FADE_IN_MS} from './island-presence.const.js';
 import type {IslandPresenceDependencies} from './island-presence.types.js';
 
 export class IslandPresence {
     readonly #dependencies: IslandPresenceDependencies;
     readonly #disposables = new Disposables();
-    readonly #peekTimer = this.#disposables.own(new Timer());
+    readonly #peek: PeekCycle;
     #covered = false;
     #fullscreen = false;
-    #peeking = false;
     #pillWanted = true;
     #edge: string | null = null;
 
     constructor(dependencies: IslandPresenceDependencies) {
         this.#dependencies = dependencies;
         const {settings, feed, tongue} = dependencies;
+        this.#peek = this.#disposables.own(
+            new PeekCycle({
+                active: () => this.#fullscreen && settings.peekClock,
+                everyMinutes: () => settings.peekEveryMinutes,
+                seconds: () => settings.peekSeconds,
+                canStart: () => !this.#pillWanted && !dependencies.isOpen(),
+                start: seconds => {
+                    this.#startPeek(seconds);
+                },
+                end: () => {
+                    this.#endPeek();
+                },
+            }),
+        );
         tongue.connect('destroy', () => {
             this.#disposables.dispose();
         });
@@ -42,8 +54,7 @@ export class IslandPresence {
         );
         this.#disposables.add(
             settings.onChanged(['peek-clock', 'peek-every-minutes', 'peek-seconds'], () => {
-                if (!this.#peeking) this.#peekTimer.stop();
-                this.#schedulePeek();
+                this.#peek.rearm();
             }),
         );
     }
@@ -58,11 +69,17 @@ export class IslandPresence {
         const fullscreen = cover.fullscreen;
         const alwaysShowPill = settings.alwaysShowPill;
         const maximized = !fullscreen && !alwaysShowPill && cover.maximized;
-        const {covered, pillWanted} = pillCover({fullscreen, maximized, alwaysShowPill, kind: feed.current?.kind, peeking: this.#peeking});
+        const {covered, pillWanted} = pillCover({
+            fullscreen,
+            maximized,
+            alwaysShowPill,
+            kind: feed.current?.kind,
+            peeking: this.#peek.peeking,
+        });
         const entering = covered && !this.#covered;
         this.#covered = covered;
         this.#fullscreen = fullscreen;
-        this.#schedulePeek();
+        this.#peek.sync();
         this.#showPill(pillWanted, !fullscreen && !this.#dependencies.isOpen());
         if (entering) {
             feed.cancelTransient();
@@ -105,46 +122,20 @@ export class IslandPresence {
         this.#disposables.dispose();
     }
 
-    #schedulePeek(): void {
-        const {settings} = this.#dependencies;
-        if (!this.#fullscreen || !settings.peekClock) {
-            this.#peekTimer.stop();
-            this.#endPeek();
-            return;
-        }
-        if (this.#peeking || this.#peekTimer.active) return;
-        const now = new Date();
-        this.#peekTimer.once(nextPeek(now, settings.peekEveryMinutes).getTime() - now.getTime(), () => {
-            this.#startPeek();
-        });
-    }
-
-    #startPeek(): void {
-        if (this.#pillWanted || this.#dependencies.isOpen()) {
-            this.#schedulePeek();
-            return;
-        }
-        const seconds = this.#dependencies.settings.peekSeconds;
-        this.#peeking = true;
+    #startPeek(seconds: number): void {
         this.#dependencies.pill.setPeek(seconds);
         this.finishConceal();
         this.#showPill(true, true);
         this.syncTongue();
-        this.#peekTimer.once(seconds * 1000, () => {
-            this.#endPeek();
-            this.#schedulePeek();
-        });
     }
 
     #endPeek(): void {
-        if (!this.#peeking) return;
-        this.#peeking = false;
         if (this.#fullscreen) this.#showPill(false, !this.#dependencies.isOpen());
         else this.#dependencies.pill.setPeek(null);
     }
 
     #showPill(wanted: boolean, animate: boolean): void {
-        if (wanted && !this.#peeking) this.#dependencies.pill.setPeek(null);
+        if (wanted && !this.#peek.peeking) this.#dependencies.pill.setPeek(null);
         if (wanted === this.#pillWanted) return;
         this.#pillWanted = wanted;
         const pill = this.#dependencies.pill.actor;
