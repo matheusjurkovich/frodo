@@ -89,6 +89,9 @@ Quem precisa dele recebe pelo construtor.
   animada por `reveal`/`follow` treme.
 - Altura ou largura fracionária durante uma animação faz os pais arredondarem para cima e para baixo a cada quadro, e o
   vizinho treme 1 px. `springEase` anima `width` e `height` em inteiros (`PIXEL_PROPERTIES`); não anime tamanho por fora dele.
+- Altura fixa (`height`) também vira altura mínima, e o `max-height` do St só limita a natural. Animar a altura fixa do scroll
+  da ilha fazia a ilha aberta passar do teto durante a troca de aba; por isso `morphSize(…, within)` anima a altura natural e
+  limita o alvo ao que cabe no pai (`fitInside`).
 - Mexer em layout (posição, tamanho, `show`, trocar filho de pai) dentro de `notify::allocation`, `notify::width` ou
   `notify::height` acontece no meio da passada de layout: o ator só é alocado no quadro seguinte, o Clutter avisa "Can't
   update stage views … needs an allocation" e o quadro sai com o ator fora do lugar. Adie com `beforeNextFrame`

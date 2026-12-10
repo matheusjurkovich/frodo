@@ -35,6 +35,7 @@ export class PanelContent {
         child: this.#stack,
     });
     readonly #disposables = new Disposables();
+    readonly #panel: Clutter.Actor;
     #power: PowerMenu | null = null;
     #view: PanelView = {kind: 'tab', tab: TAB_IDS[0]};
     #lastTab: TabId = TAB_IDS[0];
@@ -44,6 +45,7 @@ export class PanelContent {
     constructor(dependencies: PanelDependencies) {
         const {island, claude, sessions, codex, gemini, settings, state, bridge, recording, github, spotify, soloist, media} = dependencies;
         this.#settings = settings;
+        this.#panel = dependencies.panel;
 
         this.#tabBar = new TabBar();
         this.#header = new Header(
@@ -141,6 +143,8 @@ export class PanelContent {
         if (tab) this.#lastTab = tab;
         if (animate && from !== to && this.actor.mapped) this.#slide(from, to, direction);
         else {
+            this.#scroll.remove_transition('natural-height');
+            this.#scroll.natural_height_set = false;
             for (const page of this.#allActors()) {
                 settle(page);
                 page.visible = page === to;
@@ -167,6 +171,7 @@ export class PanelContent {
             },
             SPRING,
             HEIGHT_AXIS,
+            this.#panel,
         );
         from.show();
         slideOut(from, direction, () => {

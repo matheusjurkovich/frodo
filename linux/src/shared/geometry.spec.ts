@@ -1,4 +1,4 @@
-import {alignX, anchorCenter, barHeight, centerClamp, clamp, pinnedOffset, segmentWidths, topEdgeSpan} from './geometry.js';
+import {alignX, anchorCenter, barHeight, centerClamp, clamp, fitInside, pinnedOffset, segmentWidths, topEdgeSpan} from './geometry.js';
 
 describe('geometry', () => {
     it('centraliza o painel na pílula dentro do monitor', () => {
@@ -86,5 +86,15 @@ describe('pinnedOffset', () => {
 
     it('elemento fixo para no fim do espaço que o contêiner dá', () => {
         expect(pinnedOffset(900, 150, 500)).toBe(500);
+    });
+});
+
+describe('fitInside', () => {
+    it('filho animado para no que sobra dentro do pai limitado', () => {
+        expect(fitInside(3128, 810, 531, 400)).toBe(679);
+    });
+
+    it('filho que cabe anima até a altura natural', () => {
+        expect(fitInside(300, 810, 531, 400)).toBe(300);
     });
 });

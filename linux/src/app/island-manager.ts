@@ -69,7 +69,7 @@ export class IslandManager {
             island.on('opening', () => {
                 for (const other of this.#entries) if (other.island !== island) other.island.close();
             });
-            const content = new PanelContent({...this.#dependencies, island});
+            const content = new PanelContent({...this.#dependencies, island, panel: island.panel});
             island.setContent(content.actor);
             island.on('tabRequested', (tab, target) => {
                 content.showOnNextOpen(tab, target ?? undefined);

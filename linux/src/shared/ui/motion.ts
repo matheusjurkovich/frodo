@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import St from 'gi://St';
+import {fitInside} from '../geometry.js';
 import {springProgress} from '../spring.js';
 import {FIRM_SPRING, SPRING} from '../spring.const.js';
 import type {Spring} from '../spring.types.js';
@@ -8,6 +9,8 @@ import {
     DOUBLE_PROPERTIES,
     PIXEL_PROPERTIES,
     ROTATION,
+    NATURAL_PROPERTIES,
+    NATURAL_KEYS,
     SPRING_KEYS,
     BOTH_AXES,
     FADE_OUT_SCALE,
@@ -101,34 +104,49 @@ function axesOf(axes: Axes): Axis[] {
     return (['width', 'height'] as const).filter(axis => axes[axis]);
 }
 
-function setAxis(actor: Clutter.Actor, axis: Axis, value: number): void {
-    if (axis === 'width') actor.width = value;
+function setAxis(actor: Clutter.Actor, axis: Axis, value: number, natural: boolean): void {
+    if (natural && axis === 'width') {
+        if (value < 0) actor.natural_width_set = false;
+        else actor.natural_width = value;
+    } else if (natural) {
+        if (value < 0) actor.natural_height_set = false;
+        else actor.natural_height = value;
+    } else if (axis === 'width') actor.width = value;
     else actor.height = value;
 }
 
-export function morphSize(actor: Clutter.Actor, change: () => void, spring: Spring, axes: Axes = BOTH_AXES): void {
+export function morphSize(
+    actor: Clutter.Actor,
+    change: () => void,
+    spring: Spring,
+    axes: Axes = BOTH_AXES,
+    within: Clutter.Actor | null = null,
+): void {
+    const natural = within !== null;
     const animate = actor.mapped;
     const box = actor.allocation;
     const from = animate ? {width: box.get_width(), height: box.get_height()} : {width: 0, height: 0};
+    const outerFrom = within?.allocation.get_height() ?? 0;
     const listed = axesOf(axes);
     for (const axis of listed) {
-        actor.remove_transition(axis);
-        setAxis(actor, axis, -1);
+        actor.remove_transition(natural ? NATURAL_PROPERTIES[axis] : axis);
+        setAxis(actor, axis, -1, natural);
     }
     change();
     if (!animate) return;
     const [, width] = actor.get_preferred_width(-1);
     const [, height] = actor.get_preferred_height(axes.width ? width : from.width);
-    const target = {width, height};
+    const outerTarget = within ? within.get_preferred_height(within.allocation.get_width())[1] : 0;
+    const target = {width, height: within ? fitInside(height, outerTarget, outerFrom, from.height) : height};
     const changed = listed.filter(axis => Math.round(from[axis]) !== Math.round(target[axis]));
     if (changed.length === 0) return;
     const props: SpringProps = {};
     for (const axis of changed) {
-        setAxis(actor, axis, from[axis]);
-        props[axis] = target[axis];
+        setAxis(actor, axis, from[axis], natural);
+        props[natural ? NATURAL_KEYS[axis] : axis] = target[axis];
     }
     springEase(actor, props, spring, () => {
-        for (const axis of changed) setAxis(actor, axis, -1);
+        for (const axis of changed) setAxis(actor, axis, -1, natural);
     });
 }
 
