@@ -6,7 +6,7 @@ Nenhum assistente publica uma API estável de cota, então cada um é lido de um
 - **Codex:** cauda do arquivo de rollout mais recente que tem `rate_limits`; janela já reiniciada vale 0%.
 - **Gemini:** não informa cota. Cada resposta com tokens conta como um pedido contra um limite diário escolhido pelo usuário, que reinicia à meia-noite do Pacífico.
 
-Pílula, aba e avisos não conhecem essas diferenças: cada feature converte o próprio dado em `Meter`.
+Cada feature converte o próprio dado em `Meter` (`claudeMeters`, `codexMeters`, `geminiMeters`).
 
 ## Consequences
 
