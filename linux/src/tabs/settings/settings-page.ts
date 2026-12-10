@@ -61,7 +61,8 @@ export class SettingsPage implements Component {
             agenda: () => new AgendaSection({settings, close: actions.close}),
         };
 
-        this.actor.add_child(backHeader('Configurações', actions.back));
+        const header = backHeader('Configurações', actions.back);
+        this.actor.add_child(header);
         const body = row('frodo-settings-body');
         const nav = column('frodo-settings-nav');
         nav.x_expand = false;
@@ -87,7 +88,12 @@ export class SettingsPage implements Component {
         body.add_child(content);
         this.actor.add_child(body);
         const pin = (): void => {
-            nav.translation_y = pinnedOffset(actions.scroll.value, this.actor.y + body.y + nav.y, body.height - nav.y - nav.height);
+            const scrolled = actions.scroll.value;
+            const lift = pinnedOffset(scrolled, 0, this.actor.height - header.y - header.height);
+            header.translation_y = lift;
+            nav.translation_y = pinnedOffset(scrolled, 0, body.height - nav.y - nav.height);
+            if (lift > 0) body.set_clip(0, lift, body.width, Math.max(0, body.height - lift));
+            else body.remove_clip();
         };
         this.#disposables.signal(actions.scroll, actions.scroll.connect('notify::value', pin));
         this.#disposables.signal(body, body.connect('notify::height', pin));
