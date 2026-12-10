@@ -6,6 +6,7 @@ import St from 'gi://St';
 import {Disposables} from '../shared/disposables.js';
 import {FIRM_SPRING, GENTLE_SPRING} from '../shared/spring.const.js';
 import {settle, springEase} from '../shared/ui/motion.js';
+import {beforeNextFrame} from '../shared/ui/next-frame.js';
 import type {IslandPlacement} from './island-placement.js';
 import {
     BLUR,
@@ -63,16 +64,14 @@ export class IslandMotion {
         this.#disposables.signal(
             panel,
             panel.connect('notify::width', () => {
-                this.#recenterPanel();
+                this.#queueRecenter();
             }),
         );
-        this.#disposables.signal(
-            panel,
-            panel.connect('notify::height', () => {
-                if (this.#dependencies.isOpen() && (this.#placement.bottom || this.#placement.middle))
-                    panel.y = this.#placement.panelY(panel.height);
-            }),
-        );
+        const follow = beforeNextFrame(panel, () => {
+            if (this.#dependencies.isOpen() && (this.#placement.bottom || this.#placement.middle))
+                panel.y = this.#placement.panelY(panel.height);
+        });
+        this.#disposables.signal(panel, panel.connect('notify::height', follow));
     }
 
     open(): void {

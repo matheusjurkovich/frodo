@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {allocatedWidth} from './layout.js';
 import type {Component} from './lifecycle.types.js';
+import {beforeNextFrame} from './next-frame.js';
 import {WRAP_SPACING} from './wrap.const.js';
 
 function rowBox(): St.BoxLayout {
@@ -18,9 +19,10 @@ export class Wrap implements Component {
         this.#items = items;
         this.#rows = [];
         this.#apply([items.length]);
-        this.actor.connect('notify::width', () => {
+        const queueReflow = beforeNextFrame(this.actor, () => {
             this.reflow();
         });
+        this.actor.connect('notify::width', queueReflow);
     }
 
     setItems(items: readonly Clutter.Actor[]): void {

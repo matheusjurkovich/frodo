@@ -35,20 +35,28 @@ export default class FrodoExtension extends Extension {
 
         const services = createServices(this.getSettings(), disposables);
         let ui: Disposables | null = null;
+        let shellUiGone = false;
+        const stopUi = (): void => {
+            ui?.dispose();
+            ui = null;
+        };
         const sync = (): void => {
-            if (isScreenLocked()) {
-                ui?.dispose();
-                ui = null;
-            } else if (!ui) {
+            if (shellUiGone || isScreenLocked()) stopUi();
+            else if (!ui) {
                 ui = new Disposables();
                 this.#startUi(services, ui);
             }
         };
         disposables.add(onSessionModeChanged(sync));
-        disposables.add(() => {
-            ui?.dispose();
-            ui = null;
-        });
+        const {uiGroup} = Main.layoutManager;
+        disposables.signal(
+            uiGroup,
+            uiGroup.connect('destroy', () => {
+                shellUiGone = true;
+                stopUi();
+            }),
+        );
+        disposables.add(stopUi);
         sync();
     }
 

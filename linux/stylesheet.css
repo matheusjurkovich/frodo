@@ -379,7 +379,6 @@
     height: 36px;
     border-radius: 18px;
     background-size: cover;
-    background-position: center;
 }
 
 .frodo-pill-avatar {
@@ -1925,7 +1924,6 @@
     height: 64px;
     border-radius: 12px;
     background-size: cover;
-    background-position: center;
 }
 
 .frodo-media-cover-empty {
@@ -3819,7 +3817,6 @@
 .frodo-spotify-cover {
     border-radius: 8px;
     background-size: cover;
-    background-position: center;
 }
 
 .frodo-spotify-cover-small,
