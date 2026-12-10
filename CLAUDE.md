@@ -23,6 +23,34 @@ Guia do monorepo para o Claude Code. Cada plataforma tem o próprio guia; leia o
 - Visual segue o `DESIGN.md`: canvas, `linux/stylesheet.css` e macOS usam só os tokens dele. Valor novo entra primeiro lá; `linux/tools/design-tokens.test.sh` (no `npm run check`) recusa cor, fonte ou raio do CSS fora dele.
 - Mudou comportamento visível ou estrutura: atualize o `README.md` e o `CLAUDE.md` da plataforma, e o da raiz quando a mudança aparecer aqui.
 
+## Domínio
+
+- Nomes de código, testes, commits e issues usam o vocabulário do [`GLOSSARY.md`](GLOSSARY.md). Termo novo ou sentido novo entra no glossário no mesmo commit; o fim dele lista as ambiguidades ainda abertas.
+- Decisões de arquitetura ficam em [`docs/adr/`](docs/adr/). Leia os ADRs da área antes de mudá-la; decisão nova que é difícil de reverter, surpreende quem chega e saiu de uma troca real vira ADR novo.
+
+## TDD
+
+Feature e bugfix seguem red → green → refactor, um teste por vez:
+
+1. **Red:** teste na interface pública do módulo, visto falhando pelo motivo certo (para bug: o sintoma relatado).
+2. **Green:** o mínimo de código para passar.
+3. **Refactor:** limpar com tudo verde, rodando os testes a cada passo.
+
+Pronto é: cada teste novo visto vermelho e depois verde, e `npm run check` (Linux) ou `swift test` (macOS) verde.
+
+Refatoração sem mudança de comportamento começa por testes de caracterização na interface pública, verdes contra o código atual. Prove que cada um pega o que promete quebrando o código de propósito e vendo o teste ficar vermelho; só então mexa por dentro.
+
+Bug achado no meio de outra mudança vira issue à parte, com a reprodução vermelha e a causa provável, fora do diff em andamento.
+
+## Arquitetura
+
+Regras decididas na revisão de arquitetura de dezembro de 2026; os guias das plataformas dizem onde cada uma mora.
+
+- **Decisão separada da cola.** Quando e se algo acontece (prioridade, prazo, cobertura, espiada, hover) é regra pura num módulo testado sem shell e sem janela; o código de UI (St, SwiftUI, AppKit) só aplica o resultado. UI sem teste unitário é cola fina, conferida no shell headless ou no `--snapshot`.
+- **Fato por tipo mora no dono.** O que varia por tipo de atividade fica numa tabela exaustiva por tipo (tipo novo sem entrada não compila); o que varia por assistente fica no próprio dado que ele entrega (o `Meter` traz `level`). Os consumidores só leem o fato pronto.
+- **Seam com dois adaptadores.** Porta nova só quando há produção e teste (ou duas implementações reais) atrás dela; um adaptador só é indireção.
+- **Um PR por módulo.** Refatoração entra em PRs pequenos, um módulo por vez, cada um com os testes que o cobrem antes.
+
 ## Commits
 
 Conventional Commits em pt-BR, minúsculos (`fix: calendário volta ao mês atual ao fechar a ilha`), verificados pelo commitlint no hook `commit-msg` do husky. O hook é instalado por `npm ci` em `linux/` e vale para o repositório inteiro.
