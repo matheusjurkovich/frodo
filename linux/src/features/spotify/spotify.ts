@@ -68,6 +68,7 @@ export function parseTrack(value: unknown): SpotifyItem | null {
         subtitle: [artist, album].filter(Boolean).join(' · '),
         durationMs: duration(field(value, 'duration_ms')),
         imageUrl: pickImage(field(value, 'album', 'images')),
+        ...(album ? {album} : {}),
     };
 }
 

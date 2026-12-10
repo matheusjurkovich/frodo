@@ -65,7 +65,7 @@ export class PanelContent {
             },
             recording,
         );
-        this.#preview = new IdleView({settings, state, claude, codex, gemini, bridge, github, media});
+        this.#preview = new IdleView({settings, state, claude, codex, gemini, bridge, github, media, spotify, soloist});
         this.#settingsPage = new SettingsPage(settings, sessions, github, spotify, soloist, this.#preview.actor, {
             back: () => {
                 this.#leaveSettings();

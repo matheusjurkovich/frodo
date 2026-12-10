@@ -8,6 +8,8 @@ import type {CodexUsage} from '../features/codex/codex-service.js';
 import type {GitHubService} from '../features/github/github-service.js';
 import type {GeminiUsage} from '../features/gemini/gemini-service.js';
 import type {MediaService} from '../features/media/media-service.js';
+import type {SoloistService} from '../features/spotify/soloist-service.js';
+import type {SpotifyService} from '../features/spotify/spotify-service.js';
 
 export interface PillDependencies extends ActivityServices {
     readonly settings: FrodoSettings;
@@ -19,4 +21,6 @@ export interface PillDependencies extends ActivityServices {
     readonly feed: ActivityFeed;
     readonly github: GitHubService;
     readonly media: MediaService;
+    readonly spotify: SpotifyService;
+    readonly soloist: SoloistService;
 }

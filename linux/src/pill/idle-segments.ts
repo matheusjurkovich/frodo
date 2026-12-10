@@ -14,7 +14,8 @@ import {
 import {dimLabel, label} from '../shared/ui/layout.js';
 import {frodoIcon} from '../shared/ui/icons.js';
 import {QUOTA_ITEMS} from './closed-items.const.js';
-import {mediaCaption, showsMedia} from './media-item.js';
+import {mediaCaption, nowPlaying} from './media-item.js';
+import type {PillMedia} from './media-item.types.js';
 import {isQuotaItem} from './closed-items.js';
 import type {QuotaItem, TextItem} from './closed-items.types.js';
 import type {Segment, SegmentContext} from './idle-view.types.js';
@@ -146,7 +147,7 @@ function ramSegment(context: SegmentContext): Segment {
     };
 }
 
-function mediaSegment({media, settings}: SegmentContext): Segment {
+function mediaSegment({media, spotify, soloist, settings, built, refresh}: SegmentContext): Segment {
     const box = new St.BoxLayout({style_class: 'frodo-pill-media', y_align: Clutter.ActorAlign.CENTER});
     const cover = new St.Bin({
         style_class: 'frodo-pill-media-cover frodo-pill-media-cover-empty',
@@ -158,17 +159,38 @@ function mediaSegment({media, settings}: SegmentContext): Segment {
     box.add_child(cover);
     box.add_child(text);
     let coverUrl: string | null = null;
+    let release: (() => void) | null = null;
+    const followSpotify = (): void => {
+        if (soloist.running && !release) release = spotify.watch();
+        else if (!soloist.running && release) {
+            release();
+            release = null;
+        }
+    };
+    built.add(
+        soloist.on('changed', () => {
+            followSpotify();
+            refresh();
+        }),
+    );
+    built.add(spotify.on('changed', refresh));
+    built.add(() => {
+        release?.();
+        release = null;
+    });
+    followSpotify();
+    const current = (): PillMedia | null => nowPlaying(media.current, spotify.player);
     return {
         actor: box,
-        isVisible: () => showsMedia(media.current),
+        isVisible: () => current() !== null,
         update: () => {
-            const track = media.current;
-            if (!track) return;
-            text.text = mediaCaption(track, settings.pillMedia);
+            const playing = current();
+            if (!playing) return;
+            text.text = mediaCaption(playing, settings.pillMedia);
             text.visible = text.text !== '';
-            box.accessible_name = [track.title, track.artist].filter(part => part !== '').join(' · ');
-            if (track.coverUrl === coverUrl) return;
-            coverUrl = track.coverUrl;
+            box.accessible_name = playing.title;
+            if (playing.coverUrl === coverUrl) return;
+            coverUrl = playing.coverUrl;
             const empty = coverUrl === '';
             cover.style = empty ? null : `background-image: url(${JSON.stringify(coverUrl)});`;
             cover.child.visible = empty;

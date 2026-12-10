@@ -120,6 +120,10 @@ describe('regra pura do Spotify', () => {
         expect(parseSavedTracks(null)).toEqual({tracks: [], total: 0});
     });
 
+    it('a faixa traz o nome do álbum, para a pílula mostrar', () => {
+        expect(parsePlayer({is_playing: true, item: track()})?.item?.album).toBe('Estações');
+    });
+
     it('lê o player e os dispositivos', () => {
         const state = parsePlayer({
             is_playing: true,

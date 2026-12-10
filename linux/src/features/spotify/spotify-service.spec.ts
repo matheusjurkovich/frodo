@@ -171,24 +171,31 @@ describe('SpotifyService', () => {
         expect(created.account).toBeNull();
     });
 
-    it('setWatching(false) não faz chamada nenhuma', async () => {
-        const created = await ready();
-        created.setWatching(false);
-        await settle(5);
-        expect(backend.calls).toEqual([]);
-    });
-
     it('ao olhar carrega a conta e o player, e para o poll quando deixa de olhar', async () => {
         backend.route = call => (call.url.endsWith('/me') ? ok({id: 'eu', display_name: 'Matheus'}) : ok(null, 204));
         const every = spyOn(Timer.prototype, 'every').and.callThrough();
         const stop = spyOn(Timer.prototype, 'stop').and.callThrough();
         const created = await ready();
-        created.setWatching(true);
+        const release = created.watch();
         await waitFor(created, () => created.account !== null);
         expect(created.account).toEqual({id: 'eu', name: 'Matheus'});
         expect(every).toHaveBeenCalledWith(5, jasmine.any(Function));
         stop.calls.reset();
-        created.setWatching(false);
+        release();
+        expect(stop).toHaveBeenCalled();
+    });
+
+    it('a aba e a pílula olham juntas: o poll só para quando a última deixa de olhar', async () => {
+        backend.route = call => (call.url.endsWith('/me') ? ok({id: 'eu', display_name: 'Matheus'}) : ok(null, 204));
+        const stop = spyOn(Timer.prototype, 'stop').and.callThrough();
+        const created = await ready();
+        const tab = created.watch();
+        const pill = created.watch();
+        await waitFor(created, () => created.account !== null);
+        stop.calls.reset();
+        tab();
+        expect(stop).not.toHaveBeenCalled();
+        pill();
         expect(stop).toHaveBeenCalled();
     });
 

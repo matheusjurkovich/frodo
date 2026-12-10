@@ -42,11 +42,26 @@ export class Pill extends Emitter<{rebuilt: []}> {
     #vertical = false;
     #peeking = false;
 
-    constructor({settings, state, claude, codex, gemini, bridge, feed, recording, sessions, media, github, actions}: PillDependencies) {
+    constructor({
+        settings,
+        state,
+        claude,
+        codex,
+        gemini,
+        bridge,
+        feed,
+        recording,
+        sessions,
+        media,
+        github,
+        spotify,
+        soloist,
+        actions,
+    }: PillDependencies) {
         super();
         this.#feed = feed;
         this.#settings = settings;
-        this.#idle = new IdleView({settings, state, claude, codex, gemini, bridge, github, media});
+        this.#idle = new IdleView({settings, state, claude, codex, gemini, bridge, github, media, spotify, soloist});
         this.#activity = new ActivityView({recording, sessions, media, github, actions});
         this.actor.add_child(this.#idle.actor);
         this.actor.add_child(this.#activity.actor);
