@@ -290,7 +290,7 @@ function equalizer(): St.BoxLayout {
     return bars;
 }
 
-function mediaRow({track}: Of<'media'>, services: ActivityServices): ActivityRow {
+function mediaRow({track, source}: Of<'media'>, services: ActivityServices): ActivityRow {
     const cover =
         track.coverUrl === ''
             ? circle(icon(frodoIcon('music')), 'frodo-pill-circle-music')
@@ -310,7 +310,8 @@ function mediaRow({track}: Of<'media'>, services: ActivityServices): ActivityRow
                     frodoIcon('pause'),
                     'Pausar',
                     () => {
-                        services.media.playPause();
+                        if (source === 'spotify') void services.spotify.pause();
+                        else services.media.playPause();
                     },
                     'control',
                     36,

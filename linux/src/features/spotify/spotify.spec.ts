@@ -120,6 +120,10 @@ describe('regra pura do Spotify', () => {
         expect(parseSavedTracks(null)).toEqual({tracks: [], total: 0});
     });
 
+    it('a faixa traz os artistas, para a atividade de música mostrar', () => {
+        expect(parsePlayer({is_playing: true, item: track()})?.item?.artist).toBe('Banda Aurora, Lia Marés');
+    });
+
     it('a faixa traz o nome do álbum, para a pílula mostrar', () => {
         expect(parsePlayer({is_playing: true, item: track()})?.item?.album).toBe('Estações');
     });

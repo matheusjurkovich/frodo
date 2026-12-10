@@ -98,7 +98,7 @@ Fechada, a pílula mostra hora, data, notificações, rede e bateria. Em Configu
 7. Algo falhou (veja abaixo), por 5 segundos ao começar.
 8. Reunião em breve, com a contagem regressiva e o botão Entrar quando o evento tem link do Google Meet (lido do Evolution Data Server); sem link, o botão Abrir leva ao Calendário.
 9. Alerta do GitHub ("frodo#42 está com conflito"), por 5 segundos, com o botão Ver; vários no mesmo ciclo mostram o mais importante e "+N".
-10. Música tocando, com capa redonda, título e botão de pausa.
+10. Música tocando (num player MPRIS ou no player do frodo da aba Spotify), com capa redonda, título e botão de pausa.
 11. Sessão de IA trabalhando, com o repo, o passo (arquivo ou comando) e o tempo, conforme "Atividade da IA" (Ao mudar, Sempre ou Nunca).
 
 ### Algo falhou
