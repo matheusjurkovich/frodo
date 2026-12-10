@@ -56,7 +56,7 @@ Pacote SwiftPM. A regra "import só desce" é imposta pelo compilador pelos alvo
 - `swift test` precisa do Xcode. Sem Mac, `sh scripts/core-on-linux.sh [filtro]` copia o `FrodoCore` e os testes, troca `import CoreGraphics` por `import Foundation` e roda `swift test` no Docker (`swift:6.1-jammy`); só falha `o agendador do sistema dispara no run loop principal`, que depende do run loop do macOS. Plataforma e app só compilam no CI (`ci-macos.yml`). Spec ao lado do assunto, mesmo nome (`ClaudeUsage.swift` → `ClaudeUsageTests.swift`).
 - `#expect([a, b] == [1, 2])` é ambíguo por causa do `IndexPath`: use um helper variádico (`ints(...)`).
 - Regra pura testada direto; serviço com fakes; integração com o hook de verdade em `HookIntegrationTests`.
-- Bug corrigido começa por teste que falha.
+- Ciclo de TDD e caracterização: `../CLAUDE.md`, seção TDD.
 
 ## Commits e docs
 
