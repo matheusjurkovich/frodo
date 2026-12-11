@@ -139,7 +139,7 @@ Tirar um PR dos alertas até o usuário reativar ou o PR sair da lista.
 ## Resto do desktop
 
 **Notificação interceptada** (`InterceptedNotification`):
-Uma notificação de outro app que o Frodo captura do GNOME e mostra na pílula e na aba Notificações.
+Uma notificação de outro app que o Frodo captura do GNOME e mostra na pílula e na aba Notificações. **Fechar** (`closeNotification`, o X da pílula) só a tira da pílula; **dispensar** (`dismiss`, o X da aba) a apaga do GNOME.
 _Avoid_: alerta
 
 **Aviso do Frodo** (`*Alert`, `Notifier`, `GitHubNotifier`):

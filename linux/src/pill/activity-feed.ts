@@ -165,6 +165,11 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         this.#refresh();
     }
 
+    closeNotification(): void {
+        this.#notificationTimer.stop();
+        this.#nextNotification();
+    }
+
     #transient(): PillActivity[] {
         const always = this.#sources.settings.pillAiActivity === 'always';
         return this.#candidates().filter(({kind}) => !always || kind !== 'claude-working');
