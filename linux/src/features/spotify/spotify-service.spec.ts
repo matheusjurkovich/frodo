@@ -430,6 +430,39 @@ describe('SpotifyService', () => {
         expect(created.player?.playing).toBeFalse();
     });
 
+    it('pausar não volta a tocar enquanto o Spotify demora a confirmar a pausa', async () => {
+        let now = 1_000_000;
+        let pausedAt = Infinity;
+        backend.route = call => {
+            if (call.url.endsWith('/me/player')) return ok(playerJson(now < pausedAt + 6000));
+            if (call.url.endsWith('/devices')) return ok({devices: []});
+            return ok(null, 204);
+        };
+        service = new SpotifyService({
+            settings,
+            backend,
+            now: () => now,
+            sleep: ms => {
+                now += ms;
+                return Promise.resolve();
+            },
+        });
+        const created = service;
+        await waitFor(created, () => created.status === 'ready');
+        await created.refreshPlayer();
+        const seen: boolean[] = [];
+        created.on('changed', () => seen.push(created.player?.playing ?? false));
+        pausedAt = now;
+        const pausing = created.pause();
+        for (let step = 0; step < 5; step++) {
+            now += 1500;
+            await created.refreshPlayer();
+        }
+        await pausing;
+        expect(seen).not.toContain(true);
+        expect(created.player?.playing).toBeFalse();
+    });
+
     it('volume novo fica no player enquanto o Spotify ainda devolve o antigo', async () => {
         backend.route = call => {
             if (call.url.endsWith('/me/player')) return ok(playerJson(true, 30));
