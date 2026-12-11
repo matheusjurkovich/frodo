@@ -60,6 +60,10 @@ extension SettingsView {
                 SettingRow("Atividade da IA", subtitle: "O que a IA está fazendo aparece na pílula") {
                     SegmentedPicker(options: PillAiActivity.allCases.map { ($0, $0.label) }, selection: bind(\.pillAiActivity))
                 }
+                ToggleRow(
+                    title: "Alertas do GitHub", subtitle: "Seus PRs com conflito, alterações pedidas ou CI falhando, e revisões pedidas a você. Usa o login do gh",
+                    isOn: bind(\.githubEnabled)
+                )
             }
             fullscreenGroup
         }

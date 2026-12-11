@@ -235,6 +235,14 @@ struct FrodoSettingsTests {
         #expect(settings.alwaysShowPill)
     }
 
+    @Test("alertas do GitHub começam desligados e guardam a escolha")
+    func githubDefaultsToOffAndStoresTheChoice() {
+        let settings = makeSettings()
+        #expect(!settings.githubEnabled)
+        settings.githubEnabled = true
+        #expect(settings.githubEnabled)
+    }
+
     @Test("espiada da hora começa ligada, a cada 10 min por 10 s")
     func peekClockDefaultsToOnEveryTenMinutesForTenSeconds() {
         let settings = makeSettings()

@@ -259,6 +259,11 @@ public final class FrodoSettings {
         set { set(newValue, for: "notify-quota") }
     }
 
+    public var githubEnabled: Bool {
+        get { defaults.bool(forKey: "github-enabled") }
+        set { set(newValue, for: "github-enabled") }
+    }
+
     public var pillAiActivity: PillAiActivity {
         get { enumValue("pill-ai-activity", default: .change) }
         set { set(newValue.rawValue, for: "pill-ai-activity") }

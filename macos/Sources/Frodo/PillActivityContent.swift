@@ -74,6 +74,29 @@ struct FaultContent: View {
     }
 }
 
+struct GitHubContent: View {
+    @Environment(\.pillVertical) private var vertical
+    let pr: ClassifiedPr
+    let more: Int
+
+    var body: some View {
+        let files = "\(pr.pr.files) \(pr.pr.files == 1 ? "arquivo" : "arquivos")"
+        let extra = more > 0 ? " · +\(more)" : ""
+        PillStack(spacing: 10) {
+            FrodoIcon(name: "github", size: 18, color: pr.kind == .review ? Theme.accentText : pr.kind == .changes ? Theme.warn : Theme.danger)
+            VStack(alignment: vertical ? .center : .leading, spacing: 1) {
+                Text(ellipsize(alertTitle(pr), max: 44)).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(ellipsize("\(files) · \(pr.pr.head) → \(pr.pr.base)\(extra)", max: 44)).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: 300, alignment: vertical ? .center : .leading)
+            TextButton(title: "Ver", kind: .primary, compact: true) {
+                if let url = URL(string: alertURL(pr)) { SystemActions.open(url) }
+            }
+        }
+    }
+}
+
 struct WaitingContent: View {
     let services: FrodoServices
     let session: SessionState

@@ -69,6 +69,11 @@ private final class FakeFaults: FaultsSource {
 }
 
 @MainActor
+private final class FakeGitHub: GitHubSource {
+    let alert = Event<[ClassifiedPr]>()
+}
+
+@MainActor
 private final class FakeMedia: MediaSource {
     private(set) var current: MediaTrack?
     let changed = Event<Void>()
@@ -96,17 +101,18 @@ private final class Harness {
     let volume = FakeVolume()
     let media = FakeMedia()
     let faults = FakeFaults()
+    let github = FakeGitHub()
     let feed: ActivityFeed
     private(set) var changes = 0
 
     init(mode: PillAiActivity = .change) {
         clock.mode = mode
-        feed = Harness.feed(recording, sessions, meetings, notifications, volume, media, faults, clock, scheduler)
+        feed = Harness.feed(recording, sessions, meetings, notifications, volume, media, faults, github, clock, scheduler)
         _ = feed.changed.on { [weak self] _ in self?.changes += 1 }
     }
 
     func newFeed() -> ActivityFeed {
-        Harness.feed(recording, sessions, meetings, notifications, volume, media, faults, clock, scheduler)
+        Harness.feed(recording, sessions, meetings, notifications, volume, media, faults, github, clock, scheduler)
     }
 
     func setMode(_ mode: PillAiActivity) {
@@ -150,11 +156,12 @@ private final class Harness {
         _ volume: FakeVolume,
         _ media: FakeMedia,
         _ faults: FakeFaults,
+        _ github: FakeGitHub,
         _ clock: FeedClock,
         _ scheduler: ManualScheduler
     ) -> ActivityFeed {
         let sources = FeedSources(
-            recording: recording, sessions: sessions, meetings: meetings, notifications: notifications, volume: volume, media: media, faults: faults,
+            recording: recording, sessions: sessions, meetings: meetings, notifications: notifications, volume: volume, media: media, faults: faults, github: github,
             aiActivity: { clock.mode }
         )
         return ActivityFeed(sources: sources, scheduler: scheduler, now: { clock.now })
@@ -167,6 +174,13 @@ private func request(_ sessionId: String, _ name: String, since: TimeInterval) -
 
 private func track(playing: Bool, title: String = "t") -> MediaTrack {
     MediaTrack(title: title, artist: "a", app: "p", playing: playing)
+}
+
+private func makePull(_ number: Int) -> PullRequest {
+    PullRequest(
+        repo: "eu/frodo", number: number, title: "t", url: "https://github.com/eu/frodo/pull/\(number)", head: "feat", base: "master", author: "eu",
+        files: 1, updatedAt: Date(timeIntervalSince1970: 0), mergeable: "MERGEABLE", reviewDecision: nil, rollup: nil, reviewRequested: false
+    )
 }
 
 private func moment(_ seconds: TimeInterval) -> Date {
@@ -260,6 +274,17 @@ struct ActivityFeedTests {
         #expect(h.feed.current == nil)
         h.faults.set(FaultInputs(claudeEnabled: true, hookMissing: true, wifiFailed: true, calendarAttention: false))
         #expect(h.feed.current == .fault(.wifi))
+    }
+
+    @Test("alerta do GitHub mostra o primeiro PR por 5 s com quantos mais há")
+    func githubAlertShowsFirstPrForFiveSeconds() {
+        let h = Harness()
+        defer { h.feed.destroy() }
+        let first = ClassifiedPr(pr: makePull(1), kind: .ci)
+        h.github.alert.emit([first, ClassifiedPr(pr: makePull(2), kind: .review)])
+        #expect(h.feed.current == .github(pr: first, more: 1))
+        h.scheduler.fire(5)
+        #expect(h.feed.current == nil)
     }
 
     @Test("sessão esperando sem pedido continua só com Abrir")

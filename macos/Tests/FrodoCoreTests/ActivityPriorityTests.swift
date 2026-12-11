@@ -27,11 +27,11 @@ struct ActivityPriorityTests {
         #expect(pickActivity([Candidate(kind: .claudePermission), Candidate(kind: .recording)])?.kind == .recording)
     }
 
-    @Test("mesma ordem do Linux: volume em 2º, decisão e falha logo depois da espera")
+    @Test("mesma ordem do Linux, com a IA trabalhando antes da música")
     func followsLinuxOrder() {
         #expect(
             ActivityKind.allCases == [
-                .notification, .volume, .recording, .claudePermission, .claudeWaiting, .decision, .fault, .meeting, .claudeWorking, .media,
+                .notification, .volume, .recording, .claudePermission, .claudeWaiting, .decision, .fault, .meeting, .github, .claudeWorking, .media,
             ]
         )
     }

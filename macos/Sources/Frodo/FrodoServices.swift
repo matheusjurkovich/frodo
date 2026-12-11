@@ -46,6 +46,7 @@ final class FrodoServices {
     let calendar: CalendarService
     let media: MediaService
     let apps = RunningApps()
+    let github: GitHubService
     let faults: FaultWatch
     let feed: ActivityFeed
     let hotkeys = GlobalHotkeys()
@@ -69,9 +70,10 @@ final class FrodoServices {
         calendar = CalendarService(settings: settings, scheduler: scheduler)
         volume = VolumeService(devices: audio)
         media = MediaService(scheduler: scheduler)
-        faults = FaultWatch(settings: settings, sessions: sessions, calendar: calendar)
+        github = GitHubService(settings: settings, scheduler: scheduler)
+        faults = FaultWatch(settings: settings, sessions: sessions, calendar: calendar, github: github)
         let sources = FeedSources(
-            recording: NoRecording(), sessions: sessions, meetings: calendar, notifications: notifications, volume: volume, media: media, faults: faults,
+            recording: NoRecording(), sessions: sessions, meetings: calendar, notifications: notifications, volume: volume, media: media, faults: faults, github: github,
             aiActivity: { [settings] in settings.pillAiActivity }
         )
         feed = ActivityFeed(sources: sources, scheduler: scheduler)
@@ -125,6 +127,7 @@ final class FrodoServices {
         hotkeys.destroy()
         feed.destroy()
         faults.destroy()
+        github.destroy()
         sessions.destroy()
         claude.destroy()
         transcripts.destroy()

@@ -26,6 +26,8 @@ private func sameActivity(_ first: PillActivity, _ second: PillActivity) -> Bool
         a == b
     case let (.fault(a), .fault(b)):
         a == b
+    case let (.github(a, moreA), .github(b, moreB)):
+        a == b && moreA == moreB
     case let (.claudeWaiting(a), .claudeWaiting(b)), let (.claudeWorking(a), .claudeWorking(b)):
         a.sessionId == b.sessionId && a.status == b.status && a.step == b.step
     case let (.meeting(titleA, startsA), .meeting(titleB, startsB)):
@@ -53,6 +55,7 @@ public final class ActivityFeed: Destroyable {
     private let volumeTimer: TimerSlot
     private let shownTimer: TimerSlot
     private let decisionTimer: TimerSlot
+    private let githubTimer: TimerSlot
     private let gate = StepGate()
     private var held: SessionState?
     private var seen: [PillActivity] = []
@@ -60,6 +63,7 @@ public final class ActivityFeed: Destroyable {
     private var notification: InterceptedNotification?
     private var volume: Int?
     private var decision: DecidedRequest?
+    private var github: PillActivity?
 
     public init(sources: FeedSources, scheduler: Scheduler, now: @escaping () -> Date = { Date() }) {
         self.sources = sources
@@ -68,11 +72,13 @@ public final class ActivityFeed: Destroyable {
         volumeTimer = TimerSlot(scheduler: scheduler)
         shownTimer = TimerSlot(scheduler: scheduler)
         decisionTimer = TimerSlot(scheduler: scheduler)
+        githubTimer = TimerSlot(scheduler: scheduler)
         disposables.add(sources.recording.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.sessions.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.meetings.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.media.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.faults.changed.on { [weak self] _ in self?.refresh() })
+        disposables.add(sources.github.alert.on { [weak self] prs in self?.showGitHub(prs) })
         disposables.add(sources.notifications.intercepted.on { [weak self] item in self?.enqueue(item) })
         disposables.add(sources.volume.changed.on { [weak self] percent in self?.showVolume(percent) })
         disposables.add(sources.sessions.decided.on { [weak self] decided in self?.showDecision(decided) })
@@ -95,6 +101,8 @@ public final class ActivityFeed: Destroyable {
         queue = []
         notification = nil
         volume = nil
+        githubTimer.stop()
+        github = nil
         seen = transient().filter { $0.kind != .decision }
         refresh()
     }
@@ -104,6 +112,7 @@ public final class ActivityFeed: Destroyable {
         volumeTimer.stop()
         shownTimer.stop()
         decisionTimer.stop()
+        githubTimer.stop()
         disposables.dispose()
         changed.clearListeners()
     }
@@ -134,6 +143,16 @@ public final class ActivityFeed: Destroyable {
         decision = decided
         decisionTimer.once(decisionSeconds) { [weak self] in
             self?.decision = nil
+            self?.refresh()
+        }
+        refresh()
+    }
+
+    private func showGitHub(_ prs: [ClassifiedPr]) {
+        guard let first = prs.first else { return }
+        github = .github(pr: first, more: prs.count - 1)
+        githubTimer.once(flashSeconds) { [weak self] in
+            self?.github = nil
             self?.refresh()
         }
         refresh()
@@ -191,6 +210,9 @@ public final class ActivityFeed: Destroyable {
         if let notification {
             candidates.append(.notification(notification))
         }
+        if let github {
+            candidates.append(github)
+        }
         if let decision {
             candidates.append(.decision(decision))
         }
@@ -221,7 +243,7 @@ public final class ActivityFeed: Destroyable {
         }
         if mode == .always, next?.kind == .claudeWorking {
             shownTimer.stop()
-        } else if let next, ![.notification, .volume, .decision].contains(next.kind) {
+        } else if let next, ![.notification, .volume, .decision, .github].contains(next.kind) {
             shownTimer.once(next.kind == .claudeWorking ? stepShownSeconds : shownSeconds) { [weak self] in
                 guard let self else { return }
                 self.seen.append(next)

@@ -2,8 +2,8 @@ import Testing
 
 @testable import FrodoCore
 
-private func inputs(claude: Bool = true, hook: Bool = false, wifi: Bool = false, agenda: Bool = false) -> FaultInputs {
-    FaultInputs(claudeEnabled: claude, hookMissing: hook, wifiFailed: wifi, calendarAttention: agenda)
+private func inputs(github: Bool = false, claude: Bool = true, hook: Bool = false, wifi: Bool = false, agenda: Bool = false) -> FaultInputs {
+    FaultInputs(githubBadToken: github, claudeEnabled: claude, hookMissing: hook, wifiFailed: wifi, calendarAttention: agenda)
 }
 
 @Suite("falha")
@@ -13,8 +13,9 @@ struct FaultTests {
         #expect(pickFault(inputs()) == nil)
     }
 
-    @Test("Wi-Fi vence o hook, que vence a agenda")
+    @Test("GitHub vence o Wi-Fi, que vence o hook, que vence a agenda")
     func priority() {
+        #expect(pickFault(inputs(github: true, hook: true, wifi: true, agenda: true)) == .github)
         #expect(pickFault(inputs(hook: true, wifi: true, agenda: true)) == .wifi)
         #expect(pickFault(inputs(hook: true, agenda: true)) == .hook)
         #expect(pickFault(inputs(agenda: true)) == .agenda)
@@ -30,6 +31,7 @@ struct FaultTests {
         #expect(FaultKind.wifi.tab == .general)
         #expect(FaultKind.hook.tab == .claude)
         #expect(FaultKind.agenda.tab == .calendar)
+        #expect(FaultKind.github.tab == nil)
         #expect(PillActivity.fault(.agenda).clickTab == .calendar)
         #expect(!PillActivity.fault(.agenda).hasAction)
     }
