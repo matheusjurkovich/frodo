@@ -57,7 +57,8 @@ final class QuotaAlerts: Destroyable {
             claude: claude.active.map { (configDir: $0.profile.configDir, windows: $0.windows) },
             codex: codex.meters(now: now),
             gemini: gemini.meters(now: now),
-            enabled: { [settings] in settings.providerEnabled($0) }
+            enabled: { [settings] in settings.providerEnabled($0) },
+            now: now
         )
         for notice in state.check(readings, notify: settings.notifyQuota) {
             notifications.push(app: notice.provider.name, title: notice.title, body: notice.body, provider: notice.provider)

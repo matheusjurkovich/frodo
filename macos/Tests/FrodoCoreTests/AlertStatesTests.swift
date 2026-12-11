@@ -26,7 +26,7 @@ private struct QuotaWatch {
     var notify = true
 
     mutating func check() -> [AlertNotice] {
-        alerts.check(quotaReadings(claude: claude, codex: codex, gemini: gemini, enabled: { [disabled] in !disabled.contains($0) }), notify: notify)
+        alerts.check(quotaReadings(claude: claude, codex: codex, gemini: gemini, enabled: { [disabled] in !disabled.contains($0) }, now: now), notify: notify)
     }
 
     mutating func readClaude(_ session: Double, _ weekly: Double = 0) -> [AlertNotice] {
@@ -59,7 +59,7 @@ struct QuotaAlertStateTests {
         #expect(watch.alerts.levels["claude:/c:weekly"] == .warn)
     }
 
-    @Test("avisa ao cruzar 80% e 95% e quando a cota renova")
+    @Test("avisa ao subir de nível e quando a cota renova")
     func crossesAndRenews() {
         var watch = QuotaWatch()
         let notices = [10, 80, 85, 95, 5].flatMap { watch.readClaude(Double($0)) }
@@ -79,6 +79,13 @@ struct QuotaAlertStateTests {
         #expect(notices.filter { $0.title == "Cota renovada" }.count == 1)
     }
 
+    @Test("Claude avisa crítico quando a pílula fica vermelha, com o número real")
+    func claudeCriticalFollowsPill() {
+        var watch = QuotaWatch()
+        let notices = [10, 92, 96].flatMap { watch.readClaude(Double($0)) }
+        #expect(notices == [notice(.claude, "Cota em 92%", "Claude: 92% da cota de 5 h")])
+    }
+
     @Test("descer de 95% para 80% não avisa nem rearma o aviso de 95%")
     func fallingDoesNotRearm() {
         var watch = QuotaWatch()
@@ -95,9 +102,9 @@ struct QuotaAlertStateTests {
         let notices = watch.readClaude(10, 90) + watch.readCodex(81) + watch.readGemini(96)
         #expect(
             notices == [
-                notice(.claude, "Cota em 80%", "Claude: 80% da cota de semana"),
-                notice(.codex, "Cota em 80%", "Codex: 80% da cota de 5 h"),
-                notice(.gemini, "Cota em 95%", "Gemini: 95% da cota de dia"),
+                notice(.claude, "Cota em 90%", "Claude: 90% da cota de semana"),
+                notice(.codex, "Cota em 81%", "Codex: 81% da cota de 5 h"),
+                notice(.gemini, "Cota em 96%", "Gemini: 96% da cota de dia"),
             ]
         )
     }
@@ -115,7 +122,7 @@ struct QuotaAlertStateTests {
         _ = watch.readClaude(10)
         watch.notify = false
         #expect(watch.readClaude(90).isEmpty)
-        #expect(watch.alerts.levels["claude:/c:session"] == .warn)
+        #expect(watch.alerts.levels["claude:/c:session"] == .crit)
         watch.notify = true
         #expect(watch.readClaude(90).isEmpty)
     }
@@ -127,8 +134,8 @@ struct QuotaAlertStateTests {
         watch.disabled = [.claude]
         #expect(watch.readClaude(90).isEmpty)
         watch.disabled = []
-        #expect(watch.readClaude(90).isEmpty)
-        #expect(watch.readClaude(96) == [notice(.claude, "Cota em 95%", "Claude: 95% da cota de 5 h")])
+        #expect(watch.readClaude(85).isEmpty)
+        #expect(watch.readClaude(96) == [notice(.claude, "Cota em 96%", "Claude: 96% da cota de 5 h")])
     }
 }
 

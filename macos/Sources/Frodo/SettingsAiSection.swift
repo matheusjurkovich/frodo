@@ -9,7 +9,7 @@ extension SettingsView {
             SettingsGroup("Uso") {
                 SettingBlock { FrodoStepper("Atualizar uso a cada \(settings.claudePollMinutes) min", value: bind(\.claudePollMinutes), range: 1 ... 60) }
                 ToggleRow(title: "Avisar quando terminar", subtitle: "Notificação quando Claude, Codex ou Gemini termina a resposta", isOn: bind(\.notifyDone))
-                ToggleRow(title: "Avisar cota em 80% e 95%", subtitle: "E quando a cota renova", isOn: bind(\.notifyQuota))
+                ToggleRow(title: "Avisar cota alta", subtitle: "E quando a cota renova", isOn: bind(\.notifyQuota))
                 ToggleRow(title: "Mostrar uso restante em vez do usado", isOn: bind(\.claudeShowRemaining))
             }
             SettingsGroup("Claude Code") {

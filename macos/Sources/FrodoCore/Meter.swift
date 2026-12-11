@@ -35,13 +35,15 @@ public struct QuotaReading: Equatable, Sendable {
     public let name: String
     public let window: String
     public let percent: Double
+    public let level: Level
 
-    public init(id: String, provider: AiProvider, name: String, window: String, percent: Double) {
+    public init(id: String, provider: AiProvider, name: String, window: String, percent: Double, level: Level) {
         self.id = id
         self.provider = provider
         self.name = name
         self.window = window
         self.percent = percent
+        self.level = level
     }
 }
 
@@ -60,14 +62,6 @@ public struct AlertNotice: Equatable, Sendable {
 public func meterLevel(_ percent: Double) -> Level {
     if percent >= critPercent { return .crit }
     return percent >= warnPercent ? .warn : .ok
-}
-
-private func levelPercent(_ level: Level) -> Int {
-    switch level {
-    case .ok: 0
-    case .warn: Int(warnPercent)
-    case .crit: Int(critPercent)
-    }
 }
 
 public func clockTime(_ date: Date, calendar: Calendar = .current) -> String {
@@ -96,14 +90,14 @@ public func quotaNotices(_ previous: [String: Level], _ readings: [QuotaReading]
     var states: [String: Level] = [:]
     var notices: [AlertNotice] = []
     for reading in readings {
-        let next = meterLevel(reading.percent)
+        let next = reading.level
         guard let before = previous[reading.id] else {
             states[reading.id] = next
             continue
         }
         if next > before {
-            let limit = levelPercent(next)
-            notices.append(AlertNotice(provider: reading.provider, title: "Cota em \(limit)%", body: "\(reading.name): \(limit)% da cota de \(reading.window)"))
+            let shown = "\(Int(reading.percent.rounded()))%"
+            notices.append(AlertNotice(provider: reading.provider, title: "Cota em \(shown)", body: "\(reading.name): \(shown) da cota de \(reading.window)"))
             states[reading.id] = next
         } else if next == .ok && before != .ok {
             notices.append(AlertNotice(provider: reading.provider, title: "Cota renovada", body: "\(reading.name): cota de \(reading.window) renovada"))

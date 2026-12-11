@@ -20,6 +20,7 @@ export interface QuotaReading {
     readonly name: string;
     readonly window: string;
     readonly percent: number;
+    readonly level: Level;
 }
 
 export interface QuotaNotice {

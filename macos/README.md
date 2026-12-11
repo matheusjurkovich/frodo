@@ -26,7 +26,7 @@ O player mostra título, artista, álbum e a barra de progresso (posição e dur
 Com o Frodo aberto, a aba Notificações e a pílula recebem:
 
 - **Pronto:** quando uma sessão do Claude, do Codex ou do Gemini termina a resposta (Configurações, IA, "Avisar quando terminar").
-- **Cota:** quando uma cota passa de 80% e de 95%, e "Cota renovada" quando ela volta (Configurações, IA, "Avisar cota em 80% e 95%"). A primeira leitura ao abrir o app não avisa.
+- **Cota:** quando uma cota sobe de nível, no mesmo momento em que muda de cor na pílula ("Cota em N%" com o uso daquela hora), e "Cota renovada" quando ela volta (Configurações, IA, "Avisar cota alta"). Codex e Gemini sobem em 80% e 95%; o Claude segue a regra própria, crítica a partir de 90% ou antes pelo ritmo. A primeira leitura ao abrir o app não avisa.
 - **Memória alta:** quando a RAM em uso passa de 90%; avisa de novo só depois de cair abaixo de 80%.
 
 ## Configurações
