@@ -88,8 +88,8 @@ public func resetNote(_ resetsAt: Date, now: Date, calendar: Calendar = .current
 }
 
 public func shownMeterPercent(_ percent: Double, remaining: Bool) -> Double {
-    let clamped = min(max(percent, 0), 100)
-    return remaining ? 100 - clamped : clamped
+    let used = min(max(percent, 0), 100).rounded()
+    return remaining ? 100 - used : used
 }
 
 public func quotaNotices(_ previous: [String: Level], _ readings: [QuotaReading]) -> (states: [String: Level], notices: [AlertNotice]) {

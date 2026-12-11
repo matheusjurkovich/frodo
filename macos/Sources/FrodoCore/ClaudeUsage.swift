@@ -259,10 +259,6 @@ public func pacePercent(resetsAt: String?, totalSeconds: Double?, now: Date) -> 
     return max(0, (1 - remaining / totalSeconds) * 100)
 }
 
-public func shownPercent(_ utilization: Double, remaining: Bool) -> Double {
-    remaining ? max(0, 100 - utilization.rounded()) : utilization
-}
-
 public func shownPace(_ pace: Double?, remaining: Bool) -> Double? {
     guard let pace, remaining else { return pace }
     return 100 - pace
@@ -358,7 +354,7 @@ public func projectionNote(_ window: LevelInput, remaining: Bool, now: Date) -> 
     let projected = projectedUtilization(window, now: now)
     if projected < 75 || projected.rounded() <= window.utilization.rounded() { return "" }
     return remaining
-        ? "tendência de ~\(Int(shownPercent(projected, remaining: true)))% restante até o reset"
+        ? "tendência de ~\(Int(shownMeterPercent(projected, remaining: true)))% restante até o reset"
         : "tendência de ~\(Int(projected.rounded()))% até o reset"
 }
 

@@ -23,6 +23,11 @@ describe('medidores de cota', () => {
         expect(shownMeterPercent(30, true)).toBe(70);
         expect(shownMeterPercent(140, false)).toBe(100);
     });
+
+    it('usado e restante somam 100 depois de arredondar', () => {
+        expect(shownMeterPercent(30.5, false)).toBe(31);
+        expect(shownMeterPercent(30.5, true)).toBe(69);
+    });
 });
 
 describe('avisos de cota', () => {

@@ -110,7 +110,7 @@ struct ClaudeUsageSegment: View {
 
     var body: some View {
         if let meter = services.meters(.claude, now: now).first(where: { $0.key == (role == .session ? "session" : "weekly") }) {
-            let shown = shownPercent(meter.percent, remaining: services.settings.claudeShowRemaining)
+            let shown = shownMeterPercent(meter.percent, remaining: services.settings.claudeShowRemaining)
             HStack(spacing: 4) {
                 FrodoIcon(name: "claude", size: 13, color: Theme.claude)
                 Text("\(Int(shown.rounded()))%").font(Theme.Font.body(.medium)).foregroundStyle(meter.level == .ok ? Theme.text : Theme.color(for: meter.level)).monospacedDigit()

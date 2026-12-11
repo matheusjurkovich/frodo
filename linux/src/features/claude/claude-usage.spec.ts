@@ -10,7 +10,6 @@ import {
     projectionNote,
     relativeReset,
     shownPace,
-    shownPercent,
     tierIcon,
     tierLabel,
     claudeMeters,
@@ -107,9 +106,6 @@ describe('ritmo e porcentagem', () => {
     });
 
     it('mostra usado ou restante', () => {
-        expect(shownPercent(62.4, false)).toBe(62.4);
-        expect(shownPercent(62.4, true)).toBe(38);
-        expect(shownPercent(120, true)).toBe(0);
         expect(shownPace(30, true)).toBe(70);
         expect(shownPace(null, true)).toBeNull();
     });

@@ -25,8 +25,8 @@ export function resetNote(resetsAt: number, nowMs: number): string {
 }
 
 export function shownMeterPercent(percent: number, remaining: boolean): number {
-    const clamped = clamp(percent, 0, 100);
-    return remaining ? 100 - clamped : clamped;
+    const used = Math.round(clamp(percent, 0, 100));
+    return remaining ? 100 - used : used;
 }
 
 export function quotaNotices(

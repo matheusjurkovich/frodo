@@ -1,6 +1,6 @@
 import {isObject, text} from '../../shared/json.js';
 import type {Level} from '../../shared/level.types.js';
-import {resetNote} from '../../shared/meter.js';
+import {resetNote, shownMeterPercent} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
 import {
     KNOWN_MODEL,
@@ -188,10 +188,6 @@ export function pacePercent(resetsAt: string | null, totalSeconds: number | null
     return Math.max(0, (1 - remaining / totalSeconds) * 100);
 }
 
-export function shownPercent(utilization: number, remaining: boolean): number {
-    return remaining ? Math.max(0, 100 - Math.round(utilization)) : utilization;
-}
-
 export function shownPace(pace: number | null, remaining: boolean): number | null {
     return pace === null || !remaining ? pace : 100 - pace;
 }
@@ -286,7 +282,7 @@ export function projectionNote(window: LevelInput, remaining: boolean, now: numb
     const projected = projectedUtilization(window, now);
     if (projected < PROJECTION_WARN_UTILIZATION || Math.round(projected) <= Math.round(window.utilization)) return '';
     return remaining
-        ? `tendência de ~${shownPercent(projected, true)}% restante até o reset`
+        ? `tendência de ~${shownMeterPercent(projected, true)}% restante até o reset`
         : `tendência de ~${Math.round(projected)}% até o reset`;
 }
 

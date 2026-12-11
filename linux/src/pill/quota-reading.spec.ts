@@ -37,6 +37,12 @@ describe('quotaReading', () => {
         expect(quotaReading('claude-session', sources({showRemaining: true}), 0)?.percent).toBe(70);
     });
 
+    it('Claude mostra o mesmo número dos outros medidores', () => {
+        expect(quotaReading('claude-session', sources({claude: claudeWith([window('session', 105)])}), 0)?.percent).toBe(100);
+        const half = sources({claude: claudeWith([window('session', 30.5)]), showRemaining: true});
+        expect(quotaReading('claude-session', half, 0)?.percent).toBe(69);
+    });
+
     it('sem janela não há leitura', () => {
         expect(quotaReading('claude-session', sources({claude: claudeWith([])}), 0)).toBeNull();
     });
@@ -57,13 +63,6 @@ describe('quotaReading', () => {
 
     it('Claude aparece mesmo com o assistente desligado', () => {
         expect(quotaReading('claude-session', sources({providerEnabled: () => false}), 0)).toEqual({percent: 30, level: 'ok'});
-    });
-
-    it('Claude mostra o uso sem limitar a 100 e o restante arredondado', () => {
-        expect(quotaReading('claude-session', sources({claude: claudeWith([window('session', 105)])}), 0)?.percent).toBe(105);
-        expect(
-            quotaReading('claude-session', sources({claude: claudeWith([window('session', 30.5)]), showRemaining: true}), 0)?.percent,
-        ).toBe(69);
     });
 
     it('Codex fica em aviso até 95%', () => {
