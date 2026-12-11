@@ -4,8 +4,7 @@ import type * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Disposables} from '../shared/disposables.js';
 import type {Disposer} from '../shared/disposables.types.js';
 import {watchTopEdge} from '../shared/shell-internals.js';
-import {Timer} from '../shared/timer.js';
-import {EDGE_GRACE_MS, CLOSE_DELAY_MS, AUTO_CLOSE_MS, OPEN_DELAY_MS} from './island-pointer.const.js';
+import {HoverIntent} from './hover-intent.js';
 import type {IslandPointerDependencies} from './island-pointer.types.js';
 
 function pressedButton(event: Clutter.Event, root: Clutter.Actor): boolean {
@@ -17,19 +16,34 @@ function pressedButton(event: Clutter.Event, root: Clutter.Actor): boolean {
 export class IslandPointer {
     readonly #dependencies: IslandPointerDependencies;
     readonly #disposables = new Disposables();
-    readonly #openTimer = this.#disposables.own(new Timer());
-    readonly #closeTimer = this.#disposables.own(new Timer());
-    #holds = 0;
+    readonly #intent: HoverIntent;
     #edgeWatch: Disposer | null = null;
 
     constructor(dependencies: IslandPointerDependencies) {
         this.#dependencies = dependencies;
-        const {pill, panel, tongue} = dependencies;
+        const {pill, panel, tongue, settings} = dependencies;
+        this.#intent = this.#disposables.own(
+            new HoverIntent({
+                isOpen: () => dependencies.isOpen(),
+                openedBy: () => dependencies.openedBy(),
+                covered: () => dependencies.covered(),
+                hasAction: () => pill.hasAction,
+                openOnHover: () => settings.openOnHover,
+                autoClose: () => settings.autoClose,
+                panelHovered: () => panel.hover,
+                open: reason => {
+                    dependencies.open(reason);
+                },
+                close: () => {
+                    dependencies.close();
+                },
+            }),
+        );
         const actor = pill.actor;
         this.#disposables.signal(
             actor,
             actor.connect('notify::hover', () => {
-                this.#onPillHover();
+                this.#intent.pillHover(actor.hover);
             }),
         );
         this.#disposables.signal(
@@ -49,7 +63,7 @@ export class IslandPointer {
         this.#disposables.signal(
             tongue,
             tongue.connect('notify::hover', () => {
-                this.#onTongueHover();
+                this.#intent.tongueHover(tongue.hover);
             }),
         );
         this.#disposables.signal(
@@ -73,29 +87,28 @@ export class IslandPointer {
     }
 
     hold(menu: PopupMenu.PopupMenu): Disposer {
-        let held = false;
+        let release: Disposer | null = null;
         const id = menu.connect('open-state-changed', (_menu, open) => {
-            if (open === held) return;
-            held = open;
-            this.#holds += open ? 1 : -1;
-            this.syncPanel();
+            if (open === (release !== null)) return;
+            if (open) release = this.#intent.hold();
+            else {
+                release?.();
+                release = null;
+            }
         });
         return () => {
             menu.disconnect(id);
-            if (!held) return;
-            held = false;
-            this.#holds--;
-            this.syncPanel();
+            release?.();
+            release = null;
         };
     }
 
     cancelOpen(): void {
-        this.#openTimer.stop();
+        this.#intent.cancelOpen();
     }
 
     cancel(): void {
-        this.#openTimer.stop();
-        this.#closeTimer.stop();
+        this.#intent.cancel();
     }
 
     watchTopEdge(): void {
@@ -103,50 +116,16 @@ export class IslandPointer {
         this.#edgeWatch = null;
         const span = this.#dependencies.placement.topEdge();
         if (!span) return;
-        const {pill, panel, settings} = this.#dependencies;
         this.#edgeWatch = watchTopEdge(span, () => {
-            if (this.#dependencies.isOpen() || this.#dependencies.covered() || pill.hasAction || !settings.openOnHover) return;
-            this.#dependencies.open('hover');
-            this.#closeTimer.once(EDGE_GRACE_MS, () => {
-                if (!panel.hover && this.#holds === 0) this.#dependencies.close();
-            });
+            this.#intent.edgeHit();
         });
     }
 
     syncPanel(): void {
-        const {panel, settings} = this.#dependencies;
-        if (!this.#dependencies.isOpen()) return;
-        if (panel.hover || this.#holds > 0) this.#closeTimer.stop();
-        else if (this.#dependencies.openedBy() === 'hover')
-            this.#closeTimer.once(CLOSE_DELAY_MS, () => {
-                this.#dependencies.close();
-            });
-        else if (settings.autoClose)
-            this.#closeTimer.once(AUTO_CLOSE_MS, () => {
-                this.#dependencies.close();
-            });
+        this.#intent.syncPanel();
     }
 
     destroy(): void {
         this.#disposables.dispose();
-    }
-
-    #onPillHover(): void {
-        const {pill, settings} = this.#dependencies;
-        if (this.#dependencies.isOpen()) return;
-        if (pill.actor.hover && settings.openOnHover && !pill.hasAction) this.#openSoon();
-        else this.#openTimer.stop();
-    }
-
-    #onTongueHover(): void {
-        if (this.#dependencies.isOpen()) return;
-        if (this.#dependencies.tongue.hover && this.#dependencies.settings.openOnHover) this.#openSoon();
-        else this.#openTimer.stop();
-    }
-
-    #openSoon(): void {
-        this.#openTimer.once(OPEN_DELAY_MS, () => {
-            this.#dependencies.open('hover');
-        });
     }
 }
