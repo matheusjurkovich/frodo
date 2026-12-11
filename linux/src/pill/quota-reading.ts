@@ -1,4 +1,3 @@
-import {shownPercent} from '../features/claude/claude-usage.js';
 import {percentLabel} from '../shared/format.js';
 import {shownMeterPercent} from '../shared/meter.js';
 import {QUOTA_ITEMS, QUOTA_NAMES, QUOTA_PERIODS} from './closed-items.const.js';
@@ -9,11 +8,9 @@ import type {QuotaSources, UsageReading} from './quota-reading.types.js';
 export function quotaReading(item: QuotaItem, sources: QuotaSources, now: number): UsageReading | null {
     const {provider, key} = QUOTA_ITEMS[item];
     if (!quotaItemShown(item, sources.providerEnabled)) return null;
-    const claude = provider === 'claude';
     const meter = sources[provider].meters(now).find(candidate => candidate.key === key);
     if (!meter) return null;
-    const percent = claude ? shownPercent(meter.percent, sources.showRemaining) : shownMeterPercent(meter.percent, sources.showRemaining);
-    return {percent, level: meter.level};
+    return {percent: shownMeterPercent(meter.percent, sources.showRemaining), level: meter.level};
 }
 
 export function quotaAccessibleName(item: QuotaItem, percent: number): string {

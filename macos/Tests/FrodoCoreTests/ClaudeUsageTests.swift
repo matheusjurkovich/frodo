@@ -104,9 +104,6 @@ struct PaceAndPercentTests {
 
     @Test("mostra usado ou restante")
     func showsUsedOrRemaining() {
-        #expect(shownPercent(62.4, remaining: false) == 62.4)
-        #expect(shownPercent(62.4, remaining: true) == 38)
-        #expect(shownPercent(120, remaining: true) == 0)
         #expect(shownPace(30, remaining: true) == 70)
         #expect(shownPace(nil, remaining: true) == nil)
     }

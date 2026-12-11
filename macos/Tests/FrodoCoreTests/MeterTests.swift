@@ -29,6 +29,12 @@ struct MeterTests {
         #expect(shownMeterPercent(30, remaining: true) == 70)
         #expect(shownMeterPercent(140, remaining: false) == 100)
     }
+
+    @Test("usado e restante somam 100 depois de arredondar")
+    func shownRounds() {
+        #expect(shownMeterPercent(30.5, remaining: false) == 31)
+        #expect(shownMeterPercent(30.5, remaining: true) == 69)
+    }
 }
 
 private func claude(_ percent: Double) -> QuotaReading {

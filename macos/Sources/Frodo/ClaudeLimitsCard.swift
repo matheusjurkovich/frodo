@@ -73,7 +73,7 @@ private struct WindowRow: View {
                 Text(window.label).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text)
                 Spacer()
                 Text(relativeReset(window.resetsAt, now: now)).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary)
-                Text("\(Int(shownPercent(window.utilization, remaining: remaining).rounded()))%").font(Theme.Font.body(.semibold))
+                Text("\(Int(shownMeterPercent(window.utilization, remaining: remaining)))%").font(Theme.Font.body(.semibold))
                     .foregroundStyle(level == .ok ? Theme.text : Theme.color(for: level)).monospacedDigit().frame(width: 44, alignment: .trailing)
             }
             ProgressBar(

@@ -2,21 +2,14 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {profileChip} from '../../features/claude/claude-profiles.js';
-import {
-    displayLevel,
-    pacePercent,
-    projectionNote,
-    relativeReset,
-    shownPace,
-    shownPercent,
-    tierIcon,
-} from '../../features/claude/claude-usage.js';
+import {displayLevel, pacePercent, projectionNote, relativeReset, shownPace, tierIcon} from '../../features/claude/claude-usage.js';
 import type {Spend, UsageWindow} from '../../features/claude/claude-usage.types.js';
 import type {ClaudeService} from '../../features/claude/claude-service.js';
 import type {ProfileUsage} from '../../features/claude/claude-service.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
 import {capitalize} from '../../shared/format.js';
+import {shownMeterPercent} from '../../shared/meter.js';
 import {Timer} from '../../shared/timer.js';
 import {chip, iconButton, runBusy} from '../../shared/ui/buttons.js';
 import {card, cardHeading} from '../../shared/ui/card.js';
@@ -160,7 +153,7 @@ export class LimitsCard implements Component {
         const pace = shownPace(pacePercent(window.resetsAt, window.totalSeconds, now), remaining);
         return meter({
             name: `${window.label}${remaining ? ' · restante' : ''}`,
-            percent: shownPercent(window.utilization, remaining),
+            percent: shownMeterPercent(window.utilization, remaining),
             fillClass: `frodo-fill-claude ${levelClass(displayLevel(window, now))}`,
             marker: pace === null ? null : pace / 100,
             note: [capitalize(relativeReset(window.resetsAt, now)), projectionNote(window, remaining, now)]
@@ -172,7 +165,7 @@ export class LimitsCard implements Component {
     #spendMeter(spend: Spend, remaining: boolean): St.BoxLayout {
         return meter({
             name: 'Uso extra',
-            percent: spend.percent === null ? null : shownPercent(spend.percent, remaining),
+            percent: spend.percent === null ? null : shownMeterPercent(spend.percent, remaining),
             fillClass: `frodo-fill-claude ${levelClass(spend.level)}`,
             note: [spend.used, spend.limit].filter((value): value is string => value !== null).join(' / '),
         });
