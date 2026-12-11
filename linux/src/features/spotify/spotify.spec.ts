@@ -6,6 +6,7 @@ import {
     parseAccount,
     parseDevices,
     mprisMetadata,
+    mprisPosition,
     mprisStatus,
     parsePlayer,
     parsePlaylistItems,
@@ -252,5 +253,14 @@ describe('MPRIS do player do frodo', () => {
             lengthUs: 221000000,
         });
         expect(mprisMetadata(null)).toBeNull();
+    });
+
+    it('posição em microssegundos anda com o tempo só tocando e para no fim da faixa', () => {
+        const at = parsePlayer({is_playing: true, progress_ms: 41000, item: track()});
+        expect(mprisPosition(at, 2000)).toBe(43000000);
+        expect(mprisPosition(withPatch(at, {playing: false}, 0), 2000)).toBe(41000000);
+        expect(mprisPosition(at, 999000)).toBe(221000000);
+        expect(mprisPosition(parsePlayer({is_playing: true, item: track()}), 2000)).toBe(0);
+        expect(mprisPosition(null, 2000)).toBe(0);
     });
 });

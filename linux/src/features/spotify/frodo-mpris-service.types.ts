@@ -13,4 +13,5 @@ export interface FrodoMprisDependencies {
     };
     readonly soloist: Pick<Emitter<{changed: []}>, 'on'> & {readonly running: boolean};
     readonly bus?: Gio.DBusConnection;
+    readonly now?: () => number;
 }
