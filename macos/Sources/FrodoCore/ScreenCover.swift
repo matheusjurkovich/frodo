@@ -35,7 +35,7 @@ public func pillPresence(cover: ScreenCover, alwaysShow: Bool, activity: Activit
 
 private func breaksThroughCover(_ activity: ActivityKind?, fullscreen: Bool) -> Bool {
     switch activity {
-    case .claudePermission, .claudeWaiting: true
+    case .claudePermission, .claudeWaiting, .decision: true
     case .notification: !fullscreen
     default: false
     }

@@ -7,6 +7,7 @@ private let hookScriptName = "claude-session.sh"
 @MainActor
 public final class ClaudeSessions: Destroyable, SessionsSource {
     public let changed = Event<Void>()
+    public let decided = Event<DecidedRequest>()
     public let hookEvents = Event<HookEvent>()
 
     private let settings: FrodoSettings
@@ -74,6 +75,7 @@ public final class ClaudeSessions: Destroyable, SessionsSource {
         }
         pendingByKey.removeValue(forKey: request.key)
         notifyChanged()
+        decided.emit(DecidedRequest(request: request, session: states[request.sessionId], decision: decision))
         return true
     }
 

@@ -94,9 +94,9 @@ struct PillPresenceTests {
         }
     }
 
-    @Test("permissão e espera do Claude aparecem mesmo em tela cheia")
+    @Test("permissão, espera e decisão do Claude aparecem mesmo em tela cheia")
     func claudePermissionAndWaitingShowEvenInFullscreen() {
-        for kind in [ActivityKind.claudePermission, .claudeWaiting] {
+        for kind in [ActivityKind.claudePermission, .claudeWaiting, .decision] {
             #expect(pillPresence(cover: .fullscreen, alwaysShow: false, activity: kind, peeking: false) == .pill)
             #expect(pillPresence(cover: .maximized, alwaysShow: false, activity: kind, peeking: false) == .pill)
         }

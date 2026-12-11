@@ -12,7 +12,7 @@ struct ActivityPriorityTests {
     @Test("mostra o estado mais alto")
     func picksHighestPriority() {
         #expect(pickActivity([Candidate(kind: .media), Candidate(kind: .recording), Candidate(kind: .claudeWorking)])?.kind == .recording)
-        #expect(pickActivity([Candidate(kind: .volume), Candidate(kind: .meeting)])?.kind == .meeting)
+        #expect(pickActivity([Candidate(kind: .meeting), Candidate(kind: .volume)])?.kind == .volume)
         #expect(pickActivity([Candidate(kind: .claudeWorking), Candidate(kind: .notification)])?.kind == .notification)
     }
 
@@ -25,6 +25,13 @@ struct ActivityPriorityTests {
     func permissionRequestOrdering() {
         #expect(pickActivity([Candidate(kind: .claudeWaiting), Candidate(kind: .claudePermission)])?.kind == .claudePermission)
         #expect(pickActivity([Candidate(kind: .claudePermission), Candidate(kind: .recording)])?.kind == .recording)
+    }
+
+    @Test("mesma ordem do Linux: volume em 2º e a decisão logo depois da espera")
+    func followsLinuxOrder() {
+        #expect(
+            ActivityKind.allCases == [.notification, .volume, .recording, .claudePermission, .claudeWaiting, .decision, .meeting, .claudeWorking, .media]
+        )
     }
 
     @Test("mantém a ordem de chegada entre iguais")

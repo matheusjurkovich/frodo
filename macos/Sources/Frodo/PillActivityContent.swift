@@ -39,6 +39,26 @@ struct PermissionContent: View {
     }
 }
 
+struct DecisionContent: View {
+    @Environment(\.pillVertical) private var vertical
+    let decided: DecidedRequest
+
+    var body: some View {
+        let allowed = decided.decision == .allow
+        let detail = allowed
+            ? "\(decided.request.tool) rodando\(decided.session.map { " no \($0.repo)" } ?? "")"
+            : "\(decided.session.map { "o \($0.provider.name)" } ?? "a IA") vai propor outro caminho"
+        PillStack(spacing: 10) {
+            FrodoIcon(name: "check", size: 18, color: allowed ? Theme.ok : Theme.textSecondary)
+            VStack(alignment: vertical ? .center : .leading, spacing: 1) {
+                Text(allowed ? "Permitido uma vez" : "Negado").font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(ellipsize(detail, max: 40)).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            }
+            .frame(maxWidth: 280, alignment: vertical ? .center : .leading)
+        }
+    }
+}
+
 struct WaitingContent: View {
     let services: FrodoServices
     let session: SessionState

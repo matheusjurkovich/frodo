@@ -12,6 +12,7 @@ private let meeting = PillActivity.meeting(title: "Daily", startsAt: referenceDa
 private let media = PillActivity.media(makeTrack("t"))
 private let recording = PillActivity.recording(startedAt: referenceDate)
 private let volume = PillActivity.volume(percent: 40)
+private let decision = PillActivity.decision(DecidedRequest(request: makeRequest("a.1"), session: nil, decision: .allow))
 
 @Suite("atividade da pílula")
 struct PillActivityTests {
@@ -20,6 +21,7 @@ struct PillActivityTests {
         #expect(notification.clickTab == .notifications)
         #expect(working.clickTab == .claude)
         #expect(waiting.clickTab == .claude)
+        #expect(decision.clickTab == .claude)
     }
 
     @Test("atividades sem aba própria não indicam aba")
@@ -38,7 +40,7 @@ struct PillActivityTests {
 
     @Test("notificação, volume e sessão trabalhando não têm botão de ação")
     func activitiesWithoutButtonsAllowHoverOpening() {
-        for activity in [notification, volume, working] {
+        for activity in [notification, volume, working, decision] {
             #expect(!activity.hasAction)
         }
     }

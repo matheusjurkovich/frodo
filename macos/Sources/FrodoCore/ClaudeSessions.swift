@@ -111,6 +111,18 @@ public enum Decision: String, Sendable {
     case deny
 }
 
+public struct DecidedRequest: Equatable, Sendable {
+    public let request: PendingRequest
+    public let session: SessionState?
+    public let decision: Decision
+
+    public init(request: PendingRequest, session: SessionState?, decision: Decision) {
+        self.request = request
+        self.session = session
+        self.decision = decision
+    }
+}
+
 public struct DiffStat: Equatable, Sendable {
     public let files: Int
     public let added: Int

@@ -174,8 +174,7 @@ Uso, dentro da ilha, de um controle nativo do sistema, devolvido ao lugar origin
 
 ### Divergências entre Linux e macOS
 
-- **Prioridade das atividades.** Volume é a 2ª no Linux e a 6ª no macOS; Decisão, Falha e Alerta do GitHub só existem no Linux.
-- **O que fura a cobertura.** No Linux a Decisão também fura; no macOS só permissão, espera e notificação (fora da tela cheia).
+- **Prioridade das atividades.** Mesma ordem nas duas, mas Falha e Alerta do GitHub ainda só existem no Linux (#51), e IA trabalhando vem antes de música no macOS.
 - **Período do consumo.** `today|7d|30d` no Linux, `today|week|month` no macOS.
 - **Rótulos.** A aba Mixer é "Volume por app" no Linux e "Mixer de volume" no macOS; a janela de 5 h é "Sessão do Claude" no Linux e "Claude · sessão" / "Codex · 5 h" no macOS; a seção de tela é `screen` no Linux e `display` no macOS.
 - **Pedido de permissão.** Só o Linux guarda o resumo do comando (`summary`).

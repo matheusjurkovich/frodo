@@ -3,6 +3,7 @@ import Foundation
 private let flashSeconds: TimeInterval = 5
 private let volumeSeconds: TimeInterval = 1.5
 private let shownSeconds: TimeInterval = 5
+private let decisionSeconds: TimeInterval = 4
 
 func sameActivity(_ first: PillActivity?, _ second: PillActivity?) -> Bool {
     switch (first, second) {
@@ -21,6 +22,8 @@ private func sameActivity(_ first: PillActivity, _ second: PillActivity) -> Bool
         a == b
     case let (.claudePermission(sessionA, requestA), .claudePermission(sessionB, requestB)):
         sessionA.sessionId == sessionB.sessionId && requestA.key == requestB.key
+    case let (.decision(a), .decision(b)):
+        a == b
     case let (.claudeWaiting(a), .claudeWaiting(b)), let (.claudeWorking(a), .claudeWorking(b)):
         a.sessionId == b.sessionId && a.status == b.status && a.step == b.step
     case let (.meeting(titleA, startsA), .meeting(titleB, startsB)):
@@ -47,12 +50,14 @@ public final class ActivityFeed: Destroyable {
     private let notificationTimer: TimerSlot
     private let volumeTimer: TimerSlot
     private let shownTimer: TimerSlot
+    private let decisionTimer: TimerSlot
     private let gate = StepGate()
     private var held: SessionState?
     private var seen: [PillActivity] = []
     private var queue: [InterceptedNotification] = []
     private var notification: InterceptedNotification?
     private var volume: Int?
+    private var decision: DecidedRequest?
 
     public init(sources: FeedSources, scheduler: Scheduler, now: @escaping () -> Date = { Date() }) {
         self.sources = sources
@@ -60,12 +65,14 @@ public final class ActivityFeed: Destroyable {
         notificationTimer = TimerSlot(scheduler: scheduler)
         volumeTimer = TimerSlot(scheduler: scheduler)
         shownTimer = TimerSlot(scheduler: scheduler)
+        decisionTimer = TimerSlot(scheduler: scheduler)
         disposables.add(sources.recording.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.sessions.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.meetings.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.media.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.notifications.intercepted.on { [weak self] item in self?.enqueue(item) })
         disposables.add(sources.volume.changed.on { [weak self] percent in self?.showVolume(percent) })
+        disposables.add(sources.sessions.decided.on { [weak self] decided in self?.showDecision(decided) })
         seen = transient().filter { $0.kind == .claudeWorking || $0.kind == .media }
         refresh()
     }
@@ -85,7 +92,7 @@ public final class ActivityFeed: Destroyable {
         queue = []
         notification = nil
         volume = nil
-        seen = transient()
+        seen = transient().filter { $0.kind != .decision }
         refresh()
     }
 
@@ -93,6 +100,7 @@ public final class ActivityFeed: Destroyable {
         notificationTimer.stop()
         volumeTimer.stop()
         shownTimer.stop()
+        decisionTimer.stop()
         disposables.dispose()
         changed.clearListeners()
     }
@@ -114,6 +122,15 @@ public final class ActivityFeed: Destroyable {
         volume = percent
         volumeTimer.once(volumeSeconds) { [weak self] in
             self?.volume = nil
+            self?.refresh()
+        }
+        refresh()
+    }
+
+    private func showDecision(_ decided: DecidedRequest) {
+        decision = decided
+        decisionTimer.once(decisionSeconds) { [weak self] in
+            self?.decision = nil
             self?.refresh()
         }
         refresh()
@@ -150,7 +167,7 @@ public final class ActivityFeed: Destroyable {
         }
         for session in recent.map(\.element) where session.sessionId != asking?.sessionId {
             switch displayStatus(session, now: moment) {
-            case .waiting:
+            case .waiting where decision?.request.sessionId != session.sessionId:
                 candidates.append(.claudeWaiting(session: session))
             case .working where session.tool != nil:
                 if let held, held.sessionId == session.sessionId {
@@ -167,6 +184,9 @@ public final class ActivityFeed: Destroyable {
         }
         if let notification {
             candidates.append(.notification(notification))
+        }
+        if let decision {
+            candidates.append(.decision(decision))
         }
         if let volume {
             candidates.append(.volume(percent: volume))
@@ -195,7 +215,7 @@ public final class ActivityFeed: Destroyable {
         }
         if mode == .always, next?.kind == .claudeWorking {
             shownTimer.stop()
-        } else if let next, next.kind != .notification, next.kind != .volume {
+        } else if let next, ![.notification, .volume, .decision].contains(next.kind) {
             shownTimer.once(next.kind == .claudeWorking ? stepShownSeconds : shownSeconds) { [weak self] in
                 guard let self else { return }
                 self.seen.append(next)
