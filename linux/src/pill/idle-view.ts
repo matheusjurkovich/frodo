@@ -72,6 +72,10 @@ export class IdleView extends Emitter<{rebuilt: []}> implements Component {
         this.#build();
     }
 
+    refresh(): void {
+        this.#update();
+    }
+
     get wantsMemory(): boolean {
         return this.#deps.settings.closedMode !== 'minimal' && this.#deps.settings.closedItems.includes('ram');
     }

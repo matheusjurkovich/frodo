@@ -135,6 +135,7 @@ export class Pill extends Emitter<{rebuilt: []}> {
         this.#shown = next;
         const apply = (): void => {
             this.#idle.actor.visible = next === null && !this.#peeking;
+            if (next === null) this.#idle.refresh();
             if (next) this.#activity.show(next, this.#vertical, this.#feed.queue);
             else this.#activity.clear();
             this.#syncStyle();
