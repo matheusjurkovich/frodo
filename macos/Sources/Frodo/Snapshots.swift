@@ -38,6 +38,20 @@ enum Snapshots {
             ("pilula-permissao", .claudePermission(session: permissionSession, request: request)),
             ("pilula-trabalhando", .claudeWorking(session: session)),
             ("pilula-falha", .fault(.hook)),
+            (
+                "pilula-github",
+                .github(
+                    pr: ClassifiedPr(
+                        pr: PullRequest(
+                            repo: "demo/loja-api", number: 42, title: "Carrinho", url: "https://github.com/demo/loja-api/pull/42", head: "feat/carrinho",
+                            base: "main", author: "ana", files: 6, updatedAt: now, mergeable: "MERGEABLE", reviewDecision: nil, rollup: "FAILURE",
+                            reviewRequested: false
+                        ),
+                        kind: .ci
+                    ),
+                    more: 1
+                )
+            ),
             ("pilula-decisao", .decision(DecidedRequest(request: request, session: session, decision: .allow))),
             ("pilula-volume", .volume(percent: 60)),
             ("pilula-musica", .media(MediaTrack(title: "Blue in Green", artist: "Miles Davis", app: "Spotify"))),

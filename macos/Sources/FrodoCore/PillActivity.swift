@@ -8,6 +8,7 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
     case fault(FaultKind)
     case meeting(title: String, startsAt: Date)
     case notification(InterceptedNotification)
+    case github(pr: ClassifiedPr, more: Int)
     case volume(percent: Int)
     case claudeWorking(session: SessionState)
     case media(MediaTrack)
@@ -23,7 +24,7 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
 
     public var hasAction: Bool {
         switch self {
-        case .recording, .claudePermission, .claudeWaiting, .meeting, .media: true
+        case .recording, .claudePermission, .claudeWaiting, .meeting, .media, .github: true
         case .notification, .volume, .claudeWorking, .decision, .fault: false
         }
     }
@@ -37,6 +38,7 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
         case .fault: .fault
         case .meeting: .meeting
         case .notification: .notification
+        case .github: .github
         case .volume: .volume
         case .claudeWorking: .claudeWorking
         case .media: .media
@@ -67,6 +69,8 @@ private func sameSubject(_ first: PillActivity, _ second: PillActivity) -> Bool 
         a.request.key == b.request.key
     case let (.fault(a), .fault(b)):
         a == b
+    case let (.github(a, _), .github(b, _)):
+        a.pr.key == b.pr.key && a.kind == b.kind
     case let (.meeting(titleA, startsA), .meeting(titleB, startsB)):
         titleA == titleB && startsA == startsB
     case let (.notification(a), .notification(b)):

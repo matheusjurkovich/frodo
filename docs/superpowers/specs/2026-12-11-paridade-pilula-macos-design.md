@@ -7,7 +7,7 @@ Issue #51. Pelo ADR-0001 o Linux define e o macOS acompanha. Decidido com o dono
 - **Ordem** (`ActivityKind`): notificação, volume, gravação, permissão, espera, decisão, falha, reunião, GitHub, IA trabalhando, música. IA trabalhando segue antes de música, como já era.
 - **Decisão:** `ClaudeSessions.decide` emite `decided` com `DecidedRequest`. O feed mostra "Permitido uma vez" ou "Negado" por 4 s, esconde a espera da mesma sessão nesse tempo, fura tela cheia e janela maximizada e fica ao abrir a ilha. Clique abre a aba IA.
 - **Falha** (`FaultKind`): hook ausente (`hooksInstalled()` falso com o Claude ligado), Wi-Fi sem conexão e agenda sem permissão, mais GitHub com token recusado quando o GitHub existir. Prioridade e texto iguais ao Linux (`pickFault`, `FAULT_TEXTS`); o botão leva à aba que resolve.
-- **Alerta do GitHub:** serviço que consulta os PRs do usuário pelo GraphQL, com token no Keychain ou do `gh`, classifica como o Linux (`conflict`, `changes`, `ci`, `review`) e avisa na pílula quando um PR muda para um desses tipos. Sem aba GitHub: configuração (token, tipos de alerta) na seção de configurações.
+- **Alerta do GitHub:** serviço que consulta os PRs do usuário pelo GraphQL, com o token do `gh auth token` (token próprio no Keychain fica para quando alguém pedir), classifica como o Linux (`conflict`, `changes`, `ci`, `review`) e avisa na pílula quando um PR muda para um desses tipos. Sem aba GitHub: um interruptor "Alertas do GitHub" (`github-enabled`, desligado por padrão) na seção Pílula, e o Ver da pílula abre o PR no navegador.
 
 ## Fora
 

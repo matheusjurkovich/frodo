@@ -7,6 +7,7 @@ public enum ActivityKind: CaseIterable, Sendable {
     case decision
     case fault
     case meeting
+    case github
     case claudeWorking
     case media
 
