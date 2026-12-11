@@ -126,6 +126,15 @@ func codexModelGroups() {
     #expect(models.map(codexModels.label) == ["GPT-5.6 Sol", "GPT-5 Codex", "GPT-5.1 Codex Mini", "o3"])
 }
 
+@Test("medidor do Codex fica em aviso aos 80% e crítico aos 95%")
+func codexMeterLevel() {
+    let now = Date(timeIntervalSince1970: 1_793_000_000)
+    func level(_ used: Double) -> Level? {
+        codexMeters(CodexLimits(plan: nil, primary: RateWindow(usedPercent: used, windowMinutes: 300, resetsAt: now.addingTimeInterval(1)), secondary: nil, at: now), now: now).first?.level
+    }
+    #expect([level(79), level(92), level(95)] == [.ok, .warn, .crit])
+}
+
 @Test("converte as janelas em medidores e zera a que já reiniciou")
 func codexMeterWindows() {
     let now = Date(timeIntervalSince1970: 1_793_000_000)

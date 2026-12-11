@@ -17,6 +17,7 @@ public func claudeMeters(_ windows: [UsageWindow], now: Date) -> [Meter] {
                 label: window.label,
                 short: shortLabel(window),
                 percent: window.utilization,
+                level: displayLevel(LevelInput(utilization: window.utilization, resetsAt: window.resetsAt, totalSeconds: window.totalSeconds, apiLevel: window.apiLevel), now: now),
                 note: window.resetsAt.flatMap(parseISODate).map { resetNote($0, now: now) } ?? ""
             )
         }

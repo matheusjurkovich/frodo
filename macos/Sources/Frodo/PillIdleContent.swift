@@ -109,13 +109,11 @@ struct ClaudeUsageSegment: View {
     let now: Date
 
     var body: some View {
-        if let window = services.claude.active?.windows.first(where: { $0.role == role }) {
-            let input = LevelInput(utilization: window.utilization, resetsAt: window.resetsAt, totalSeconds: window.totalSeconds, apiLevel: window.apiLevel)
-            let level = displayLevel(input, now: now)
-            let shown = shownPercent(window.utilization, remaining: services.settings.claudeShowRemaining)
+        if let meter = services.meters(.claude, now: now).first(where: { $0.key == (role == .session ? "session" : "weekly") }) {
+            let shown = shownPercent(meter.percent, remaining: services.settings.claudeShowRemaining)
             HStack(spacing: 4) {
                 FrodoIcon(name: "claude", size: 13, color: Theme.claude)
-                Text("\(Int(shown.rounded()))%").font(Theme.Font.body(.medium)).foregroundStyle(level == .ok ? Theme.text : Theme.color(for: level)).monospacedDigit()
+                Text("\(Int(shown.rounded()))%").font(Theme.Font.body(.medium)).foregroundStyle(meter.level == .ok ? Theme.text : Theme.color(for: meter.level)).monospacedDigit()
             }
         }
     }
@@ -133,10 +131,9 @@ struct ProviderUsageSegment: View {
             ProviderIcon(provider: provider, size: 13)
             if let meter = services.meters(provider, now: now).first(where: { $0.key == key }) {
                 let remaining = services.settings.claudeShowRemaining
-                let level = meterLevel(meter.percent)
-                ProviderRing(provider: provider, used: meter.percent, remaining: remaining, size: 12)
+                ProviderRing(provider: provider, used: meter.percent, level: meter.level, remaining: remaining, size: 12)
                 Text("\(Int(shownMeterPercent(meter.percent, remaining: remaining).rounded()))%\(suffix)")
-                    .font(Theme.Font.body(.medium)).foregroundStyle(level == .ok ? Theme.text : Theme.color(for: level)).monospacedDigit()
+                    .font(Theme.Font.body(.medium)).foregroundStyle(meter.level == .ok ? Theme.text : Theme.color(for: meter.level)).monospacedDigit()
             } else {
                 Text("—").font(Theme.Font.body(.medium)).foregroundStyle(Theme.textSecondary)
             }

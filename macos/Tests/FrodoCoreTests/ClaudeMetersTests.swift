@@ -24,4 +24,13 @@ struct ClaudeMetersTests {
         #expect(meters.map(\.percent) == [62, 34])
         #expect(meters.map(\.note) == ["Reinicia em 1 h", ""])
     }
+
+    @Test("medidor do Claude traz o nível da regra do Claude")
+    func claudeLevel() {
+        func window(_ key: String, _ role: WindowRole, _ utilization: Double, _ apiLevel: Level) -> UsageWindow {
+            UsageWindow(key: key, label: key, role: role, utilization: utilization, resetsAt: nil, totalSeconds: nil, apiLevel: apiLevel, isActive: true)
+        }
+        let meters = claudeMeters([window("five_hour", .session, 92, .ok), window("seven_day", .weekly, 10, .warn)], now: utc(2026, 10, 28, 12, 0))
+        #expect(meters.map(\.level) == [.crit, .warn])
+    }
 }

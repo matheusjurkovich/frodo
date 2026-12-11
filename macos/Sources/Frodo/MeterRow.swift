@@ -8,16 +8,15 @@ struct MeterRow: View {
     var short = false
 
     var body: some View {
-        let level = meterLevel(meter.percent)
         let shown = shownMeterPercent(meter.percent, remaining: remaining)
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
                 Text(short ? meter.short : meter.label).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text)
                 Spacer(minLength: 8)
                 Text("\(Int(shown.rounded()))%").font(Theme.Font.body(.semibold))
-                    .foregroundStyle(level == .ok ? Theme.text : Theme.color(for: level)).monospacedDigit()
+                    .foregroundStyle(meter.level == .ok ? Theme.text : Theme.color(for: meter.level)).monospacedDigit()
             }
-            ProgressBar(fraction: shown / 100, tint: Theme.color(for: provider, level: level))
+            ProgressBar(fraction: shown / 100, tint: Theme.color(for: provider, level: meter.level))
             if !meter.note.isEmpty { Text(meter.note).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary) }
         }
     }

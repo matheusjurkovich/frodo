@@ -10,13 +10,15 @@ public struct Meter: Equatable, Sendable {
     public let label: String
     public let short: String
     public let percent: Double
+    public let level: Level
     public let note: String
 
-    public init(key: String, label: String, short: String, percent: Double, note: String) {
+    public init(key: String, label: String, short: String, percent: Double, level: Level, note: String) {
         self.key = key
         self.label = label
         self.short = short
         self.percent = percent
+        self.level = level
         self.note = note
     }
 }

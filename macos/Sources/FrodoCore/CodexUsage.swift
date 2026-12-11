@@ -222,11 +222,13 @@ private func windowName(_ minutes: Int) -> String {
 
 private func windowMeter(_ key: String, _ window: RateWindow, now: Date) -> Meter {
     let label = windowName(window.windowMinutes)
+    let percent = window.resetsAt <= now ? 0 : window.usedPercent
     return Meter(
         key: key,
         label: label,
         short: label.replacingOccurrences(of: "Janela de ", with: "Janela "),
-        percent: window.resetsAt <= now ? 0 : window.usedPercent,
+        percent: percent,
+        level: meterLevel(percent),
         note: resetNote(window.resetsAt, now: now)
     )
 }
