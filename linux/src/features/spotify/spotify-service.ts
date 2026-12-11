@@ -88,6 +88,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     #refreshing: Promise<TokenSet | null> | null = null;
     #account: SpotifyAccount | null = null;
     #player: PlayerState | null = null;
+    #reported: PlayerState | null = null;
     #playerAt = 0;
     #patch: PlayerPatch = {};
     #patchUntil = 0;
@@ -400,7 +401,8 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         try {
             const [player, devices] = await Promise.all([this.#api('GET', '/me/player'), this.#api('GET', '/me/player/devices')]);
             if (this.#destroyed) return;
-            this.#player = this.#patched(parsePlayer(player));
+            this.#reported = parsePlayer(player);
+            this.#player = this.#patched(this.#reported);
             this.#playerAt = this.#now();
             this.#devices = parseDevices(devices);
             this.emit('changed');
@@ -427,7 +429,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     async #until(done: (player: PlayerState | null) => boolean): Promise<void> {
         for (let waited = 0; waited < CONFIRM_MS; waited += CONFIRM_POLL_MS) {
             await this.refreshPlayer();
-            if (this.#destroyed || done(this.#player)) return;
+            if (this.#destroyed || done(this.#reported)) return;
             await this.#sleep(CONFIRM_POLL_MS);
         }
     }
@@ -568,8 +570,10 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         path: string,
         patch: PlayerPatch = {},
         done: (player: PlayerState | null) => boolean = () => true,
+        holdUntilConfirmed = false,
     ): Promise<boolean | null> {
         this.#optimistic(patch);
+        if (holdUntilConfirmed) this.#patchUntil = this.#now() + CONFIRM_MS;
         return this.#withNotice(async () => {
             try {
                 if (!this.#controlLocal(local)) await this.#api(method, path);
@@ -578,16 +582,17 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
                 throw error;
             }
             await this.#until(done);
+            if (holdUntilConfirmed) this.#patchUntil = Math.min(this.#patchUntil, this.#now() + PATCH_MS);
             return true;
         });
     }
 
     pause(): Promise<boolean | null> {
-        return this.#command({kind: 'pause'}, 'PUT', '/me/player/pause', {playing: false});
+        return this.#command({kind: 'pause'}, 'PUT', '/me/player/pause', {playing: false}, player => player?.playing === false, true);
     }
 
     resume(): Promise<boolean | null> {
-        return this.#command({kind: 'resume'}, 'PUT', '/me/player/play', {playing: true});
+        return this.#command({kind: 'resume'}, 'PUT', '/me/player/play', {playing: true}, player => player?.playing === true, true);
     }
 
     #trackChanged(): (player: PlayerState | null) => boolean {
