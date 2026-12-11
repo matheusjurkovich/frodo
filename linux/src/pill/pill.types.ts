@@ -11,7 +11,7 @@ import type {MediaService} from '../features/media/media-service.js';
 import type {SoloistService} from '../features/spotify/soloist-service.js';
 import type {SpotifyService} from '../features/spotify/spotify-service.js';
 
-export interface PillDependencies extends ActivityServices {
+export interface PillDependencies extends Omit<ActivityServices, 'notifications'> {
     readonly settings: FrodoSettings;
     readonly state: SystemState;
     readonly claude: ClaudeService;

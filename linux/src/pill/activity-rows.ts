@@ -221,15 +221,25 @@ function faultRow({fault}: Of<'fault'>): ActivityRow {
     );
 }
 
-function notificationRow({item}: Of<'notification'>): ActivityRow {
+function notificationRow({item}: Of<'notification'>, services: ActivityServices): ActivityRow {
     const app = item.app === '' ? 'agora' : `${ellipsize(item.app, APP_CHARS)} · agora`;
     const body = item.body.replace(/\s+/g, ' ').trim();
     const text = column('frodo-pill-notification-text');
-    text.y_align = Clutter.ActorAlign.CENTER;
+    text.set({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
     text.add_child(label(app, 'frodo-pill-detail'));
     text.add_child(label(item.title, 'frodo-pill-notification-title'));
     if (body !== '') text.add_child(label(body, 'frodo-pill-notification-body'));
-    return row([new Avatar(item.gicon ?? frodoIcon('info')).actor, text], {
+    const close = iconButton(
+        frodoIcon('close'),
+        'Fechar notificação',
+        () => {
+            services.notifications.closeNotification();
+        },
+        'ghost',
+        32,
+    );
+    close.y_align = Clutter.ActorAlign.START;
+    return row([new Avatar(item.gicon ?? frodoIcon('info')).actor, text, close], {
         clickTab: 'notifications',
         hasAction: true,
         activate: () => {
@@ -361,7 +371,7 @@ export function buildRow(activity: PillActivity, services: ActivityServices): Ac
         case 'meeting':
             return meetingRow(activity, services);
         case 'notification':
-            return notificationRow(activity);
+            return notificationRow(activity, services);
         case 'github':
             return githubRow(activity, services);
         case 'volume':

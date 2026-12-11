@@ -585,6 +585,17 @@ describe('ActivityFeed', () => {
         expect(changes).toBe(4);
     });
 
+    it('fechar a notificação tira ela da pílula e traz a próxima da fila', () => {
+        bridge.push('a');
+        bridge.push('b');
+        feed.closeNotification();
+        expect(notificationTitle()).toBe('b');
+        expect(timers.onceMs()).toEqual([5000, 5000]);
+        feed.closeNotification();
+        expect(feed.current).toBeNull();
+        expect(timers.armed.size).toBe(0);
+    });
+
     it('o volume some em 1,5 s e rearma a cada mudança', () => {
         volume.set(40);
         volume.set(55);

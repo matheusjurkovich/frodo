@@ -5,6 +5,7 @@ import type {GitHubService} from '../features/github/github-service.js';
 import type {MediaService} from '../features/media/media-service.js';
 import type {SpotifyService} from '../features/spotify/spotify-service.js';
 import type {Recording} from '../features/system/recording-service.js';
+import type {ActivityFeed} from './activity-feed.js';
 import type {PillActivity} from './activity-feed.types.js';
 
 export type Of<K extends PillActivity['kind']> = Extract<PillActivity, {kind: K}>;
@@ -19,5 +20,6 @@ export interface ActivityServices {
     readonly media: Pick<MediaService, 'playPause'>;
     readonly spotify: Pick<SpotifyService, 'pause'>;
     readonly github: Pick<GitHubService, 'focus'>;
+    readonly notifications: Pick<ActivityFeed, 'closeNotification'>;
     readonly actions: PillActions;
 }
