@@ -16,7 +16,7 @@ import {frodoIcon} from '../shared/ui/icons.js';
 import {QUOTA_ITEMS} from './closed-items.const.js';
 import {mediaCaption, nowPlaying} from './media-item.js';
 import type {PillMedia} from './media-item.types.js';
-import {isQuotaItem} from './closed-items.js';
+import {isQuotaItem, quotaItemShown} from './closed-items.js';
 import type {QuotaItem, TextItem} from './closed-items.types.js';
 import type {Segment, SegmentContext} from './idle-view.types.js';
 import {quotaReading} from './quota-reading.js';
@@ -205,7 +205,7 @@ function usageSegment(item: QuotaItem, context: SegmentContext): Segment {
     const usage = new UsageSegment(provider, item);
     return {
         actor: usage.actor,
-        isVisible: () => provider === 'claude' || context.settings.providerEnabled(provider),
+        isVisible: () => quotaItemShown(item, other => context.settings.providerEnabled(other)),
         update: () => {
             usage.setReading(reading(item, context));
         },

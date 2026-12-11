@@ -113,7 +113,7 @@ Quem precisa dele recebe pelo construtor.
 - **Descarte:** `Disposables` para tudo que precisa ser desfeito; sinal GObject com `disposables.signal(obj, obj.connect(…))`;
   objeto com `destroy()` com `disposables.own(new X())`.
   Timer com `Timer` (`once`, `every`), nunca `GLib.timeout_add` solto; timer de campo é `disposables.own(new Timer())`, sem `stop()` manual no `destroy()`.
-  Cada provedor de IA expõe `meters(now)` (`MeterSource`, em `shared/meter.types.ts`); quem precisa dos medidores chama o serviço, sem `switch` por provedor. Cada `Meter` traz o `level` decidido pelo provedor (Claude: `displayLevel`; Codex e Gemini: `meterLevel`); a UI só lê.
+  Cada provedor de IA expõe `meters(now)` (`MeterSource`, em `shared/meter.types.ts`); quem precisa dos medidores chama o serviço, sem `switch` por provedor. Cada `Meter` traz o `level` decidido pelo provedor (Claude: `displayLevel`; Codex e Gemini: `meterLevel`); a UI só lê. Se o item de cota da pílula aparece (o do Claude sempre, os outros só com o assistente ligado) é `quotaItemShown` (`pill/closed-items.ts`), usado pelo rotativo, pela leitura e pelo segmento.
 - **Dependências:** por construtor, numa interface `<Nome>Dependencies`. Ações para cima por callback (`actions: {close,
 openTab}`). Nada global além de `Main` e `global` do shell.
 - **Empréstimo de widget nativo:** `ActorLoan` tira o ator do Quick Settings ou do calendário e devolve na ordem original ao

@@ -1,6 +1,8 @@
 import type {ClosedItem} from '../settings/schema-values.types.js';
+import type {AiProvider} from '../shared/ai-provider.types.js';
 import {QUOTA_ITEMS} from './closed-items.const.js';
-import {closedItemsFor, rotatingItems} from './closed-items.js';
+import {closedItemsFor, quotaItemShown, rotatingItems} from './closed-items.js';
+import type {QuotaItem} from './closed-items.types.js';
 
 describe('closedItemsFor', () => {
     const items: ClosedItem[] = ['clock', 'battery', 'ram', 'notifications', 'claude-session'];
@@ -40,6 +42,14 @@ describe('rotatingItems', () => {
             'gemini-daily',
             'claude-weekly',
         ]);
+    });
+});
+
+describe('quotaItemShown', () => {
+    it('mostra a cota do assistente ligado e a do Claude sempre', () => {
+        const enabled = (provider: AiProvider): boolean => provider === 'gemini';
+        const items: QuotaItem[] = ['claude-session', 'codex-weekly', 'gemini-daily'];
+        expect(items.map(item => quotaItemShown(item, enabled))).toEqual([true, false, true]);
     });
 });
 
