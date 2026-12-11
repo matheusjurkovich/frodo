@@ -1,4 +1,5 @@
 import type {ClosedItem, ClosedMode} from '../settings/schema-values.types.js';
+import type {AiProvider} from '../shared/ai-provider.types.js';
 import {QUOTA_ITEMS, TEXT_ITEMS} from './closed-items.const.js';
 import type {QuotaItem, RotationState, TextItem} from './closed-items.types.js';
 
@@ -8,6 +9,11 @@ export function isTextItem(item: ClosedItem): item is TextItem {
 
 export function isQuotaItem(item: ClosedItem): item is QuotaItem {
     return item in QUOTA_ITEMS;
+}
+
+export function quotaItemShown(item: QuotaItem, providerEnabled: (provider: AiProvider) => boolean): boolean {
+    const {provider} = QUOTA_ITEMS[item];
+    return provider === 'claude' || providerEnabled(provider);
 }
 
 export function closedItemsFor(mode: ClosedMode, items: readonly ClosedItem[]): ClosedItem[] {
@@ -21,5 +27,5 @@ export function rotatingItems(items: readonly ClosedItem[], {hasBattery, provide
     return items
         .filter(isTextItem)
         .filter(item => item !== 'battery' || hasBattery)
-        .filter(item => !isQuotaItem(item) || QUOTA_ITEMS[item].provider === 'claude' || providerEnabled(QUOTA_ITEMS[item].provider));
+        .filter(item => !isQuotaItem(item) || quotaItemShown(item, providerEnabled));
 }
