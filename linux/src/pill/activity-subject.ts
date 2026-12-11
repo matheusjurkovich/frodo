@@ -1,28 +1,40 @@
 import type {PillActivity} from './activity-feed.types.js';
 
-export function sameSubject(a: PillActivity | null, b: PillActivity | null): boolean {
-    if (a === null || b === null) return a === b;
-    if (a.kind !== b.kind) return false;
-    switch (a.kind) {
+function keys(activity: PillActivity): {readonly subject: readonly unknown[]; readonly details: readonly unknown[]} {
+    switch (activity.kind) {
         case 'recording':
+            return {subject: [], details: [activity.startedAt]};
         case 'volume':
-            return true;
+            return {subject: [], details: [activity.percent]};
         case 'claude-waiting':
         case 'claude-working':
-            return b.kind === a.kind && a.session.sessionId === b.session.sessionId;
+            return {subject: [activity.session.sessionId], details: [activity.session.status, activity.session.step]};
         case 'claude-permission':
-            return b.kind === a.kind && a.session.sessionId === b.session.sessionId && a.request.key === b.request.key;
+            return {subject: [activity.session.sessionId, activity.request.key], details: []};
         case 'decision':
-            return b.kind === a.kind && a.decided.request.key === b.decided.request.key;
+            return {subject: [activity.decided.request.key], details: []};
         case 'fault':
-            return b.kind === a.kind && a.fault === b.fault;
+            return {subject: [activity.fault], details: [activity.resting]};
         case 'meeting':
-            return b.kind === a.kind && a.title === b.title && a.startsAt === b.startsAt;
+            return {subject: [activity.title, activity.startsAt], details: [activity.url]};
         case 'notification':
-            return b.kind === a.kind && a.item === b.item;
+            return {subject: [activity.item], details: []};
         case 'github':
-            return b.kind === a.kind && a.pr.key === b.pr.key && a.pr.kind === b.pr.kind;
+            return {subject: [activity.pr.key, activity.pr.kind], details: [activity.more]};
         case 'media':
-            return b.kind === a.kind && a.track.title === b.track.title && a.track.artist === b.track.artist && a.track.app === b.track.app;
+            return {subject: [activity.track.title, activity.track.artist, activity.track.app], details: [activity.track.coverUrl]};
     }
+}
+
+function equal(left: readonly unknown[], right: readonly unknown[]): boolean {
+    return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+export function sameSubject(a: PillActivity | null, b: PillActivity | null): boolean {
+    if (a === null || b === null) return a === b;
+    return a.kind === b.kind && equal(keys(a).subject, keys(b).subject);
+}
+
+export function sameActivity(a: PillActivity | null, b: PillActivity | null): boolean {
+    return sameSubject(a, b) && (a === null || b === null || equal(keys(a).details, keys(b).details));
 }

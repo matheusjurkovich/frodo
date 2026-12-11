@@ -12,41 +12,9 @@ import {queued} from './activity-queue.js';
 import {pickFault} from './fault.js';
 import {playingTrack} from './media-item.js';
 import {KIND_POLICIES} from './activity-kinds.const.js';
+import {sameActivity} from './activity-subject.js';
 import type {PillActivity, FeedSources} from './activity-feed.types.js';
 import type {PillAiActivity} from '../settings/schema-values.types.js';
-
-function identity(activity: PillActivity): readonly unknown[] {
-    switch (activity.kind) {
-        case 'recording':
-            return [activity.kind, activity.startedAt];
-        case 'claude-permission':
-            return [activity.kind, activity.session.sessionId, activity.request.key];
-        case 'claude-waiting':
-        case 'claude-working':
-            return [activity.kind, activity.session.sessionId, activity.session.status, activity.session.step];
-        case 'decision':
-            return [activity.kind, activity.decided.request.key];
-        case 'fault':
-            return [activity.kind, activity.fault, activity.resting];
-        case 'meeting':
-            return [activity.kind, activity.title, activity.startsAt, activity.url];
-        case 'notification':
-            return [activity.kind, activity.item];
-        case 'github':
-            return [activity.kind, activity.pr.key, activity.pr.kind, activity.more];
-        case 'volume':
-            return [activity.kind, activity.percent];
-        case 'media':
-            return [activity.kind, activity.track.title, activity.track.artist, activity.track.coverUrl, activity.track.app];
-    }
-}
-
-function same(a: PillActivity | null, b: PillActivity | null): boolean {
-    if (a === null || b === null) return a === b;
-    const left = identity(a);
-    const right = identity(b);
-    return left.length === right.length && left.every((value, index) => value === right[index]);
-}
 
 export class ActivityFeed extends Emitter<{changed: []}> {
     readonly #sources: FeedSources;
@@ -249,17 +217,17 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         this.#gate.retain(ids);
         if (this.#held && !ids.has(this.#held.session.sessionId)) this.#held = null;
         const candidates = this.#candidates();
-        this.#seen = this.#seen.filter(seen => candidates.some(candidate => same(seen, candidate)));
+        this.#seen = this.#seen.filter(seen => candidates.some(candidate => sameActivity(seen, candidate)));
         const previous = this.#current;
-        const unseen = candidates.filter(candidate => !this.#seen.some(seen => same(seen, candidate)));
+        const unseen = candidates.filter(candidate => !this.#seen.some(seen => sameActivity(seen, candidate)));
         const fault = candidates.find((candidate): candidate is Extract<PillActivity, {kind: 'fault'}> => candidate.kind === 'fault');
         const current = pickActivity(unseen) ?? (fault ? {...fault, resting: true} : null);
         this.#current = current;
         const waiting = queued(unseen, current);
         const queueChanged =
-            waiting.length !== this.#waiting.length || waiting.some((item, index) => !same(item, this.#waiting[index] ?? null));
+            waiting.length !== this.#waiting.length || waiting.some((item, index) => !sameActivity(item, this.#waiting[index] ?? null));
         this.#waiting = waiting;
-        if (same(previous, current)) {
+        if (sameActivity(previous, current)) {
             if (queueChanged) this.emit('changed');
             return;
         }
