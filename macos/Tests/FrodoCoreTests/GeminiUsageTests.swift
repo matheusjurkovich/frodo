@@ -157,6 +157,14 @@ func geminiModelGroups() {
     #expect(geminiModels.label("") == "Outro")
 }
 
+@Test("medidor do Gemini fica em aviso aos 80% e crítico aos 95%")
+func geminiMeterLevel() {
+    func level(_ requests: Int) -> Level? {
+        geminiMeters(GeminiQuota(requests: requests, limit: 100, perMinute: 0, resetsAt: localDate(2026, 10, 28, 4, 0))).first?.level
+    }
+    #expect([level(79), level(92), level(95)] == [.ok, .warn, .crit])
+}
+
 @Test("estima a cota diária e por minuto")
 func geminiMeterEstimates() {
     let meters = geminiMeters(GeminiQuota(requests: 412, limit: 1000, perMinute: 12, resetsAt: localDate(2026, 10, 28, 4, 0)))

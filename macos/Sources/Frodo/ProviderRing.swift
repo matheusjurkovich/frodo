@@ -4,6 +4,7 @@ import SwiftUI
 struct ProviderRing: View {
     let provider: AiProvider
     let used: Double
+    let level: Level
     let remaining: Bool
     let size: CGFloat
 
@@ -13,7 +14,7 @@ struct ProviderRing: View {
         ZStack {
             Circle().inset(by: line / 2).stroke(Theme.track, lineWidth: line)
             Circle().inset(by: line / 2).trim(from: 0, to: fraction)
-                .stroke(Theme.color(for: provider, level: meterLevel(used)), lineWidth: line)
+                .stroke(Theme.color(for: provider, level: level), lineWidth: line)
                 .rotationEffect(.degrees(-90))
         }
         .frame(width: size, height: size)

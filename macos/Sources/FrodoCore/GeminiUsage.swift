@@ -205,19 +205,23 @@ private func grouped(_ number: Int) -> String {
 
 public func geminiMeters(_ quota: GeminiQuota?, calendar: Calendar = .current) -> [Meter] {
     guard let quota else { return [] }
+    let daily = quota.limit > 0 ? Double(quota.requests) / Double(quota.limit) * 100 : 0
+    let minute = Double(quota.perMinute) / Double(perMinuteLimit) * 100
     return [
         Meter(
             key: "daily",
             label: "Pedidos hoje (estimado)",
             short: "Pedidos hoje",
-            percent: quota.limit > 0 ? Double(quota.requests) / Double(quota.limit) * 100 : 0,
+            percent: daily,
+            level: meterLevel(daily),
             note: "\(grouped(quota.requests)) de \(grouped(quota.limit)) · reinicia às \(clockTime(quota.resetsAt, calendar: calendar))"
         ),
         Meter(
             key: "minute",
             label: "Pedidos por minuto (estimado)",
             short: "Por minuto",
-            percent: Double(quota.perMinute) / Double(perMinuteLimit) * 100,
+            percent: minute,
+            level: meterLevel(minute),
             note: "\(quota.perMinute) de \(perMinuteLimit) no último minuto"
         ),
     ]
