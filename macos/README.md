@@ -4,7 +4,7 @@ Versão macOS do [Frodo](../README.md): a mesma ilha flutuante, por padrão no t
 
 ## Pílula
 
-Fechada, a ilha é a pílula com hora (segundos opcionais, em Configurações, Geral), data, notificações, bateria, memória e as cotas do Claude Code, do Codex (5 h e 7 dias) e do Gemini CLI (pedidos do dia). Os itens do Codex e do Gemini aparecem com o anel na cor do assistente e somem quando ele está desligado. A pílula troca para a atividade em andamento: sessão de IA trabalhando, pedido de permissão (do Claude Code e do Codex, com Negar e Aprovar ali mesmo; o do Gemini CLI avisa e o Abrir traz o terminal), notificação, música, volume e reunião.
+Fechada, a ilha é a pílula com hora (segundos opcionais, em Configurações, Geral), data, notificações, bateria, memória e as cotas do Claude Code, do Codex (5 h e 7 dias) e do Gemini CLI (pedidos do dia). Os itens do Codex e do Gemini aparecem com o anel na cor do assistente e somem quando ele está desligado. A pílula troca para a atividade em andamento: sessão de IA trabalhando, pedido de permissão (do Claude Code e do Codex, com Negar e Aprovar ali mesmo; o do Gemini CLI avisa e o Abrir traz o terminal), confirmação da decisão ("Permitido uma vez" ou "Negado", por 4 s, mesmo em tela cheia), notificação, música, volume e reunião. A ordem é a do Linux: notificação, volume, gravação, permissão, espera, decisão, reunião, IA trabalhando e música.
 
 Nas bordas esquerda e direita a pílula fica em pé. Com uma janela maximizada por cima ela vira uma lingueta (a menos que "Sempre à mostra" esteja ligado); em tela cheia ela some e volta só com a hora, de tempos em tempos (Pílula, Tela cheia), exceto para aprovar uma permissão.
 

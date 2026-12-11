@@ -151,7 +151,12 @@ struct ClaudeSessionsServiceTests {
         let request = try #require(harness.service.pending.first)
         #expect(request.key == "abc.r1")
         #expect(harness.service.pendingFor(sessionId: "abc") == request)
+        var decided: [DecidedRequest] = []
+        let stop = harness.service.decided.on { decided.append($0) }
+        defer { stop() }
         #expect(harness.service.decide(request, .allow))
+        #expect(decided.map(\.decision) == [.allow])
+        #expect(decided.first?.request == request)
         let decision = try String(contentsOfFile: "\(harness.paths.decisionsDir)/abc.r1.json", encoding: .utf8)
         #expect(decision == "{\"behavior\":\"allow\"}\n")
         #expect(harness.service.pending.isEmpty)

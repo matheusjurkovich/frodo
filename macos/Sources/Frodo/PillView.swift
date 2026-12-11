@@ -61,6 +61,8 @@ struct PillContent: View {
             PermissionContent(services: services, session: session, request: request)
         case let .claudeWaiting(session)?:
             WaitingContent(services: services, session: session, openTab: openTab)
+        case let .decision(decided)?:
+            DecisionContent(decided: decided)
         case let .meeting(title, startsAt)?:
             MeetingContent(services: services, title: title, startsAt: startsAt, openTab: openTab)
         case let .volume(percent)?:

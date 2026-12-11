@@ -19,6 +19,7 @@ private final class FakeSessions: SessionsSource {
     private(set) var sessions: [SessionState] = []
     private(set) var pending: [PendingRequest] = []
     let changed = Event<Void>()
+    let decided = Event<DecidedRequest>()
 
     func set(_ sessions: [SessionState], pending: [PendingRequest] = []) {
         self.sessions = sessions
@@ -208,6 +209,32 @@ struct ActivityFeedTests {
         defer { h.feed.destroy() }
         h.sessions.set([h.session("a", .waiting), h.session("b", .waiting)], pending: [request("a", "r1", since: 20), request("b", "r2", since: 10)])
         #expect(h.permissionKey == "b.r2")
+    }
+
+    @Test("decidir um pedido mostra a confirmação por 4 s no lugar da espera")
+    func decisionShowsConfirmationForFourSeconds() {
+        let h = Harness()
+        defer { h.feed.destroy() }
+        let asking = h.session("a", .waiting)
+        let pending = request("a", "r1", since: 10)
+        h.sessions.set([asking], pending: [pending])
+        h.sessions.set([asking])
+        let decided = DecidedRequest(request: pending, session: asking, decision: .allow)
+        h.sessions.decided.emit(decided)
+        #expect(h.feed.current == .decision(decided))
+        #expect(h.scheduler.armedIntervals.contains(4))
+        h.scheduler.fire(4)
+        #expect(h.feed.current?.kind == .claudeWaiting)
+    }
+
+    @Test("a confirmação da decisão fica ao abrir a ilha")
+    func decisionStaysWhenOpening() {
+        let h = Harness()
+        defer { h.feed.destroy() }
+        let decided = DecidedRequest(request: request("a", "r1", since: 10), session: nil, decision: .deny)
+        h.sessions.decided.emit(decided)
+        h.feed.cancelTransient()
+        #expect(h.feed.current == .decision(decided))
     }
 
     @Test("sessão esperando sem pedido continua só com Abrir")

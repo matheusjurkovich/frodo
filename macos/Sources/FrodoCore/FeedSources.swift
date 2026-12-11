@@ -21,6 +21,7 @@ public protocol SessionsSource {
     var sessions: [SessionState] { get }
     var pending: [PendingRequest] { get }
     var changed: Event<Void> { get }
+    var decided: Event<DecidedRequest> { get }
 }
 
 @MainActor

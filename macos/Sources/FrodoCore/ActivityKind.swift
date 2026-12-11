@@ -1,10 +1,11 @@
 public enum ActivityKind: CaseIterable, Sendable {
     case notification
+    case volume
     case recording
     case claudePermission
     case claudeWaiting
+    case decision
     case meeting
-    case volume
     case claudeWorking
     case media
 
