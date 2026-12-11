@@ -98,6 +98,10 @@ public struct GitHubPage: Equatable, Sendable {
 
 public struct GitHubResponseError: Error, Equatable {
     public let message: String
+
+    public init(message: String) {
+        self.message = message
+    }
 }
 
 private struct RequestBody: Encodable {
