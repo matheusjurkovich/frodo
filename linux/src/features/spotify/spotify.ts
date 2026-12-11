@@ -319,3 +319,11 @@ export function mprisMetadata(player: PlayerState | null): MprisMetadata | null 
         lengthUs: item.durationMs === null ? null : item.durationMs * 1000,
     };
 }
+
+export function mprisPosition(player: PlayerState | null, elapsedMs: number): number {
+    const progress = player?.progressMs ?? null;
+    if (progress === null) return 0;
+    const moved = progress + (player?.playing ? elapsedMs : 0);
+    const length = player?.item?.durationMs ?? null;
+    return (length === null ? moved : Math.min(moved, length)) * 1000;
+}

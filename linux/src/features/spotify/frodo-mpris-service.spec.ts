@@ -88,6 +88,7 @@ describe('FrodoMpris', () => {
     let spotify: FakeSpotify;
     let soloist: FakeSoloist;
     let mpris: FrodoMpris | null = null;
+    let now = 0;
 
     function owned(): boolean {
         const reply = client.call_sync(
@@ -134,7 +135,7 @@ describe('FrodoMpris', () => {
         client = bus.connect();
         spotify = new FakeSpotify();
         soloist = new FakeSoloist();
-        mpris = new FrodoMpris({spotify, soloist, bus: bus.connect()});
+        mpris = new FrodoMpris({spotify, soloist, bus: bus.connect(), now: () => now});
     });
 
     afterEach(() => {
@@ -185,5 +186,14 @@ describe('FrodoMpris', () => {
         });
         spotify.set(playing(false));
         expect(await property('PlaybackStatus')).toBe('Paused');
+    });
+
+    it('posição anda desde a última leitura do Spotify enquanto toca', async () => {
+        soloist.set(true);
+        await eventually(owned);
+        now = 1000;
+        spotify.set({...playing(true), progressMs: 41000});
+        now = 3000;
+        expect(await property('Position')).toBe(43000000);
     });
 });

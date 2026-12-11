@@ -1,13 +1,15 @@
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {Disposables} from '../../shared/disposables.js';
-import {mprisMetadata, mprisStatus} from './spotify.js';
+import {mprisMetadata, mprisPosition, mprisStatus} from './spotify.js';
 import {MPRIS_IDENTITY, MPRIS_NAME, MPRIS_PATH, PLAYER_XML, ROOT_XML} from './frodo-mpris-service.const.js';
 import type {FrodoMprisDependencies} from './frodo-mpris-service.types.js';
+import type {PlayerState} from './spotify.types.js';
 
 export class FrodoMpris {
     readonly #deps: FrodoMprisDependencies;
     readonly #bus: Gio.DBusConnection;
+    readonly #now: () => number;
     readonly #disposables = new Disposables();
     #root: Gio.DBusExportedObject | null = null;
     #player: Gio.DBusExportedObject | null = null;
@@ -15,10 +17,13 @@ export class FrodoMpris {
     #release: (() => void) | null = null;
     #status = '';
     #trackId = '';
+    #seen: PlayerState | null = null;
+    #seenAt = 0;
 
     constructor(deps: FrodoMprisDependencies) {
         this.#deps = deps;
         this.#bus = deps.bus ?? Gio.DBus.session;
+        this.#now = deps.now ?? Date.now;
         this.#disposables.add(
             deps.soloist.on('changed', () => {
                 this.#sync();
@@ -26,10 +31,19 @@ export class FrodoMpris {
         );
         this.#disposables.add(
             deps.spotify.on('changed', () => {
+                this.#follow();
                 this.#notify();
             }),
         );
+        this.#follow();
         this.#sync();
+    }
+
+    #follow(): void {
+        const player = this.#deps.spotify.player;
+        if (player === this.#seen) return;
+        this.#seen = player;
+        this.#seenAt = this.#now();
     }
 
     #sync(): void {
@@ -44,6 +58,7 @@ export class FrodoMpris {
             void action().catch(() => null);
         };
         const status = (): string => mprisStatus(spotify.player);
+        const position = (): number => mprisPosition(spotify.player, this.#now() - this.#seenAt);
         this.#root = Gio.DBusExportedObject.wrapJSObject(ROOT_XML, {
             Raise: () => undefined,
             Quit: () => undefined,
@@ -80,8 +95,10 @@ export class FrodoMpris {
             get Metadata(): Record<string, GLib.Variant> {
                 return metadataVariants(spotify.player);
             },
+            get Position(): number {
+                return position();
+            },
             Rate: 1,
-            Position: 0,
             MinimumRate: 1,
             MaximumRate: 1,
             CanGoNext: true,
