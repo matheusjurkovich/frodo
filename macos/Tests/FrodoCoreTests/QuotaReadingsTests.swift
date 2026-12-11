@@ -22,12 +22,13 @@ struct QuotaReadingsTests {
             ),
             codex: [],
             gemini: [],
-            enabled: { _ in true }
+            enabled: { _ in true },
+            now: now
         )
         #expect(
             readings == [
-                QuotaReading(id: "claude:/c:session", provider: .claude, name: "Claude", window: "5 h", percent: 10),
-                QuotaReading(id: "claude:/c:weekly", provider: .claude, name: "Claude", window: "semana", percent: 85),
+                QuotaReading(id: "claude:/c:session", provider: .claude, name: "Claude", window: "5 h", percent: 10, level: .ok),
+                QuotaReading(id: "claude:/c:weekly", provider: .claude, name: "Claude", window: "semana", percent: 85, level: .warn),
             ]
         )
     }
@@ -45,10 +46,10 @@ struct QuotaReadingsTests {
         )
         let gemini = geminiMeters(GeminiQuota(requests: 900, limit: 1000, perMinute: 59, resetsAt: now.addingTimeInterval(3600)))
         #expect(
-            quotaReadings(claude: nil, codex: codex, gemini: gemini, enabled: { _ in true }) == [
-                QuotaReading(id: "codex:session", provider: .codex, name: "Codex", window: "5 h", percent: 42),
-                QuotaReading(id: "codex:weekly", provider: .codex, name: "Codex", window: "semana", percent: 81),
-                QuotaReading(id: "gemini:daily", provider: .gemini, name: "Gemini", window: "dia", percent: 90),
+            quotaReadings(claude: nil, codex: codex, gemini: gemini, enabled: { _ in true }, now: now) == [
+                QuotaReading(id: "codex:session", provider: .codex, name: "Codex", window: "5 h", percent: 42, level: .ok),
+                QuotaReading(id: "codex:weekly", provider: .codex, name: "Codex", window: "semana", percent: 81, level: .warn),
+                QuotaReading(id: "gemini:daily", provider: .gemini, name: "Gemini", window: "dia", percent: 90, level: .warn),
             ]
         )
     }
@@ -59,7 +60,8 @@ struct QuotaReadingsTests {
             claude: (configDir: "/c", windows: [usageWindow("five_hour", .session, 90)]),
             codex: [],
             gemini: geminiMeters(GeminiQuota(requests: 900, limit: 1000, perMinute: 0, resetsAt: now)),
-            enabled: { $0 != .claude }
+            enabled: { $0 != .claude },
+            now: now
         )
         #expect(readings.map(\.id) == ["gemini:daily"])
     }

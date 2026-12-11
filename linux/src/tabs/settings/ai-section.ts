@@ -58,7 +58,7 @@ export class AiSection implements SettingsSection {
         return group('Uso', [
             line('Atualizar uso a cada', null, bindings.stepper(POLL_MINUTES, 'min', 'claudePollMinutes')),
             bindings.toggleLine('Avisar quando terminar', 'Notificação quando Claude, Codex ou Gemini termina a resposta', 'notifyDone'),
-            bindings.toggleLine('Avisar cota em 80% e 95%', 'E quando a cota renova', 'notifyQuota'),
+            bindings.toggleLine('Avisar cota alta', 'E quando a cota renova', 'notifyQuota'),
             bindings.toggleLine('Mostrar uso restante em vez do usado', null, 'claudeShowRemaining'),
         ]);
     }

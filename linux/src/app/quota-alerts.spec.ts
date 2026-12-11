@@ -84,7 +84,7 @@ describe('QuotaAlerts', () => {
         expect(notify).not.toHaveBeenCalled();
     });
 
-    it('avisa ao cruzar 80% e 95% e quando a cota renova', () => {
+    it('avisa ao subir de nível e quando a cota renova', () => {
         claude.set(10);
         claude.set(80);
         claude.set(85);
@@ -95,6 +95,13 @@ describe('QuotaAlerts', () => {
             ['claude', 'Cota em 95%', 'Claude: 95% da cota de 5 h'],
             ['claude', 'Cota renovada', 'Claude: cota de 5 h renovada'],
         ]);
+    });
+
+    it('Claude avisa crítico quando a pílula fica vermelha, com o número real', () => {
+        claude.set(10);
+        claude.set(92);
+        claude.set(96);
+        expect(notify.calls.allArgs()).toEqual([['claude', 'Cota em 92%', 'Claude: 92% da cota de 5 h']]);
     });
 
     it('descer de 95% para 80% não avisa nem rearma o aviso de 95%', () => {
@@ -113,9 +120,9 @@ describe('QuotaAlerts', () => {
         codex.set(81);
         gemini.set(96);
         expect(notify.calls.allArgs()).toEqual([
-            ['claude', 'Cota em 80%', 'Claude: 80% da cota de semana'],
-            ['codex', 'Cota em 80%', 'Codex: 80% da cota de 5 h'],
-            ['gemini', 'Cota em 95%', 'Gemini: 95% da cota de dia'],
+            ['claude', 'Cota em 90%', 'Claude: 90% da cota de semana'],
+            ['codex', 'Cota em 81%', 'Codex: 81% da cota de 5 h'],
+            ['gemini', 'Cota em 96%', 'Gemini: 96% da cota de dia'],
         ]);
     });
 
@@ -139,10 +146,10 @@ describe('QuotaAlerts', () => {
         settings.setProviderEnabled('claude', false);
         claude.set(90);
         settings.setProviderEnabled('claude', true);
-        claude.set(90);
+        claude.set(85);
         expect(notify).not.toHaveBeenCalled();
         claude.set(96);
-        expect(notify).toHaveBeenCalledOnceWith('claude', 'Cota em 95%', 'Claude: 95% da cota de 5 h');
+        expect(notify).toHaveBeenCalledOnceWith('claude', 'Cota em 96%', 'Claude: 96% da cota de 5 h');
     });
 
     it('para de ouvir depois de destruído', () => {

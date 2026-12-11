@@ -1,8 +1,8 @@
 import {clamp} from './geometry.js';
 import type {Level} from './level.types.js';
-import {CRIT_PERCENT, WARN_PERCENT, DAY_MS, WEEKDAYS, LEVEL_RANK, LEVEL_PERCENT} from './meter.const.js';
+import {CRIT_PERCENT, WARN_PERCENT, DAY_MS, WEEKDAYS, LEVEL_RANK} from './meter.const.js';
 import type {QuotaReading, QuotaNotice} from './meter.types.js';
-import {pad} from './format.js';
+import {pad, percentLabel} from './format.js';
 
 export function meterLevel(percent: number): Level {
     if (percent >= CRIT_PERCENT) return 'crit';
@@ -35,14 +35,13 @@ export function quotaNotices(
 ): {states: Map<string, Level>; notices: QuotaNotice[]} {
     const states = new Map<string, Level>();
     const notices: QuotaNotice[] = [];
-    for (const {id, provider, name, window, percent} of readings) {
-        const next = meterLevel(percent);
+    for (const {id, provider, name, window, percent, level: next} of readings) {
         const before = previous.get(id);
         if (before === undefined) {
             states.set(id, next);
         } else if (LEVEL_RANK[next] > LEVEL_RANK[before]) {
-            const limit = LEVEL_PERCENT[next];
-            notices.push({provider, title: `Cota em ${limit}%`, body: `${name}: ${limit}% da cota de ${window}`});
+            const shown = percentLabel(percent);
+            notices.push({provider, title: `Cota em ${shown}`, body: `${name}: ${shown} da cota de ${window}`});
             states.set(id, next);
         } else if (next === 'ok' && before !== 'ok') {
             notices.push({provider, title: 'Cota renovada', body: `${name}: cota de ${window} renovada`});

@@ -38,7 +38,7 @@ struct MeterTests {
 }
 
 private func claude(_ percent: Double) -> QuotaReading {
-    QuotaReading(id: "claude:/c:session", provider: .claude, name: "Claude", window: "5 h", percent: percent)
+    QuotaReading(id: "claude:/c:session", provider: .claude, name: "Claude", window: "5 h", percent: percent, level: meterLevel(percent))
 }
 
 @Suite("avisos de cota")
@@ -50,18 +50,18 @@ struct QuotaNoticesTests {
         #expect(result.states["claude:/c:session"] == .warn)
     }
 
-    @Test("cruzar 80% avisa uma vez")
+    @Test("subir para aviso avisa uma vez, com o número real")
     func crossing() {
         let first = quotaNotices(["claude:/c:session": .ok], [claude(82)])
-        #expect(first.notices == [AlertNotice(provider: .claude, title: "Cota em 80%", body: "Claude: 80% da cota de 5 h")])
+        #expect(first.notices == [AlertNotice(provider: .claude, title: "Cota em 82%", body: "Claude: 82% da cota de 5 h")])
         #expect(quotaNotices(first.states, [claude(85)]).notices.isEmpty)
     }
 
-    @Test("pular de 70% para 97% avisa só o de 95%")
+    @Test("pular de 70% para 97% avisa só o crítico")
     func jump() {
         #expect(
             quotaNotices(["claude:/c:session": .ok], [claude(97)]).notices
-                == [AlertNotice(provider: .claude, title: "Cota em 95%", body: "Claude: 95% da cota de 5 h")]
+                == [AlertNotice(provider: .claude, title: "Cota em 97%", body: "Claude: 97% da cota de 5 h")]
         )
     }
 
@@ -74,7 +74,7 @@ struct QuotaNoticesTests {
 
     @Test("voltar abaixo de 80% depois de alerta avisa cota renovada")
     func renewed() {
-        let codex = QuotaReading(id: "codex:weekly", provider: .codex, name: "Codex", window: "semana", percent: 12)
+        let codex = QuotaReading(id: "codex:weekly", provider: .codex, name: "Codex", window: "semana", percent: 12, level: .ok)
         let result = quotaNotices(["codex:weekly": .warn], [codex])
         #expect(result.notices == [AlertNotice(provider: .codex, title: "Cota renovada", body: "Codex: cota de semana renovada")])
         #expect(result.states["codex:weekly"] == .ok)
@@ -82,7 +82,7 @@ struct QuotaNoticesTests {
 
     @Test("janela do codex expirada (0%) depois de alerta vira renovada")
     func expired() {
-        let expired = QuotaReading(id: "codex:session", provider: .codex, name: "Codex", window: "5 h", percent: 0)
+        let expired = QuotaReading(id: "codex:session", provider: .codex, name: "Codex", window: "5 h", percent: 0, level: .ok)
         #expect(
             quotaNotices(["codex:session": .crit], [expired]).notices
                 == [AlertNotice(provider: .codex, title: "Cota renovada", body: "Codex: cota de 5 h renovada")]
@@ -91,7 +91,7 @@ struct QuotaNoticesTests {
 
     @Test("medidor que some é esquecido e volta como primeira leitura")
     func forgotten() {
-        let other = QuotaReading(id: "claude:/outro:session", provider: .claude, name: "Claude", window: "5 h", percent: 10)
+        let other = QuotaReading(id: "claude:/outro:session", provider: .claude, name: "Claude", window: "5 h", percent: 10, level: .ok)
         let switched = quotaNotices(["claude:/c:session": .crit], [other])
         #expect(switched.notices.isEmpty)
         #expect(switched.states["claude:/c:session"] == nil)
