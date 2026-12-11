@@ -63,6 +63,8 @@ struct PillContent: View {
             WaitingContent(services: services, session: session, openTab: openTab)
         case let .decision(decided)?:
             DecisionContent(decided: decided)
+        case let .fault(fault)?:
+            FaultContent(fault: fault)
         case let .meeting(title, startsAt)?:
             MeetingContent(services: services, title: title, startsAt: startsAt, openTab: openTab)
         case let .volume(percent)?:
