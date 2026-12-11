@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.8.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.7.0...linux-v1.8.0) (2026-12-11)
+
+
+### Novidades
+
+* atividade de música da pílula também com o player do frodo ([6faf02d](https://github.com/matheusjurkovich/frodo/commit/6faf02d049b86364d7844045c4fb41407c107b1e))
+* mídia tocando na pílula, permitir pela pílula opcional e ilha aberta até 75% da tela ([d275ba3](https://github.com/matheusjurkovich/frodo/commit/d275ba312e978735e5ec2310d6f4243ddf9f62ad))
+* teclas de mídia controlam o player do frodo ([1df75bd](https://github.com/matheusjurkovich/frodo/commit/1df75bd19418313bd2eaab2c4960fd0f8e76f14d))
+* x na notificação da pílula para fechar ([dee8988](https://github.com/matheusjurkovich/frodo/commit/dee8988a1ed543e36ac887f9d04a468dd0f7c704))
+
+
+### Correções
+
+* aviso de cota sai quando a pílula muda de cor ([089b15b](https://github.com/matheusjurkovich/frodo/commit/089b15b00d2ff58c8afb73ab49f4d88e3780562c)), closes [#50](https://github.com/matheusjurkovich/frodo/issues/50)
+* cabeçalho das configurações fica parado junto com a barra lateral ([374e052](https://github.com/matheusjurkovich/frodo/commit/374e052ea6c5088aff20296c6d688881f27540b9))
+* ilha aberta não passa dos 75% da tela ao trocar para uma aba longa ([5b39973](https://github.com/matheusjurkovich/frodo/commit/5b39973d6924ab3f84015d5caf8c2cfe6bad49ed))
+* item mídia tocando mostra a música do player do frodo ([c0fb17a](https://github.com/matheusjurkovich/frodo/commit/c0fb17a8480499213c6353cc5b5823e82681fbc0))
+* pausar o spotify não faz a música voltar e esticar a pílula ([331b078](https://github.com/matheusjurkovich/frodo/commit/331b07896d2e9244d430a8fc843fd38f32b8960f))
+* pílula não estica até a largura da música ao pausar ([b7002c9](https://github.com/matheusjurkovich/frodo/commit/b7002c9e9f2c8128afc2cef4697ee4611c6568c3))
+* player do frodo informa a posição da música no mpris ([96cf923](https://github.com/matheusjurkovich/frodo/commit/96cf923c58e12ca99b02d421765f219c5e2f21df))
+* porcentagem da cota do claude é a mesma na pílula e na visão todos ([185c8ee](https://github.com/matheusjurkovich/frodo/commit/185c8ee8821560cf83d040cc54598aa0e5b0a64b)), closes [#52](https://github.com/matheusjurkovich/frodo/issues/52)
+* shell sem avisos de layout, de background-position e de ator destruído no desligamento ([f5d8fc1](https://github.com/matheusjurkovich/frodo/commit/f5d8fc102bb684692eabb6bafb12506d6e9cb02e))
+
 ## [1.7.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.6.0...linux-v1.7.0) (2026-12-04)
 
 
