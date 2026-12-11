@@ -37,6 +37,7 @@ enum Snapshots {
             ("pilula-notificacao", .notification(InterceptedNotification(app: "Claude Code", title: "docs-site", body: "Esperando você", provider: .claude))),
             ("pilula-permissao", .claudePermission(session: permissionSession, request: request)),
             ("pilula-trabalhando", .claudeWorking(session: session)),
+            ("pilula-falha", .fault(.hook)),
             ("pilula-decisao", .decision(DecidedRequest(request: request, session: session, decision: .allow))),
             ("pilula-volume", .volume(percent: 60)),
             ("pilula-musica", .media(MediaTrack(title: "Blue in Green", artist: "Miles Davis", app: "Spotify"))),

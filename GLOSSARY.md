@@ -173,7 +173,8 @@ Uso, dentro da ilha, de um controle nativo do sistema, devolvido ao lugar origin
 
 ### Divergências entre Linux e macOS
 
-- **Prioridade das atividades.** Mesma ordem nas duas, mas Falha e Alerta do GitHub ainda só existem no Linux (#51), e IA trabalhando vem antes de música no macOS.
+- **Prioridade das atividades.** Mesma ordem nas duas, mas o Alerta do GitHub ainda só existe no Linux (#51), e IA trabalhando vem antes de música no macOS.
+- **Falha de Wi-Fi.** No Linux é a conexão que falhou (NetworkManager); no macOS é o Wi-Fi ligado sem rede nenhuma (`NWPathMonitor`), porque o sistema não expõe a tentativa que falhou. A falha de agenda no macOS é o acesso ao calendário negado.
 - **Período do consumo.** `today|7d|30d` no Linux, `today|week|month` no macOS.
 - **Rótulos.** A aba Mixer é "Volume por app" no Linux e "Mixer de volume" no macOS; a janela de 5 h é "Sessão do Claude" no Linux e "Claude · sessão" / "Codex · 5 h" no macOS; a seção de tela é `screen` no Linux e `display` no macOS.
 - **Pedido de permissão.** Só o Linux guarda o resumo do comando (`summary`).

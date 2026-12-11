@@ -59,6 +59,21 @@ struct DecisionContent: View {
     }
 }
 
+struct FaultContent: View {
+    let fault: FaultKind
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            PillStack(spacing: 10) {
+                Circle().fill(fault.tone == .danger ? Theme.dangerStrong : Theme.warn).frame(width: 8, height: 8)
+                Text(context.date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
+                    .font(Theme.Font.mono()).foregroundStyle(Theme.textSecondary).monospacedDigit()
+                Text(fault.text).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
+            }
+        }
+    }
+}
+
 struct WaitingContent: View {
     let services: FrodoServices
     let session: SessionState

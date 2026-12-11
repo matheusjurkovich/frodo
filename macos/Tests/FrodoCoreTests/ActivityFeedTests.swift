@@ -58,6 +58,17 @@ private final class FakeVolume: VolumeSource {
 }
 
 @MainActor
+private final class FakeFaults: FaultsSource {
+    private(set) var faultInputs = FaultInputs(claudeEnabled: true, hookMissing: false, wifiFailed: false, calendarAttention: false)
+    let changed = Event<Void>()
+
+    func set(_ inputs: FaultInputs) {
+        faultInputs = inputs
+        changed.emit()
+    }
+}
+
+@MainActor
 private final class FakeMedia: MediaSource {
     private(set) var current: MediaTrack?
     let changed = Event<Void>()
@@ -84,17 +95,18 @@ private final class Harness {
     let notifications = FakeNotifications()
     let volume = FakeVolume()
     let media = FakeMedia()
+    let faults = FakeFaults()
     let feed: ActivityFeed
     private(set) var changes = 0
 
     init(mode: PillAiActivity = .change) {
         clock.mode = mode
-        feed = Harness.feed(recording, sessions, meetings, notifications, volume, media, clock, scheduler)
+        feed = Harness.feed(recording, sessions, meetings, notifications, volume, media, faults, clock, scheduler)
         _ = feed.changed.on { [weak self] _ in self?.changes += 1 }
     }
 
     func newFeed() -> ActivityFeed {
-        Harness.feed(recording, sessions, meetings, notifications, volume, media, clock, scheduler)
+        Harness.feed(recording, sessions, meetings, notifications, volume, media, faults, clock, scheduler)
     }
 
     func setMode(_ mode: PillAiActivity) {
@@ -137,11 +149,12 @@ private final class Harness {
         _ notifications: FakeNotifications,
         _ volume: FakeVolume,
         _ media: FakeMedia,
+        _ faults: FakeFaults,
         _ clock: FeedClock,
         _ scheduler: ManualScheduler
     ) -> ActivityFeed {
         let sources = FeedSources(
-            recording: recording, sessions: sessions, meetings: meetings, notifications: notifications, volume: volume, media: media,
+            recording: recording, sessions: sessions, meetings: meetings, notifications: notifications, volume: volume, media: media, faults: faults,
             aiActivity: { clock.mode }
         )
         return ActivityFeed(sources: sources, scheduler: scheduler, now: { clock.now })
@@ -235,6 +248,18 @@ struct ActivityFeedTests {
         h.sessions.decided.emit(decided)
         h.feed.cancelTransient()
         #expect(h.feed.current == .decision(decided))
+    }
+
+    @Test("falha aparece por 5 s e só volta se mudar")
+    func faultShowsFiveSecondsAndReturnsOnlyWhenItChanges() {
+        let h = Harness()
+        defer { h.feed.destroy() }
+        h.faults.set(FaultInputs(claudeEnabled: true, hookMissing: true, wifiFailed: false, calendarAttention: false))
+        #expect(h.feed.current == .fault(.hook))
+        h.scheduler.fire(5)
+        #expect(h.feed.current == nil)
+        h.faults.set(FaultInputs(claudeEnabled: true, hookMissing: true, wifiFailed: true, calendarAttention: false))
+        #expect(h.feed.current == .fault(.wifi))
     }
 
     @Test("sessão esperando sem pedido continua só com Abrir")

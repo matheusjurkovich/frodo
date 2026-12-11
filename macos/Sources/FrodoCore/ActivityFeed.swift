@@ -24,6 +24,8 @@ private func sameActivity(_ first: PillActivity, _ second: PillActivity) -> Bool
         sessionA.sessionId == sessionB.sessionId && requestA.key == requestB.key
     case let (.decision(a), .decision(b)):
         a == b
+    case let (.fault(a), .fault(b)):
+        a == b
     case let (.claudeWaiting(a), .claudeWaiting(b)), let (.claudeWorking(a), .claudeWorking(b)):
         a.sessionId == b.sessionId && a.status == b.status && a.step == b.step
     case let (.meeting(titleA, startsA), .meeting(titleB, startsB)):
@@ -70,6 +72,7 @@ public final class ActivityFeed: Destroyable {
         disposables.add(sources.sessions.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.meetings.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.media.changed.on { [weak self] _ in self?.refresh() })
+        disposables.add(sources.faults.changed.on { [weak self] _ in self?.refresh() })
         disposables.add(sources.notifications.intercepted.on { [weak self] item in self?.enqueue(item) })
         disposables.add(sources.volume.changed.on { [weak self] percent in self?.showVolume(percent) })
         disposables.add(sources.sessions.decided.on { [weak self] decided in self?.showDecision(decided) })
@@ -178,6 +181,9 @@ public final class ActivityFeed: Destroyable {
             default:
                 break
             }
+        }
+        if let fault = pickFault(sources.faults.faultInputs) {
+            candidates.append(.fault(fault))
         }
         if let meeting = sources.meetings.next {
             candidates.append(.meeting(title: meeting.title, startsAt: meeting.startsAt))

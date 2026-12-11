@@ -5,6 +5,7 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
     case claudePermission(session: SessionState, request: PendingRequest)
     case claudeWaiting(session: SessionState)
     case decision(DecidedRequest)
+    case fault(FaultKind)
     case meeting(title: String, startsAt: Date)
     case notification(InterceptedNotification)
     case volume(percent: Int)
@@ -15,6 +16,7 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
         switch self {
         case .notification: .notifications
         case .claudeWorking, .claudeWaiting, .decision: .claude
+        case let .fault(fault): fault.tab
         default: nil
         }
     }
@@ -22,7 +24,7 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
     public var hasAction: Bool {
         switch self {
         case .recording, .claudePermission, .claudeWaiting, .meeting, .media: true
-        case .notification, .volume, .claudeWorking, .decision: false
+        case .notification, .volume, .claudeWorking, .decision, .fault: false
         }
     }
 
@@ -32,6 +34,7 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
         case .claudePermission: .claudePermission
         case .claudeWaiting: .claudeWaiting
         case .decision: .decision
+        case .fault: .fault
         case .meeting: .meeting
         case .notification: .notification
         case .volume: .volume
@@ -62,6 +65,8 @@ private func sameSubject(_ first: PillActivity, _ second: PillActivity) -> Bool 
         a.sessionId == b.sessionId && requestA.key == requestB.key
     case let (.decision(a), .decision(b)):
         a.request.key == b.request.key
+    case let (.fault(a), .fault(b)):
+        a == b
     case let (.meeting(titleA, startsA), .meeting(titleB, startsB)):
         titleA == titleB && startsA == startsB
     case let (.notification(a), .notification(b)):

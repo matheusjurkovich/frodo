@@ -46,6 +46,12 @@ public protocol MediaSource {
     var changed: Event<Void> { get }
 }
 
+@MainActor
+public protocol FaultsSource {
+    var faultInputs: FaultInputs { get }
+    var changed: Event<Void> { get }
+}
+
 public struct FeedSources {
     public let recording: any RecordingSource
     public let sessions: any SessionsSource
@@ -53,6 +59,7 @@ public struct FeedSources {
     public let notifications: any NotificationsSource
     public let volume: any VolumeSource
     public let media: any MediaSource
+    public let faults: any FaultsSource
     public let aiActivity: @MainActor () -> PillAiActivity
 
     public init(
@@ -62,6 +69,7 @@ public struct FeedSources {
         notifications: any NotificationsSource,
         volume: any VolumeSource,
         media: any MediaSource,
+        faults: any FaultsSource,
         aiActivity: @escaping @MainActor () -> PillAiActivity
     ) {
         self.recording = recording
@@ -70,6 +78,7 @@ public struct FeedSources {
         self.notifications = notifications
         self.volume = volume
         self.media = media
+        self.faults = faults
         self.aiActivity = aiActivity
     }
 }
