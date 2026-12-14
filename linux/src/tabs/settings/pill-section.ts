@@ -74,14 +74,6 @@ export class PillSection implements SettingsSection {
         const activityChoice = bindings.choice(AI_ACTIVITIES, 'pillAiActivity');
         activityChoice.x_align = Clutter.ActorAlign.START;
         options.add_child(activityChoice);
-        options.add_child(
-            bindings.toggleLine(
-                'Permitir e negar pela pílula',
-                'Desligado, o pedido de permissão da IA fica só no terminal, sem esperar a ilha',
-                'pillDecisions',
-                true,
-            ),
-        );
         const media = line('Mídia tocando', 'Spotify, YouTube Music ou outro player');
         media.add_style_class_name('frodo-settings-line-flat');
         options.add_child(media);

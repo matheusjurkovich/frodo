@@ -36,6 +36,15 @@ export class AiSection implements SettingsSection {
         this.#bindings = new Bindings(this.#disposables, deps.settings);
         this.#typing(this.#newProfile);
         this.actor.add_child(this.#usage());
+        this.actor.add_child(
+            group('Permissões', [
+                this.#bindings.toggleLine(
+                    'Permitir e negar pela pílula',
+                    'Desligado, o pedido de permissão da IA fica só no terminal e não prende a pílula',
+                    'pillDecisions',
+                ),
+            ]),
+        );
         this.actor.add_child(this.#claude());
         this.actor.add_child(this.#codex());
         this.actor.add_child(this.#gemini());
