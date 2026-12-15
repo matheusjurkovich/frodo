@@ -152,12 +152,8 @@ export class IslandPresence {
                 opacity: 0,
                 duration: PILL_SOFT_SPRING.ms,
                 mode: Clutter.AnimationMode.EASE_IN_QUAD,
-                onComplete: () => {
-                    pill.remove_all_transitions();
-                    pill.set_size(-1, -1);
-                    pill.hide();
-                    pill.opacity = 255;
-                    this.syncTongue();
+                onStopped: () => {
+                    this.finishConceal();
                 },
             });
             return;
