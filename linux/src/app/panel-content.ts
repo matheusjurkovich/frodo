@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import {countByStatus} from '../features/claude/claude-sessions.js';
 import {tabToOpen, visibleTabs} from '../settings/tabs.js';
 import {TAB_IDS} from '../settings/schema-values.const.js';
 import type {TabId} from '../settings/schema-values.types.js';
@@ -130,6 +131,11 @@ export class PanelContent {
         this.#disposables.add(github.on('changed', githubBadge));
         this.#disposables.add(settings.onChanged('github-badge', githubBadge));
         githubBadge();
+        const sessionsBadge = (): void => {
+            this.#tabBar.setBadge('claude', countByStatus(sessions.sessions, Date.now()).waiting);
+        };
+        this.#disposables.add(sessions.on('changed', sessionsBadge));
+        sessionsBadge();
         this.#syncTabs();
     }
 

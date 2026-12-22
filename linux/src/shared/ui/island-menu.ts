@@ -12,6 +12,7 @@ export function islandMenu(
     styleClasses: readonly string[],
 ): PopupMenu.PopupMenu {
     const menu = new PopupMenu.PopupMenu(source, alignment, St.Side.TOP);
+    menu.setSourceAlignment(alignment);
     for (const styleClass of styleClasses) menu.box.add_style_class_name(styleClass);
     new PopupMenu.PopupMenuManager(source).addMenu(menu);
     Main.layoutManager.uiGroup.add_child(menu.actor);

@@ -15,11 +15,13 @@ import type {PillActivity} from './activity-feed.types.js';
 import {
     APP_CHARS,
     ARTIST_CHARS,
+    BRANCH_CHARS,
     DIR_CHARS,
     MINUTE_TICK_SECONDS,
     REPO_CHARS,
     EQUALIZER_BARS,
     STEP_CHARS,
+    SUMMARY_CHARS,
     TICK_SECONDS,
     TITLE_CHARS,
     TRACK_CHARS,
@@ -57,7 +59,7 @@ function row(children: Clutter.Actor[], extra: Partial<ActivityRow> = {}): Activ
 }
 
 function recordingRow({startedAt}: Of<'recording'>, services: ActivityServices): ActivityRow {
-    const elapsed = label('', 'frodo-pill-detail frodo-mono');
+    const elapsed = label('', 'frodo-pill-title frodo-pill-recording-time');
     const stop = textButton(
         'Parar',
         () => {
@@ -95,15 +97,23 @@ function permissionRow({session, request}: Of<'claude-permission'>, services: Ac
                 label(place, 'frodo-pill-detail frodo-pill-detail-waiting'),
             ),
             styled(
-                textButton('Negar', () => {
-                    services.sessions.decide(request, 'deny');
-                }),
+                textButton(
+                    'Negar',
+                    () => {
+                        services.sessions.decide(request, 'deny');
+                    },
+                    'ghost',
+                ),
                 'frodo-pill-deny',
             ),
             styled(
-                textButton('Permitir uma vez', () => {
-                    services.sessions.decide(request, 'allow');
-                }),
+                textButton(
+                    'Permitir uma vez',
+                    () => {
+                        services.sessions.decide(request, 'allow');
+                    },
+                    'ghost',
+                ),
                 'frodo-pill-allow',
             ),
         ],
@@ -125,31 +135,31 @@ function decisionRow({decided}: Of<'decision'>): ActivityRow {
     const {request, session, decision} = decided;
     const allowed = decision === 'allow';
     const detail = allowed
-        ? `${request.summary} rodando${session ? ` no ${session.repo}` : ''}`
+        ? `${ellipsize(request.summary, SUMMARY_CHARS)} rodando${session ? ` no ${ellipsize(session.repo, REPO_CHARS)}` : ''}`
         : `${session ? `o ${PROVIDER_NAMES[session.provider]}` : 'a IA'} vai propor outro caminho`;
-    const text = column('frodo-pill-decision-text');
-    text.y_align = Clutter.ActorAlign.CENTER;
-    text.add_child(label(allowed ? 'Permitido uma vez' : 'Negado', 'frodo-pill-title'));
-    text.add_child(label(ellipsize(detail, STEP_CHARS), 'frodo-pill-detail'));
-    return row([icon(frodoIcon('check'), 'frodo-pill-decision-icon'), text], {clickTab: 'claude'});
+    return row(
+        [
+            icon(frodoIcon(allowed ? 'check' : 'close'), 'frodo-pill-decision-icon'),
+            label(allowed ? 'Permitido uma vez' : 'Negado', 'frodo-pill-title'),
+            label(detail, 'frodo-pill-detail'),
+        ],
+        {clickTab: 'claude'},
+    );
 }
 
 function waitingRow({session}: Of<'claude-waiting'>, services: ActivityServices): ActivityRow {
     const first = label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-title frodo-pill-summary');
-    const second = label(ellipsize(session.step, STEP_CHARS), 'frodo-pill-detail frodo-pill-detail-waiting frodo-mono');
+    const status = session.step === '' ? 'Aguardando você' : `Aguardando você · ${ellipsize(session.step, SUMMARY_CHARS)}`;
     return row(
         [
             circle(icon(frodoIcon(PROVIDER_ICONS[session.provider])), 'frodo-pill-circle-waiting'),
-            session.step === '' ? first : twoLines(first, second),
-            styled(
-                textButton(
-                    'Abrir',
-                    () => {
-                        openSession(session.sessionId, services);
-                    },
-                    'primary',
-                ),
-                'frodo-pill-open',
+            twoLines(first, label(status, 'frodo-pill-detail frodo-pill-detail-waiting')),
+            textButton(
+                'Abrir',
+                () => {
+                    openSession(session.sessionId, services);
+                },
+                'primary',
             ),
         ],
         {
@@ -189,6 +199,7 @@ function meetingRow({title, startsAt, url}: Of<'meeting'>, services: ActivitySer
         ],
         {
             hasAction: true,
+            clickTab: 'calendar',
             tick: {
                 seconds: MINUTE_TICK_SECONDS,
                 update: () => {
@@ -201,7 +212,7 @@ function meetingRow({title, startsAt, url}: Of<'meeting'>, services: ActivitySer
 }
 
 function faultRow({fault}: Of<'fault'>): ActivityRow {
-    const clock = label('', 'frodo-pill-detail frodo-pill-fault-clock frodo-mono');
+    const clock = label('', 'frodo-clock');
     return row(
         [
             new St.Widget({style_class: 'frodo-pill-fault-dot', y_align: Clutter.ActorAlign.CENTER}),
@@ -239,7 +250,7 @@ function notificationRow({item}: Of<'notification'>, services: ActivityServices)
         32,
     );
     close.y_align = Clutter.ActorAlign.START;
-    return row([new Avatar(item.gicon ?? frodoIcon('info')).actor, text, close], {
+    return row([new Avatar(item.gicon ?? frodoIcon('bell')).actor, text, close], {
         clickTab: 'notifications',
         hasAction: true,
         activate: () => {
@@ -251,7 +262,7 @@ function notificationRow({item}: Of<'notification'>, services: ActivityServices)
 function volumeRow({percent}: Of<'volume'>): ActivityRow {
     const bar = new SegmentBar('frodo-pill-volume');
     const glyph = icon(Gio.ThemedIcon.new(`audio-volume-${volumeLevel(percent)}-symbolic`));
-    const value = label('', 'frodo-pill-percent frodo-mono');
+    const value = label('', 'frodo-pill-percent');
     let level = volumeLevel(percent);
     const apply = (next: number): void => {
         bar.segments = [{fraction: clamp(next / 100, 0, 1), styleClass: ''}];
@@ -270,15 +281,15 @@ function volumeRow({percent}: Of<'volume'>): ActivityRow {
 }
 
 function workingRow({session}: Of<'claude-working'>): ActivityRow {
-    const span = label('', 'frodo-pill-span frodo-mono');
+    const span = label('', 'frodo-pill-span');
     const children = [
         circle(
             icon(frodoIcon(PROVIDER_ICONS[session.provider]), `frodo-pill-icon-${session.provider}`),
             `frodo-pill-circle-${session.provider}`,
         ),
-        label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-title frodo-mono'),
+        label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-title'),
     ];
-    if (session.step !== '') children.push(label(ellipsize(session.step, STEP_CHARS), 'frodo-pill-detail frodo-mono'));
+    if (session.step !== '') children.push(label(ellipsize(session.step, STEP_CHARS), 'frodo-pill-detail'));
     children.push(span);
     return row(children, {
         clickTab: 'claude',
@@ -334,14 +345,9 @@ function mediaRow({track, source}: Of<'media'>, services: ActivityServices): Act
 }
 
 function githubRow({pr, more}: Of<'github'>, services: ActivityServices): ActivityRow {
-    const text = column('frodo-pill-github-text');
-    text.y_align = Clutter.ActorAlign.CENTER;
-    text.add_child(label(ellipsize(alertTitle(pr), TITLE_CHARS), 'frodo-pill-title'));
     const files = `${String(pr.files)} ${pr.files === 1 ? 'arquivo' : 'arquivos'}`;
-    const extra = more > 0 ? ` · +${String(more)}` : '';
-    text.add_child(
-        label(ellipsize(`${files} · ${pr.head} → ${pr.base}${extra}`, TITLE_CHARS), 'frodo-pill-detail frodo-pill-github-detail'),
-    );
+    const extra = more > 0 ? ` · mais ${String(more)} ${more === 1 ? 'PR' : 'PRs'}` : '';
+    const branch = ellipsize(`${pr.head} → ${pr.base}`, BRANCH_CHARS);
     const open = textButton(
         'Ver',
         () => {
@@ -350,10 +356,17 @@ function githubRow({pr, more}: Of<'github'>, services: ActivityServices): Activi
         },
         'primary',
     );
-    return row([icon(frodoIcon(`pr-${pr.kind}`), `frodo-pill-github-icon frodo-github-kind-${pr.kind}`), text, open], {
-        hasAction: true,
-        clickTab: 'github',
-    });
+    return row(
+        [
+            circle(icon(frodoIcon(`pr-${pr.kind}`), `frodo-pill-github-icon frodo-github-kind-${pr.kind}`), 'frodo-pill-circle-github'),
+            twoLines(
+                label(ellipsize(alertTitle(pr), TITLE_CHARS), 'frodo-pill-title'),
+                label(`${files} · ${branch}${extra}`, 'frodo-pill-detail'),
+            ),
+            open,
+        ],
+        {hasAction: true, clickTab: 'github'},
+    );
 }
 
 export function buildRow(activity: PillActivity, services: ActivityServices): ActivityRow {

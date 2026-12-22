@@ -38,7 +38,7 @@ describe('MemoryAlert', () => {
         expect(notifications).toEqual([]);
         state.read(used(92));
         state.read(used(95));
-        expect(notifications).toEqual([['Memória alta', '92% da RAM em uso (14.7G de 16.0G)']]);
+        expect(notifications).toEqual([['Memória alta', '92% da RAM em uso (14,7 GB de 16,0 GB)']]);
     });
 
     it('rearma só depois de cair abaixo do limite de rearme', () => {

@@ -10,9 +10,9 @@ export function quotaReading(item: QuotaItem, sources: QuotaSources, now: number
     if (!quotaItemShown(item, sources.providerEnabled)) return null;
     const meter = sources[provider].meters(now).find(candidate => candidate.key === key);
     if (!meter) return null;
-    return {percent: shownMeterPercent(meter.percent, sources.showRemaining), level: meter.level};
+    return {percent: shownMeterPercent(meter.percent, sources.showRemaining), level: meter.level, remaining: sources.showRemaining};
 }
 
-export function quotaAccessibleName(item: QuotaItem, percent: number): string {
-    return `${QUOTA_NAMES[item]}: ${percentLabel(percent)} da cota ${QUOTA_PERIODS[item]} usada`;
+export function quotaAccessibleName(item: QuotaItem, {percent, remaining}: UsageReading): string {
+    return `${QUOTA_NAMES[item]}: ${percentLabel(percent)} da cota ${QUOTA_PERIODS[item]} ${remaining ? 'restante' : 'usada'}`;
 }

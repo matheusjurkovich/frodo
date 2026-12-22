@@ -1,3 +1,4 @@
+import {fixedDecimal} from '../../shared/format.js';
 import {MEMORY_REARM_PERCENT, HIGH_MEMORY_PERCENT} from './memory.const.js';
 import type {MemoryInfo} from './memory.types.js';
 
@@ -10,7 +11,7 @@ export function parseMeminfo(text: string): MemoryInfo | null {
 }
 
 export function formatGb(kb: number): string {
-    return `${(kb / 1048576).toFixed(1)}G`;
+    return `${fixedDecimal(kb / 1048576)} GB`;
 }
 
 export function formatRam(memory: MemoryInfo | null, percent: boolean): string {

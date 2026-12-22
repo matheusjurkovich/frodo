@@ -29,7 +29,7 @@ const sources = (overrides: Partial<QuotaSources> = {}): QuotaSources => ({
 
 describe('quotaReading', () => {
     it('lê a janela do Claude pelo papel', () => {
-        expect(quotaReading('claude-session', sources(), 0)).toEqual({percent: 30, level: 'ok'});
+        expect(quotaReading('claude-session', sources(), 0)).toEqual({percent: 30, level: 'ok', remaining: false});
         expect(quotaReading('claude-weekly', sources(), 0)?.percent).toBe(90);
     });
 
@@ -48,7 +48,7 @@ describe('quotaReading', () => {
     });
 
     it('lê a cota do Gemini com o sufixo', () => {
-        expect(quotaReading('gemini-daily', sources(), 0)).toEqual({percent: 25, level: 'ok'});
+        expect(quotaReading('gemini-daily', sources(), 0)).toEqual({percent: 25, level: 'ok', remaining: false});
     });
 
     it('Claude fica crítico na regra própria, antes dos 95%', () => {
@@ -62,7 +62,11 @@ describe('quotaReading', () => {
     });
 
     it('Claude aparece mesmo com o assistente desligado', () => {
-        expect(quotaReading('claude-session', sources({providerEnabled: () => false}), 0)).toEqual({percent: 30, level: 'ok'});
+        expect(quotaReading('claude-session', sources({providerEnabled: () => false}), 0)).toEqual({
+            percent: 30,
+            level: 'ok',
+            remaining: false,
+        });
     });
 
     it('Codex fica em aviso até 95%', () => {
@@ -70,7 +74,7 @@ describe('quotaReading', () => {
             meters: (now: number) =>
                 codexMeters({plan: null, primary: {usedPercent: 92, windowMinutes: 300, resetsAt: now + 1}, secondary: null, at: now}, now),
         };
-        expect(quotaReading('codex-session', sources({codex}), 0)).toEqual({percent: 92, level: 'warn'});
+        expect(quotaReading('codex-session', sources({codex}), 0)).toEqual({percent: 92, level: 'warn', remaining: false});
     });
 
     it('provedor desativado ou sem dado não tem leitura', () => {
@@ -81,10 +85,25 @@ describe('quotaReading', () => {
 
 describe('quotaAccessibleName', () => {
     it('descreve a cota com o período', () => {
-        expect(quotaAccessibleName('claude-session', 62)).toBe('Sessão do Claude: 62% da cota de 5 h usada');
-        expect(quotaAccessibleName('claude-weekly', 34)).toBe('Semana do Claude: 34% da cota da semana usada');
-        expect(quotaAccessibleName('codex-session', 10)).toBe('Sessão do Codex: 10% da cota de 5 h usada');
-        expect(quotaAccessibleName('codex-weekly', 20)).toBe('Semana do Codex: 20% da cota da semana usada');
-        expect(quotaAccessibleName('gemini-daily', 41)).toBe('Gemini: 41% da cota de hoje usada');
+        expect(quotaAccessibleName('claude-session', {percent: 62, level: 'ok', remaining: false})).toBe(
+            'Sessão do Claude: 62% da cota de 5 h usada',
+        );
+        expect(quotaAccessibleName('claude-weekly', {percent: 34, level: 'ok', remaining: false})).toBe(
+            'Semana do Claude: 34% da cota da semana usada',
+        );
+        expect(quotaAccessibleName('codex-session', {percent: 10, level: 'ok', remaining: false})).toBe(
+            'Sessão do Codex: 10% da cota de 5 h usada',
+        );
+        expect(quotaAccessibleName('codex-weekly', {percent: 20, level: 'ok', remaining: false})).toBe(
+            'Semana do Codex: 20% da cota da semana usada',
+        );
+        expect(quotaAccessibleName('gemini-daily', {percent: 41, level: 'ok', remaining: false})).toBe('Gemini: 41% da cota de hoje usada');
+    });
+
+    it('diz que é o restante quando a pílula mostra o restante', () => {
+        expect(quotaAccessibleName('claude-session', {percent: 38, level: 'ok', remaining: true})).toBe(
+            'Sessão do Claude: 38% da cota de 5 h restante',
+        );
+        expect(quotaReading('claude-session', sources({showRemaining: true}), 0)?.remaining).toBe(true);
     });
 });
