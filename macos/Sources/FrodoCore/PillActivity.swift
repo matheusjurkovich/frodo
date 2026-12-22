@@ -1,5 +1,12 @@
 import Foundation
 
+public enum StateFamily: CaseIterable, Sendable {
+    case danger
+    case warn
+    case info
+    case ok
+}
+
 public enum PillActivity: Equatable, Sendable, ActivityKinded {
     case recording(startedAt: Date)
     case claudePermission(session: SessionState, request: PendingRequest)
@@ -26,6 +33,25 @@ public enum PillActivity: Equatable, Sendable, ActivityKinded {
         switch self {
         case .recording, .claudePermission, .claudeWaiting, .meeting, .media, .github: true
         case .notification, .volume, .claudeWorking, .decision, .fault: false
+        }
+    }
+
+    public var leadsRound: Bool {
+        switch self {
+        case .claudePermission, .claudeWaiting, .meeting, .github, .claudeWorking, .media: true
+        case .recording, .decision, .fault, .notification, .volume: false
+        }
+    }
+
+    public var family: StateFamily? {
+        switch self {
+        case .recording: .danger
+        case .claudePermission, .claudeWaiting: .warn
+        case let .decision(decided): decided.decision == .allow ? .ok : nil
+        case let .fault(fault): fault.family
+        case let .github(pr, _): pr.kind.family
+        case .meeting: .info
+        case .notification, .volume, .claudeWorking, .media: nil
         }
     }
 

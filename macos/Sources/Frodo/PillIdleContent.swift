@@ -97,8 +97,8 @@ struct NotificationCount: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            FrodoIcon(name: "bell", size: 14, color: count > 0 ? Theme.accentText : Theme.textSecondary)
-            if count > 0 { Text("\(count)").font(Theme.Font.label(.semibold)).foregroundStyle(Theme.accentText).monospacedDigit() }
+            FrodoIcon(name: "bell", size: 14, color: Theme.textSecondary)
+            if count > 0 { Text("\(count)").font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).monospacedDigit() }
         }
     }
 }

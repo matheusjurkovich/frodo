@@ -28,12 +28,51 @@ struct PillStack<Content: View>: View {
     }
 }
 
+struct PillCircle: View {
+    let icon: String
+    var size: CGFloat = Theme.Size.pillCircle
+    let fill: Color
+    let tint: Color
+
+    var body: some View {
+        FrodoIcon(name: icon, size: 16, color: tint)
+            .frame(width: size, height: size)
+            .background(Circle().fill(fill))
+    }
+}
+
+extension PillCircle {
+    init(icon: String, family: StateFamily) {
+        let colors = Theme.colors(for: family)
+        self.init(icon: icon, fill: colors.fill, tint: colors.icon)
+    }
+}
+
+struct PillLines: View {
+    @Environment(\.pillVertical) private var vertical
+    let text: PillText
+    var family: StateFamily?
+    var titleFont = Theme.Font.body(.medium)
+    var maxWidth: CGFloat?
+
+    var body: some View {
+        VStack(alignment: vertical ? .center : .leading, spacing: 2) {
+            Text(text.title).font(titleFont).foregroundStyle(Theme.text).lineLimit(1)
+            Text(text.detail).font(Theme.Font.label()).foregroundStyle(family.map { Theme.colors(for: $0).text } ?? Theme.textSecondary).lineLimit(1)
+        }
+        .frame(maxWidth: maxWidth, alignment: vertical ? .center : .leading)
+    }
+}
+
 struct PillContent: View {
     let services: FrodoServices
     let activity: PillActivity?
     var peek: PeekState?
     var vertical = false
     var openTab: (TabId) -> Void = { _ in }
+
+    private var hasAction: Bool { peek == nil && activity?.hasAction == true }
+    private var leadsRound: Bool { peek == nil && activity?.leadsRound == true }
 
     var body: some View {
         Group {
@@ -44,9 +83,10 @@ struct PillContent: View {
             }
         }
         .fixedSize()
-        .padding(.horizontal, vertical ? 12 : 16)
+        .padding(.leading, vertical ? 12 : (leadsRound ? Theme.Size.pillRoundInset : 16))
+        .padding(.trailing, vertical ? 12 : (hasAction ? Theme.Size.pillRoundInset : 16))
         .padding(.vertical, vertical ? 16 : 0)
-        .frame(minHeight: vertical ? nil : Theme.Size.pillHeight)
+        .frame(minHeight: vertical ? nil : (hasAction ? Theme.Size.pillActionHeight : Theme.Size.pillHeight))
         .environment(\.pillVertical, vertical)
     }
 

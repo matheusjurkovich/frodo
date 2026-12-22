@@ -57,6 +57,7 @@ enum Theme {
     static let textSecondary = Color(hex: 0xA1A1AA)
     static let ok = Color(hex: 0x86EFAC)
     static let warn = Color(hex: 0xFBBF24)
+    static let warnTitle = Color(hex: 0xFDE68A)
     static let danger = Color(hex: 0xFCA5A5)
     static let dangerStrong = Color(hex: 0xF87171)
     static let opus = Color(hex: 0xD97757)
@@ -70,6 +71,8 @@ enum Theme {
     static let otherModel = Color(hex: 0x71717A)
     static let taskFill = Color(hex: 0xE4E4E7)
     static let amberBorder = Color(hex: 0x5C4410)
+    static let ghostHover = Color.white.opacity(0.08)
+    static let musicFill = Color(hex: 0x1E7A45)
     static let destructive = Color(hex: 0xB42318)
     static let destructiveHover = Color(hex: 0xC8321F)
 
@@ -86,6 +89,11 @@ enum Theme {
         static let headerHeight: CGFloat = 44
         static let pillHeight: CGFloat = 40
         static let pillActionHeight: CGFloat = 48
+        static let pillButton: CGFloat = 36
+        static let pillRoundInset: CGFloat = 6
+        static let pillCircle: CGFloat = 32
+        static let pillCircleWorking: CGFloat = 28
+        static let pillCircleMedia: CGFloat = 36
         static let topMargin: CGFloat = 6
         static let maxIslandHeight: CGFloat = 760
         static let ringBase: CGFloat = 16
@@ -113,6 +121,30 @@ enum Theme {
         static func display(_ weight: SwiftUI.Font.Weight = .medium) -> SwiftUI.Font { .system(size: 24, weight: weight) }
         static func mono() -> SwiftUI.Font { .system(size: 12, design: .monospaced) }
         static func monoBody() -> SwiftUI.Font { .system(size: 14, design: .monospaced) }
+    }
+
+    struct FamilyColors {
+        let border: Color
+        let fill: Color
+        let icon: Color
+        let text: Color
+    }
+
+    static func colors(for family: StateFamily) -> FamilyColors {
+        switch family {
+        case .danger: FamilyColors(border: Color(hex: 0x5C1D1D), fill: Color(hex: 0x2A1414), icon: dangerStrong, text: danger)
+        case .warn: FamilyColors(border: amberBorder, fill: Color(hex: 0x3A2C0A), icon: warn, text: warnTitle)
+        case .info: FamilyColors(border: Color(hex: 0x2C4370), fill: Color(hex: 0x1A2740), icon: Color(hex: 0x8AB4F8), text: Color(hex: 0x8AB4F8))
+        case .ok: FamilyColors(border: Color(hex: 0x1F5C3A), fill: Color(hex: 0x0F2A1C), icon: ok, text: ok)
+        }
+    }
+
+    static func pillFill(for provider: AiProvider) -> Color {
+        switch provider {
+        case .claude: Color(hex: 0x2A1A14)
+        case .codex: Color(hex: 0x12261F)
+        case .gemini: Color(hex: 0x1A2130)
+        }
     }
 
     static func color(for level: FrodoLevel) -> Color {

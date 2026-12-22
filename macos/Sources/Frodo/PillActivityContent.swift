@@ -3,58 +3,41 @@ import FrodoPlatform
 import SwiftUI
 
 struct NotificationContent: View {
-    @Environment(\.pillVertical) private var vertical
     let item: InterceptedNotification
 
     var body: some View {
         PillStack(spacing: 10) {
             NotificationBadge(provider: item.provider, size: 30, iconSize: 16)
-            VStack(alignment: vertical ? .center : .leading, spacing: 1) {
-                Text("\(item.app) · \(item.title)").font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                Text(item.body).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1)
-            }
-            .frame(maxWidth: 320, alignment: vertical ? .center : .leading)
+            PillLines(text: PillText(title: "\(item.app) · \(item.title)", detail: item.body), maxWidth: 320)
         }
     }
 }
 
 struct PermissionContent: View {
-    @Environment(\.pillVertical) private var vertical
     let services: FrodoServices
     let session: SessionState
     let request: PendingRequest
 
     var body: some View {
         PillStack(spacing: 10) {
-            FrodoIcon(name: session.provider.rawValue, size: 18, color: Theme.warn)
-            VStack(alignment: vertical ? .center : .leading, spacing: 1) {
-                Text("\(ellipsize(session.repo, max: 24)) precisa de permissão").font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                Text(session.step.isEmpty ? request.tool : session.step).font(Theme.Font.mono()).foregroundStyle(Theme.textSecondary).lineLimit(1)
-            }
-            .frame(maxWidth: 280, alignment: vertical ? .center : .leading)
-            TextButton(title: "Negar", kind: .secondary, compact: true) { services.sessions.decide(request, .deny) }
-            TextButton(title: "Aprovar", kind: .primary, compact: true) { services.sessions.decide(request, .allow) }
+            PillCircle(icon: session.provider.rawValue, family: .warn)
+            PillLines(text: permissionText(session, request), family: .warn, titleFont: Theme.Font.monoBody(), maxWidth: 280)
+            TextButton(title: "Negar", kind: .outlineDanger, height: Theme.Size.pillButton) { services.sessions.decide(request, .deny) }
+            TextButton(title: "Permitir uma vez", kind: .outlineWarn, height: Theme.Size.pillButton) { services.sessions.decide(request, .allow) }
         }
-        .frame(minHeight: Theme.Size.pillActionHeight - 8)
     }
 }
 
 struct DecisionContent: View {
-    @Environment(\.pillVertical) private var vertical
     let decided: DecidedRequest
 
     var body: some View {
         let allowed = decided.decision == .allow
-        let detail = allowed
-            ? "\(decided.request.tool) rodando\(decided.session.map { " no \($0.repo)" } ?? "")"
-            : "\(decided.session.map { "o \($0.provider.name)" } ?? "a IA") vai propor outro caminho"
+        let text = decisionText(decided)
         PillStack(spacing: 10) {
-            FrodoIcon(name: "check", size: 18, color: allowed ? Theme.ok : Theme.textSecondary)
-            VStack(alignment: vertical ? .center : .leading, spacing: 1) {
-                Text(allowed ? "Permitido uma vez" : "Negado").font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                Text(ellipsize(detail, max: 40)).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1)
-            }
-            .frame(maxWidth: 280, alignment: vertical ? .center : .leading)
+            FrodoIcon(name: allowed ? "check" : "close", size: 16, color: allowed ? Theme.ok : Theme.textSecondary)
+            Text(text.title).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
+            Text(text.detail).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1)
         }
     }
 }
@@ -63,34 +46,27 @@ struct FaultContent: View {
     let fault: FaultKind
 
     var body: some View {
+        let colors = Theme.colors(for: fault.family)
         TimelineView(.periodic(from: .now, by: 60)) { context in
             PillStack(spacing: 10) {
-                Circle().fill(fault.tone == .danger ? Theme.dangerStrong : Theme.warn).frame(width: 8, height: 8)
+                Circle().fill(colors.icon).frame(width: 8, height: 8)
                 Text(context.date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)))
-                    .font(Theme.Font.mono()).foregroundStyle(Theme.textSecondary).monospacedDigit()
-                Text(fault.text).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
+                    .font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).monospacedDigit()
+                Text(fault.text).font(Theme.Font.body(.medium)).foregroundStyle(colors.text).lineLimit(1)
             }
         }
     }
 }
 
 struct GitHubContent: View {
-    @Environment(\.pillVertical) private var vertical
     let pr: ClassifiedPr
     let more: Int
 
     var body: some View {
-        let files = "\(pr.pr.files) \(pr.pr.files == 1 ? "arquivo" : "arquivos")"
-        let extra = more > 0 ? " · +\(more)" : ""
         PillStack(spacing: 10) {
-            FrodoIcon(name: "github", size: 18, color: pr.kind == .review ? Theme.accentText : pr.kind == .changes ? Theme.warn : Theme.danger)
-            VStack(alignment: vertical ? .center : .leading, spacing: 1) {
-                Text(ellipsize(alertTitle(pr), max: 44)).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                Text(ellipsize("\(files) · \(pr.pr.head) → \(pr.pr.base)\(extra)", max: 44)).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
-            }
-            .frame(maxWidth: 300, alignment: vertical ? .center : .leading)
-            TextButton(title: "Ver", kind: .primary, compact: true) {
+            PillCircle(icon: "pr-\(pr.kind.rawValue)", family: pr.kind.family)
+            PillLines(text: githubText(pr, more: more), family: pr.kind.family)
+            TextButton(title: "Ver", kind: .primary, height: Theme.Size.pillButton) {
                 if let url = URL(string: alertURL(pr)) { SystemActions.open(url) }
             }
         }
@@ -104,12 +80,9 @@ struct WaitingContent: View {
 
     var body: some View {
         PillStack(spacing: 10) {
-            FrodoIcon(name: session.provider.rawValue, size: 18, color: Theme.warn)
-            Text("\(ellipsize(session.repo, max: 24)) precisa de permissão").font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-            if !session.step.isEmpty {
-                Text(ellipsize(session.step, max: 40)).font(Theme.Font.mono()).foregroundStyle(Theme.textSecondary).lineLimit(1)
-            }
-            TextButton(title: "Abrir", kind: .primary, compact: true) {
+            PillCircle(icon: session.provider.rawValue, family: .warn)
+            PillLines(text: waitingText(session), family: .warn)
+            TextButton(title: "Abrir", kind: .primary, height: Theme.Size.pillButton) {
                 if !services.sessions.focus(session.sessionId) { openTab(.claude) }
             }
         }
@@ -117,7 +90,6 @@ struct WaitingContent: View {
 }
 
 struct MeetingContent: View {
-    @Environment(\.pillVertical) private var vertical
     let services: FrodoServices
     let title: String
     let startsAt: Date
@@ -126,13 +98,9 @@ struct MeetingContent: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 15)) { context in
             PillStack(spacing: 10) {
-                FrodoIcon(name: "calendar", size: 18, color: Theme.accentText)
-                VStack(alignment: vertical ? .center : .leading, spacing: 1) {
-                    Text(title).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                    Text(formatUntil(startsAt, now: context.date)).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary)
-                }
-                .frame(maxWidth: 240, alignment: vertical ? .center : .leading)
-                TextButton(title: services.calendar.nextMeetingURL == nil ? "Abrir" : "Entrar", kind: .primary, compact: true) {
+                PillCircle(icon: "calendar", family: .info)
+                PillLines(text: PillText(title: title, detail: formatUntil(startsAt, now: context.date)), family: .info, maxWidth: 240)
+                TextButton(title: services.calendar.nextMeetingURL == nil ? "Abrir" : "Entrar", kind: .primary, height: Theme.Size.pillButton) {
                     if let url = services.calendar.nextMeetingURL { SystemActions.open(url) } else { openTab(.calendar) }
                 }
             }
@@ -158,9 +126,12 @@ struct WorkingContent: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             PillStack(spacing: 10) {
-                ProviderIcon(provider: session.provider, size: 16)
+                PillCircle(
+                    icon: session.provider.rawValue, size: Theme.Size.pillCircleWorking, fill: Theme.pillFill(for: session.provider),
+                    tint: Theme.color(for: session.provider)
+                )
                 Text(session.repo).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text)
-                Text(ellipsize(session.step, max: 36)).font(Theme.Font.mono()).foregroundStyle(Theme.textSecondary).lineLimit(1)
+                Text(ellipsize(session.step, max: 36)).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1)
                 Text(formatTimer(secondsSince(session.since, now: context.date))).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).monospacedDigit()
             }
         }
@@ -168,22 +139,14 @@ struct WorkingContent: View {
 }
 
 struct MediaContent: View {
-    @Environment(\.pillVertical) private var vertical
     let services: FrodoServices
     let track: MediaTrack
 
     var body: some View {
         PillStack(spacing: 10) {
-            ZStack {
-                Circle().fill(Theme.control).frame(width: 28, height: 28)
-                FrodoIcon(name: "music", size: 14, color: Theme.accentText)
-            }
-            VStack(alignment: vertical ? .center : .leading, spacing: 0) {
-                Text(track.title).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-                Text(track.artist).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1)
-            }
-            .frame(maxWidth: 200, alignment: vertical ? .center : .leading)
-            IconButton(icon: "pause", size: 28, iconSize: 12) { services.media.playPause() }
+            PillCircle(icon: "music", size: Theme.Size.pillCircleMedia, fill: Theme.musicFill, tint: .white)
+            PillLines(text: PillText(title: track.title, detail: track.artist), maxWidth: 200)
+            IconButton(icon: "pause", size: Theme.Size.pillButton) { services.media.playPause() }
         }
     }
 }

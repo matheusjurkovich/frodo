@@ -54,10 +54,6 @@ public func pushHistory(_ history: [Double], _ value: Double, size: Int) -> [Dou
     Array((history + [value]).suffix(size))
 }
 
-private func fixedDecimal(_ value: Double) -> String {
-    String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
-}
-
 public func formatBytes(_ bytes: Double) -> String {
     if bytes >= 100 * gibibyte { return "\(Int((bytes / gibibyte).rounded())) GB" }
     if bytes >= gibibyte { return "\(fixedDecimal(bytes / gibibyte)) GB" }

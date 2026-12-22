@@ -84,10 +84,10 @@ final class DemoMode {
         let steps: [(Double, String, @MainActor () -> Void)] = [
             (1.5, "notificação do Claude", { [self] in services.notifications.push(app: "Claude Code", title: "docs-site", body: "Esperando você", provider: .claude) }),
             (7, "Claude trabalhando", { [self] in writeSession(id: "loja", cwd: "/Users/demo/loja-api", event: "PreToolUse", extra: #","tool_name":"Edit","tool_input":{"file_path":"/Users/demo/loja-api/src/cart.ts"}"#) }),
-            (14, "pedido de permissão (clique em Aprovar ou Negar)", { [self] in
+            (14, "pedido de permissão (clique em Permitir uma vez ou Negar)", { [self] in
                 writeSession(id: "loja", cwd: "/Users/demo/loja-api", event: "PermissionRequest", extra: #","tool_name":"Bash","tool_input":{"command":"rm -rf node_modules && npm ci"}"#)
                 let since = Int(Date().timeIntervalSince1970 * 1000)
-                try? #"{"pid":\#(pid),"tool":"Bash","since":\#(since)}"#.write(toFile: "\(paths.pendingDir)/loja.r1.json", atomically: true, encoding: .utf8)
+                try? #"{"pid":\#(pid),"tool":"Bash","since":\#(since),"input":{"tool_input":{"command":"rm -rf node_modules && npm ci"}}}"#.write(toFile: "\(paths.pendingDir)/loja.r1.json", atomically: true, encoding: .utf8)
                 services.sessions.reload()
             }),
             (20, "Gemini rodando ferramenta", { [self] in

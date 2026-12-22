@@ -28,7 +28,7 @@ enum Snapshots {
         let session = SessionState(
             sessionId: "loja", cwd: "/Users/demo/loja-api", repo: "loja-api", status: .working, tool: "Edit", step: "Edit cart.ts", pid: 1, since: now.addingTimeInterval(-84), updatedAt: now
         )
-        let request = PendingRequest(key: "loja.r1", sessionId: "loja", request: "r1", pid: 1, tool: "Bash", since: now)
+        let request = PendingRequest(key: "loja.r1", sessionId: "loja", request: "r1", pid: 1, tool: "Bash", summary: "rm -rf node_modules && npm ci", since: now)
         let permissionSession = SessionState(
             sessionId: "loja", cwd: "/Users/demo/loja-api", repo: "loja-api", status: .waiting, tool: "Bash", step: "Bash rm -rf node_modules && npm ci", pid: 1, since: now, updatedAt: now
         )
@@ -36,6 +36,7 @@ enum Snapshots {
             ("pilula-repouso", nil),
             ("pilula-notificacao", .notification(InterceptedNotification(app: "Claude Code", title: "docs-site", body: "Esperando você", provider: .claude))),
             ("pilula-permissao", .claudePermission(session: permissionSession, request: request)),
+            ("pilula-espera", .claudeWaiting(session: permissionSession)),
             ("pilula-trabalhando", .claudeWorking(session: session)),
             ("pilula-falha", .fault(.hook)),
             (
@@ -53,6 +54,7 @@ enum Snapshots {
                 )
             ),
             ("pilula-decisao", .decision(DecidedRequest(request: request, session: session, decision: .allow))),
+            ("pilula-decisao-negada", .decision(DecidedRequest(request: request, session: session, decision: .deny))),
             ("pilula-volume", .volume(percent: 60)),
             ("pilula-musica", .media(MediaTrack(title: "Blue in Green", artist: "Miles Davis", app: "Spotify"))),
             ("pilula-reuniao", .meeting(title: "Daily do time", startsAt: now.addingTimeInterval(300))),

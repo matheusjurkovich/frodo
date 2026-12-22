@@ -24,6 +24,10 @@ public func formatDate(_ date: Date, calendar: Calendar = .current) -> String {
     return "\(weekdayLabel(weekday)), \(parts.day ?? 1) \(months.indices.contains(month) ? months[month] : "")"
 }
 
+func fixedDecimal(_ value: Double) -> String {
+    String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
+}
+
 private func decimal(_ value: Double) -> String {
     let rounded = (value * 10).rounded() / 10
     let text = rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)
@@ -67,6 +71,11 @@ public func formatUntil(_ start: Date, now: Date) -> String {
 public func formatSpan(_ seconds: Double) -> String {
     let minutes = max(1, Int((seconds / 60).rounded(.down)))
     return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(pad(minutes % 60)) min"
+}
+
+public func homeRelative(_ path: String, home: String) -> String {
+    if path == home { return "~" }
+    return path.hasPrefix("\(home)/") ? "~\(path.dropFirst(home.count))" : path
 }
 
 public func ellipsize(_ text: String, max: Int) -> String {

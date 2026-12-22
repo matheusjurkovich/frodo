@@ -11,11 +11,12 @@ func makeSession(
     tool: String? = "Read",
     updatedAt: Date = referenceDate,
     repo: String = "loja-api",
+    cwd: String = "/home/u/loja-api",
     provider: AiProvider = .claude
 ) -> SessionState {
     SessionState(
         sessionId: sessionId,
-        cwd: "/home/u/loja-api",
+        cwd: cwd,
         repo: repo,
         status: status,
         tool: tool,
@@ -27,14 +28,25 @@ func makeSession(
     )
 }
 
-func makeRequest(_ key: String, sessionId: String = "a", since: TimeInterval = 0) -> PendingRequest {
+func makeRequest(_ key: String, sessionId: String = "a", summary: String = "npm ci", since: TimeInterval = 0) -> PendingRequest {
     PendingRequest(
         key: key,
         sessionId: sessionId,
         request: "1",
         pid: 1,
         tool: "Bash",
+        summary: summary,
         since: Date(timeIntervalSince1970: since)
+    )
+}
+
+func makePull(_ kind: PrKind, head: String = "feat/carrinho", files: Int = 6) -> ClassifiedPr {
+    ClassifiedPr(
+        pr: PullRequest(
+            repo: "demo/loja-api", number: 42, title: "Carrinho", url: "https://github.com/demo/loja-api/pull/42", head: head, base: "main",
+            author: "ana", files: files, updatedAt: referenceDate, mergeable: "MERGEABLE", reviewDecision: nil, rollup: nil, reviewRequested: false
+        ),
+        kind: kind
     )
 }
 

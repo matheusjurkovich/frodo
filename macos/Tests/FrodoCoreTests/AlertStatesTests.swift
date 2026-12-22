@@ -198,7 +198,7 @@ struct MemoryAlarmStateTests {
     @Test("avisa uma vez só quando a RAM passa do limite")
     func alertsOnce() {
         #expect(memoryAlerts(used(85)).isEmpty)
-        #expect(memoryAlerts(used(85), used(92), used(95)) == ["92% da RAM em uso (14.7G de 16.0G)"])
+        #expect(memoryAlerts(used(85), used(92), used(95)) == ["92% da RAM em uso (14,7 GB de 16,0 GB)"])
     }
 
     @Test("rearma só depois de cair abaixo do limite de rearme")

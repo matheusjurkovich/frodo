@@ -49,7 +49,7 @@ struct IslandRootView: View {
         ZStack(alignment: model.position.alignment) {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Theme.island)
-                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(borderColor, lineWidth: model.activity.map(isUrgent) == true ? 1.5 : 1))
+                .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(borderColor, lineWidth: 1))
                 .frame(width: size.width, height: size.height)
                 .background { if glassEnabled, Surface.shared.style != .solid, !model.isHidden { GlassBackground(radius: radius) } }
                 .shadow(color: Theme.shadow.opacity((model.isOpen ? 0.5 : 0.35) * Theme.shadowStrength), radius: model.isOpen ? 30 : 10, y: model.isOpen ? 16 : 4)
@@ -72,12 +72,8 @@ struct IslandRootView: View {
     }
 
     private var borderColor: Color {
-        model.activity.map(isUrgent) == true ? Theme.amberBorder : Theme.islandBorder
-    }
-
-    private func isUrgent(_ activity: PillActivity) -> Bool {
-        if case .claudePermission = activity { return true }
-        return false
+        guard !model.isOpen, model.presence == .pill, model.peek == nil, let family = model.activity?.family else { return Theme.islandBorder }
+        return Theme.colors(for: family).border
     }
 
     private var pillLayer: some View {

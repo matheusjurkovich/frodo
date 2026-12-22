@@ -166,7 +166,7 @@ struct ClaudeSessionsServiceTests {
     func doesNotWriteDecisionForRequestWhoseHookIsGone() throws {
         let harness = Harness(alivePids: [])
         defer { harness.cleanup() }
-        let request = PendingRequest(key: "abc.r1", sessionId: "abc", request: "r1", pid: 999, tool: "Bash", since: Date())
+        let request = PendingRequest(key: "abc.r1", sessionId: "abc", request: "r1", pid: 999, tool: "Bash", summary: "npm ci", since: Date())
         #expect(!harness.service.decide(request, .deny))
         #expect(!FileManager.default.fileExists(atPath: "\(harness.paths.decisionsDir)/abc.r1.json"))
     }

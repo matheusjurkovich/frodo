@@ -14,6 +14,10 @@ private let recording = PillActivity.recording(startedAt: referenceDate)
 private let volume = PillActivity.volume(percent: 40)
 private let decision = PillActivity.decision(DecidedRequest(request: makeRequest("a.1"), session: nil, decision: .allow))
 
+private func github(_ kind: PrKind) -> PillActivity {
+    .github(pr: makePull(kind), more: 0)
+}
+
 @Suite("atividade da pílula")
 struct PillActivityTests {
     @Test("notificação abre a aba Notificações e sessão trabalhando ou esperando abre a aba IA")
@@ -42,6 +46,45 @@ struct PillActivityTests {
     func activitiesWithoutButtonsAllowHoverOpening() {
         for activity in [notification, volume, working, decision] {
             #expect(!activity.hasAction)
+        }
+    }
+
+    @Test("gravação, falha grave, PR com conflito e CI são da família de perigo")
+    func dangerFamily() {
+        for activity in [recording, .fault(.wifi), .fault(.github), github(.conflict), github(.ci)] {
+            #expect(activity.family == .danger, "\(activity)")
+        }
+    }
+
+    @Test("permissão, sessão esperando, alterações pedidas e falha leve são da família de aviso")
+    func warnFamily() {
+        for activity in [permission, waiting, .fault(.hook), .fault(.agenda), github(.changes)] {
+            #expect(activity.family == .warn, "\(activity)")
+        }
+    }
+
+    @Test("reunião e PR para revisar são info, e permitido é ok")
+    func infoAndOkFamilies() {
+        #expect(meeting.family == .info)
+        #expect(github(.review).family == .info)
+        #expect(decision.family == .ok)
+    }
+
+    @Test("negado, notificação, volume, IA trabalhando e música ficam sem família")
+    func neutralActivities() {
+        let denied = PillActivity.decision(DecidedRequest(request: makeRequest("a.1"), session: nil, decision: .deny))
+        for activity in [denied, notification, volume, working, media] {
+            #expect(activity.family == nil, "\(activity)")
+        }
+    }
+
+    @Test("a pílula começa pelo círculo do ícone só em quem tem círculo")
+    func roundLead() {
+        for activity in [permission, waiting, meeting, github(.ci), working, media] {
+            #expect(activity.leadsRound, "\(activity)")
+        }
+        for activity in [recording, decision, .fault(.wifi), notification, volume] {
+            #expect(!activity.leadsRound, "\(activity)")
         }
     }
 }

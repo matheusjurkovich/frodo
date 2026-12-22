@@ -169,7 +169,7 @@ private final class Harness {
 }
 
 private func request(_ sessionId: String, _ name: String, since: TimeInterval) -> PendingRequest {
-    PendingRequest(key: "\(sessionId).\(name)", sessionId: sessionId, request: name, pid: 1, tool: "Bash", since: Date(timeIntervalSince1970: since))
+    PendingRequest(key: "\(sessionId).\(name)", sessionId: sessionId, request: name, pid: 1, tool: "Bash", summary: "npm ci", since: Date(timeIntervalSince1970: since))
 }
 
 private func track(playing: Bool, title: String = "t") -> MediaTrack {

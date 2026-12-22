@@ -11,7 +11,7 @@ public struct MemoryInfo: Equatable, Sendable {
 }
 
 public func formatGb(_ bytes: UInt64) -> String {
-    String(format: "%.1fG", Double(bytes) / 1_073_741_824)
+    "\(fixedDecimal(Double(bytes) / 1_073_741_824)) GB"
 }
 
 public func usedPercent(_ memory: MemoryInfo) -> Int {

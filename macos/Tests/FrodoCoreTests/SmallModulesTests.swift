@@ -60,7 +60,16 @@ struct BatteryAndMemoryTests {
 
     @Test("formata em GB com uma casa")
     func formatsGigabytes() {
-        #expect(formatGb(6_657_199_308) == "6.2G")
+        #expect(formatGb(6_657_199_308) == "6,2 GB")
+        #expect(formatGb(17_179_869_184) == "16,0 GB")
+    }
+
+    @Test("a RAM da pílula e o aviso de RAM alta usam vírgula e GB")
+    func ramTextsUseBrazilianFormat() {
+        let memory = MemoryInfo(totalBytes: 10_737_418_240, usedBytes: 10_093_173_146)
+        #expect(formatRam(memory, percent: false) == "RAM 9,4 GB")
+        #expect(formatRam(memory, percent: true) == "RAM 94%")
+        #expect(highMemoryMessage(memory) == "94% da RAM em uso (9,4 GB de 10,0 GB)")
     }
 
     @Test("alarma a partir de 90% e só rearma abaixo de 80%")
