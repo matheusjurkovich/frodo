@@ -1,1 +1,1 @@
-export const LINE_WIDTH = 3;
+export const LINE_WIDTH = 2;

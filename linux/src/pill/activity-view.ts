@@ -75,18 +75,19 @@ export class ActivityView implements Component {
         }
         this.clear();
         const row = buildRow(activity, this.#services);
+        const stacked = vertical && activity.kind !== 'notification';
         const content = new St.BoxLayout({
             style_class: 'frodo-pill-content',
             x_expand: true,
-            orientation: vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL,
+            orientation: stacked ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL,
         });
         for (const child of row.children) {
-            if (vertical) child.x_align = Clutter.ActorAlign.CENTER;
+            if (stacked) child.x_align = Clutter.ActorAlign.CENTER;
             content.add_child(child);
         }
         this.actor.add_child(content);
         this.#content = content;
-        this.#chip(queue, vertical);
+        this.#chip(queue, stacked);
         this.#row = row;
         this.#kind = activity.kind;
         this.#vertical = vertical;

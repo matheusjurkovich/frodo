@@ -66,10 +66,11 @@ export class TabBar extends Emitter<{selected: [TabId]}> {
     }
 
     setBadge(id: TabId, count: number): void {
-        const badge = this.#items.get(id)?.badge;
-        if (!badge) return;
-        badge.text = String(count);
-        badge.visible = count > 0;
+        const item = this.#items.get(id);
+        if (!item) return;
+        item.badge.text = String(count);
+        item.badge.visible = count > 0;
+        item.button.accessible_name = count > 0 ? `${item.label.text}, ${count}` : item.label.text;
     }
 
     destroy(): void {

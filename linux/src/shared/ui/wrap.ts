@@ -27,9 +27,8 @@ export class Wrap implements Component {
 
     setItems(items: readonly Clutter.Actor[]): void {
         this.#items = items;
-        this.#rows = [];
-        if (this.actor.mapped) this.reflow();
-        else this.#apply([items.length]);
+        this.#apply([items.length]);
+        this.reflow();
     }
 
     reflow(): void {
