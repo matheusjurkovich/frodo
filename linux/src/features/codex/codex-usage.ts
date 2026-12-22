@@ -181,7 +181,7 @@ function windowMeter(key: string, window: RateWindow, nowMs: number): Meter {
     return {
         key,
         label,
-        short: label.replace('Janela de ', 'Janela '),
+        short: label.replace('Janela de ', ''),
         percent,
         level: meterLevel(percent),
         note: resetNote(window.resetsAt, nowMs),

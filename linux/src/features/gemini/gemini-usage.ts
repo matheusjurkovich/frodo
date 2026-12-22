@@ -176,7 +176,7 @@ export function geminiMeters(quota: GeminiQuota | null): Meter[] {
         {
             key: 'daily',
             label: 'Pedidos hoje (estimado)',
-            short: 'Pedidos hoje',
+            short: 'Hoje',
             percent: daily,
             level: meterLevel(daily),
             note: `${count(quota.requests)} de ${count(quota.limit)} · reinicia às ${clockTime(quota.resetsAt)}`,
@@ -184,7 +184,7 @@ export function geminiMeters(quota: GeminiQuota | null): Meter[] {
         {
             key: 'minute',
             label: 'Pedidos por minuto (estimado)',
-            short: 'Por minuto',
+            short: 'Minuto',
             percent: minute,
             level: meterLevel(minute),
             note: `${quota.perMinute} de ${GEMINI_PER_MINUTE_LIMIT} no último minuto`,

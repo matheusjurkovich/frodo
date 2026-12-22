@@ -1,14 +1,14 @@
 import {percentLabel} from '../../shared/format.js';
-import {column, label, row, spacer} from '../../shared/ui/layout.js';
+import {column, label, row, spacer, wrappedLabel} from '../../shared/ui/layout.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
 import type {MeterView} from './meter-row.types.js';
 
 export class MeterRow {
     readonly actor = column('frodo-meter');
     readonly #name = label('', 'frodo-meter-name');
-    readonly #value = label('', 'frodo-meter-value frodo-mono');
+    readonly #value = label('', 'frodo-meter-value');
     readonly #bar = new SegmentBar();
-    readonly #note = label('', 'frodo-meter-note');
+    readonly #note = wrappedLabel('', 'frodo-meter-note');
 
     constructor() {
         const top = row('frodo-meter-top');

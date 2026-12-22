@@ -134,7 +134,7 @@ describe('codex-usage', () => {
             now,
         );
         expect(meters.map(({key, short, percent}) => [key, short, percent])).toEqual([
-            ['session', 'Janela 5 h', 41],
+            ['session', '5 h', 41],
             ['weekly', 'Semana', 0],
         ]);
         expect(meters[0]?.note).toBe('Reinicia em 2 h 10 min');

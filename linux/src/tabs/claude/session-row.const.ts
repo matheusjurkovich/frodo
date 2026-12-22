@@ -8,5 +8,4 @@ export const STATUS_LABELS: Record<SessionStatus, string> = {
 };
 
 export const FILL_TASKS = 'frodo-fill-light';
-export const FILL_CONTEXT = 'frodo-fill-claude';
 export const GRID_SPACING = 12;

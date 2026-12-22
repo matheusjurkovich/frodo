@@ -65,13 +65,13 @@ function limitLabel(entry: Json): string {
     let base: string;
     switch (entry.kind) {
         case 'session':
-            base = '5 horas';
+            base = 'Janela de 5 h';
             break;
         case 'weekly_all':
-            base = '7 dias';
+            base = 'Semana';
             break;
         case 'weekly_scoped':
-            base = model ? `7 dias ${model}` : '7 dias (por modelo)';
+            base = model ? `Semana · ${model}` : 'Semana (por modelo)';
             break;
         default:
             base = humanize(text(entry.kind) ?? text(entry.group) ?? 'uso');
@@ -132,18 +132,18 @@ export function normalizeWindows(usage: unknown): UsageWindow[] {
         if (windows.length > 0) return windows.sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
     }
     const windows = [
-        legacyWindow('five_hour', '5 horas', 'session', usage.five_hour, FIVE_HOUR_SECONDS),
-        legacyWindow('seven_day', '7 dias', 'weekly', usage.seven_day, SEVEN_DAY_SECONDS),
+        legacyWindow('five_hour', 'Janela de 5 h', 'session', usage.five_hour, FIVE_HOUR_SECONDS),
+        legacyWindow('seven_day', 'Semana', 'weekly', usage.seven_day, SEVEN_DAY_SECONDS),
         ...Object.keys(usage)
             .map(key => [key, /^seven_day_(.+)$/.exec(key)?.[1]] as const)
             .filter((pair): pair is readonly [string, string] => pair[1] !== undefined)
-            .map(([key, model]) => legacyWindow(key, `7 dias ${modelLabel(model)}`, 'scoped', usage[key], SEVEN_DAY_SECONDS)),
+            .map(([key, model]) => legacyWindow(key, `Semana · ${modelLabel(model)}`, 'scoped', usage[key], SEVEN_DAY_SECONDS)),
     ];
     return windows.filter((window): window is UsageWindow => window !== null);
 }
 
 function formatAmount(amount: number, exponent: number, currency: string | null): string {
-    return `${currency ? `${currency} ` : ''}${(amount / 10 ** exponent).toFixed(exponent)}`;
+    return `${currency ? `${currency} ` : ''}${(amount / 10 ** exponent).toFixed(exponent).replace('.', ',')}`;
 }
 
 function formatMinor(money: unknown): string | null {
@@ -264,12 +264,12 @@ export function displayLevel(window: LevelInput, now: number): Level {
 
 export function humanDuration(seconds: number): string {
     const total = Math.max(0, Math.floor(seconds));
-    if (total < 60) return `${total}s`;
+    if (total < 60) return `${total} s`;
     const minutes = Math.round(total / 60);
-    if (minutes < 60) return `${minutes}m`;
+    if (minutes < 60) return `${minutes} min`;
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours}h ${minutes % 60}m`;
-    return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+    if (hours < 24) return `${hours} h ${minutes % 60} min`;
+    return `${Math.floor(hours / 24)} d ${hours % 24} h`;
 }
 
 export function projectionNote(window: LevelInput, remaining: boolean, now: number): string {
@@ -277,21 +277,18 @@ export function projectionNote(window: LevelInput, remaining: boolean, now: numb
     if (lockout !== null && window.totalSeconds) {
         if (lockout >= window.totalSeconds * LOCKOUT_CRIT_FRACTION)
             return `ritmo alto: acaba em ~${humanDuration(exhaustSeconds(window, now) ?? 0)}`;
-        return 'no ritmo atual acaba pouco antes do reset';
+        return 'no ritmo atual acaba pouco antes de reiniciar';
     }
     const projected = projectedUtilization(window, now);
     if (projected < PROJECTION_WARN_UTILIZATION || Math.round(projected) <= Math.round(window.utilization)) return '';
     return remaining
-        ? `tendência de ~${shownMeterPercent(projected, true)}% restante até o reset`
-        : `tendência de ~${Math.round(projected)}% até o reset`;
+        ? `tendência de ~${shownMeterPercent(projected, true)}% restante até reiniciar`
+        : `tendência de ~${Math.round(projected)}% até reiniciar`;
 }
 
-export function relativeReset(resetsAt: string | null, now: number): string {
+export function windowResetNote(resetsAt: string | null, now: number): string {
     const reset = resetMs(resetsAt);
-    if (reset === null) return '';
-    const seconds = (reset - now) / 1000;
-    if (seconds <= 0) return 'reiniciando…';
-    return `reinicia em ${humanDuration(seconds)}`;
+    return reset === null ? '' : resetNote(reset, now);
 }
 
 export function accountSummary(profile: unknown): AccountSummary | null {
@@ -330,15 +327,12 @@ export function claudeErrorMessage(status: number | null, apiMessage: string | n
 export function claudeMeters(windows: readonly UsageWindow[], now: number): Meter[] {
     return windows
         .filter(window => window.role === 'session' || window.role === 'weekly')
-        .map(window => {
-            const reset = window.resetsAt === null ? Number.NaN : Date.parse(window.resetsAt);
-            return {
-                key: window.role,
-                label: window.label,
-                short: SHORT_LABELS[window.role] ?? window.label,
-                percent: window.utilization,
-                level: displayLevel(window, now),
-                note: Number.isFinite(reset) ? resetNote(reset, now) : '',
-            };
-        });
+        .map(window => ({
+            key: window.role,
+            label: window.label,
+            short: SHORT_LABELS[window.role] ?? window.label,
+            percent: window.utilization,
+            level: displayLevel(window, now),
+            note: windowResetNote(window.resetsAt, now),
+        }));
 }

@@ -2,13 +2,12 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {profileChip} from '../../features/claude/claude-profiles.js';
-import {displayLevel, pacePercent, projectionNote, relativeReset, shownPace, tierIcon} from '../../features/claude/claude-usage.js';
+import {displayLevel, pacePercent, projectionNote, shownPace, tierIcon, windowResetNote} from '../../features/claude/claude-usage.js';
 import type {Spend, UsageWindow} from '../../features/claude/claude-usage.types.js';
 import type {ClaudeService} from '../../features/claude/claude-service.js';
 import type {ProfileUsage} from '../../features/claude/claude-service.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
-import {capitalize} from '../../shared/format.js';
 import {shownMeterPercent} from '../../shared/meter.js';
 import {Timer} from '../../shared/timer.js';
 import {chip, iconButton, runBusy} from '../../shared/ui/buttons.js';
@@ -97,17 +96,6 @@ export class LimitsCard implements Component {
             ),
         );
         header.add_child(this.#refresh);
-        header.add_child(
-            iconButton(
-                frodoIcon('gear'),
-                'Configurações',
-                () => {
-                    this.#actions.openSettings();
-                },
-                'control',
-                32,
-            ),
-        );
         return header;
     }
 
@@ -138,6 +126,7 @@ export class LimitsCard implements Component {
             if (icon) header.add_child(new St.Icon({gicon: frodoIcon(`tier-${icon}`), style_class: 'frodo-tier-icon'}));
             header.add_child(label(usage.tier, 'frodo-tier'));
         }
+        header.visible = multiple || Boolean(usage.tier);
         block.add_child(header);
         if (usage.subtitle) block.add_child(label(usage.subtitle, 'frodo-meter-note'));
 
@@ -156,7 +145,7 @@ export class LimitsCard implements Component {
             percent: shownMeterPercent(window.utilization, remaining),
             fillClass: `frodo-fill-claude ${levelClass(displayLevel(window, now))}`,
             marker: pace === null ? null : pace / 100,
-            note: [capitalize(relativeReset(window.resetsAt, now)), projectionNote(window, remaining, now)]
+            note: [windowResetNote(window.resetsAt, now), projectionNote(window, remaining, now)]
                 .filter(detail => detail !== '')
                 .join(' · '),
         });

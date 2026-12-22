@@ -6,6 +6,7 @@ import {PROVIDER_NAMES} from '../../shared/ai-provider.const.js';
 import {
     EVENT_ALIASES,
     NOTIFICATION_ALIASES,
+    DETAIL_KEYS,
     STEP_KEYS,
     IDLE_AFTER_MS,
     CONTEXT_WARN_FRACTION,
@@ -149,13 +150,26 @@ export function parseShortstat(text: string): DiffStat | null {
     return {files: Number(files[1]), added: count(/(\d+) insertions?\(\+\)/), removed: count(/(\d+) deletions?\(-\)/)};
 }
 
+function toolInputOf(input: unknown): Record<string, unknown> {
+    return isRecord(input) && isRecord(input.tool_input) ? input.tool_input : {};
+}
+
+function commandOf({command}: Record<string, unknown>): string | null {
+    return nonEmpty(Array.isArray(command) ? command.filter(part => typeof part === 'string').join(' ') : command);
+}
+
 export function requestSummary(input: unknown, tool: string): string {
-    const toolInput = isRecord(input) && isRecord(input.tool_input) ? input.tool_input : {};
-    const {command} = toolInput;
-    const joined = Array.isArray(command) ? command.filter(part => typeof part === 'string').join(' ') : command;
+    const toolInput = toolInputOf(input);
     const path = nonEmpty(toolInput.file_path) ?? nonEmpty(toolInput.path);
-    const raw = nonEmpty(joined)?.replace(/\s+/g, ' ') ?? (path === null ? null : basename(path)) ?? tool;
+    const raw = commandOf(toolInput)?.replace(/\s+/g, ' ') ?? (path === null ? null : basename(path)) ?? tool;
     return ellipsize(raw, SUMMARY_CHARS);
+}
+
+export function requestDetail(input: unknown, tool = ''): string | null {
+    const toolInput = toolInputOf(input);
+    const known = tool.startsWith('mcp__') ? [] : [commandOf(toolInput), ...DETAIL_KEYS.map(key => toolInput[key])];
+    const whole = Object.keys(toolInput).length > 0 ? JSON.stringify(toolInput) : null;
+    return known.map(nonEmpty).find(value => value !== null) ?? whole;
 }
 
 export function parsePending(fileName: string, text: string): PendingRequest | null {
@@ -172,7 +186,17 @@ export function parsePending(fileName: string, text: string): PendingRequest | n
     if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return null;
     if (typeof tool !== 'string' || tool === '' || typeof since !== 'number' || !Number.isFinite(since)) return null;
     const [, sessionId = '', request = ''] = name;
-    return {key: `${sessionId}.${request}`, sessionId, request, pid, tool, summary: requestSummary(data.input, tool), since};
+    const detail = requestDetail(data.input, tool);
+    return {
+        key: `${sessionId}.${request}`,
+        sessionId,
+        request,
+        pid,
+        tool,
+        summary: requestSummary(data.input, tool),
+        ...(detail === null ? {} : {detail}),
+        since,
+    };
 }
 
 export function decisionJson(decision: Decision): string {

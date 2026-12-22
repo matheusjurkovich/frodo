@@ -8,11 +8,11 @@ import {
     normalizeWindows,
     pacePercent,
     projectionNote,
-    relativeReset,
     shownPace,
     tierIcon,
     tierLabel,
     claudeMeters,
+    windowResetNote,
 } from './claude-usage.js';
 import type {LevelInput} from './claude-usage.types.js';
 
@@ -37,9 +37,9 @@ describe('normalizeWindows', () => {
             ],
         });
         expect(windows.map(w => [w.role, w.label, w.utilization, w.totalSeconds, w.apiLevel])).toEqual([
-            ['session', '5 horas', 62, 18000, 'ok'],
-            ['weekly', '7 dias', 31, 604800, 'ok'],
-            ['scoped', '7 dias Opus', 80, 604800, 'warn'],
+            ['session', 'Janela de 5 h', 62, 18000, 'ok'],
+            ['weekly', 'Semana', 31, 604800, 'ok'],
+            ['scoped', 'Semana · Opus', 80, 604800, 'warn'],
         ]);
         expect(windows[0]?.isActive).toBeTrue();
     });
@@ -51,10 +51,14 @@ describe('normalizeWindows', () => {
             seven_day_opus: {utilization: 5, resets_at: 'b'},
         });
         expect(windows.map(w => [w.role, w.label, w.utilization])).toEqual([
-            ['session', '5 horas', 10],
-            ['weekly', '7 dias', 20],
-            ['scoped', '7 dias Opus', 5],
+            ['session', 'Janela de 5 h', 10],
+            ['weekly', 'Semana', 20],
+            ['scoped', 'Semana · Opus', 5],
         ]);
+    });
+
+    it('nomeia a janela por modelo sem o nome do modelo', () => {
+        expect(normalizeWindows({limits: [{kind: 'weekly_scoped', percent: 1}]})[0]?.label).toBe('Semana (por modelo)');
     });
 
     it('descarta entradas sem porcentagem numérica', () => {
@@ -75,7 +79,7 @@ describe('normalizeSpend', () => {
                     severity: 'warning',
                 },
             }),
-        ).toEqual({used: 'USD 416.54', limit: 'USD 1000.00', percent: 41.6, level: 'warn'});
+        ).toEqual({used: 'USD 416,54', limit: 'USD 1000,00', percent: 41.6, level: 'warn'});
     });
 
     it('cai para extra_usage', () => {
@@ -90,7 +94,7 @@ describe('normalizeSpend', () => {
                     utilization: 24.68,
                 },
             }),
-        ).toEqual({used: 'USD 12.34', limit: 'USD 50.00', percent: 25, level: 'ok'});
+        ).toEqual({used: 'USD 12,34', limit: 'USD 50,00', percent: 25, level: 'ok'});
     });
 
     it('retorna null sem uso extra', () => {
@@ -135,13 +139,17 @@ describe('nível e projeção', () => {
 
     it('fica crítico quando vai acabar bem antes do reset', () => {
         expect(effectiveLevel(window(60, 9000), NOW)).toBe('crit');
-        expect(projectionNote(window(60, 9000), false, NOW)).toBe('ritmo alto: acaba em ~1h 40m');
+        expect(projectionNote(window(60, 9000), false, NOW)).toBe('ritmo alto: acaba em ~1 h 40 min');
     });
 
     it('avisa quando a projeção passa de 75%', () => {
         expect(effectiveLevel(window(50, 9000), NOW)).toBe('warn');
-        expect(projectionNote(window(50, 9000), false, NOW)).toBe('tendência de ~100% até o reset');
-        expect(projectionNote(window(50, 9000), true, NOW)).toBe('tendência de ~0% restante até o reset');
+        expect(projectionNote(window(50, 9000), false, NOW)).toBe('tendência de ~100% até reiniciar');
+        expect(projectionNote(window(50, 9000), true, NOW)).toBe('tendência de ~0% restante até reiniciar');
+    });
+
+    it('avisa quando acaba pouco antes de reiniciar', () => {
+        expect(projectionNote(window(52, 9000), false, NOW)).toBe('no ritmo atual acaba pouco antes de reiniciar');
     });
 
     it('fica calmo com uso baixo e respeita a severidade da API', () => {
@@ -190,19 +198,16 @@ describe('displayLevel', () => {
 
 describe('tempos', () => {
     it('formata durações', () => {
-        expect(humanDuration(30)).toBe('30s');
-        expect(humanDuration(600)).toBe('10m');
-        expect(humanDuration(6000)).toBe('1h 40m');
-        expect(humanDuration(200000)).toBe('2d 7h');
+        expect(humanDuration(30)).toBe('30 s');
+        expect(humanDuration(600)).toBe('10 min');
+        expect(humanDuration(6000)).toBe('1 h 40 min');
+        expect(humanDuration(200000)).toBe('2 d 7 h');
     });
 
-    it('descreve o reset', () => {
-        expect(relativeReset(iso(0), NOW)).toBe('reiniciando…');
-        expect(relativeReset(iso(45), NOW)).toBe('reinicia em 45s');
-        expect(relativeReset(iso(1800), NOW)).toBe('reinicia em 30m');
-        expect(relativeReset(iso(7800), NOW)).toBe('reinicia em 2h 10m');
-        expect(relativeReset(iso(266400), NOW)).toBe('reinicia em 3d 2h');
-        expect(relativeReset(null, NOW)).toBe('');
+    it('descreve quando a janela reinicia e cala sem data válida', () => {
+        expect(windowResetNote(iso(7800), NOW)).toBe('Reinicia em 2 h 10 min');
+        expect(windowResetNote('lixo', NOW)).toBe('');
+        expect(windowResetNote(null, NOW)).toBe('');
     });
 });
 
@@ -252,7 +257,7 @@ describe('conta e erros', () => {
             now,
         );
         expect(meters.map(({short, percent, note}) => [short, percent, note])).toEqual([
-            ['Sessão 5 h', 62, 'Reinicia em 1 h'],
+            ['5 h', 62, 'Reinicia em 1 h'],
             ['Semana', 34, ''],
         ]);
     });
