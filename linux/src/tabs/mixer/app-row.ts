@@ -26,7 +26,7 @@ export class AppRow implements Component {
         text.add_child(this.#detail);
         this.#bars.x_expand = false;
         this.#bars.y_align = Clutter.ActorAlign.CENTER;
-        this.#bars.accessible_name = 'Tocando agora';
+        this.#bars.accessible_name = 'Com som aberto';
         for (let index = 0; index < BARS; index++)
             this.#bars.add_child(new St.Widget({style_class: `frodo-mixer-bar frodo-mixer-bar-${index}`, y_align: Clutter.ActorAlign.END}));
         const head = row('frodo-mixer-app-head');

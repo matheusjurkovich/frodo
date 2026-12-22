@@ -9,6 +9,7 @@ import {contentButton, iconButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
+import {isSymbolicIcon} from '../../shared/ui/symbolic-icon.js';
 import type {NotificationRowActions} from './notification-row.types.js';
 
 const oneLine = (text: string): string => text.replace(/\n/g, ' ');
@@ -41,7 +42,10 @@ export class NotificationRow implements Component {
         const key = JSON.stringify([meta, title, body, notification.useBodyMarkup]);
         if (key === this.#shown) return;
         this.#shown = key;
-        this.#icon.gicon = notificationIcon(notification) ?? frodoIcon('bell');
+        const icon = notificationIcon(notification) ?? frodoIcon('bell');
+        this.#icon.gicon = icon;
+        if (isSymbolicIcon(icon)) this.#icon.add_style_class_name('frodo-notification-icon-symbolic');
+        else this.#icon.remove_style_class_name('frodo-notification-icon-symbolic');
         this.#meta.text = meta;
         this.#title.text = title;
         this.#body.visible = body !== '';

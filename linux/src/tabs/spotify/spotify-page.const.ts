@@ -1,3 +1,4 @@
+import type {SpotifyStatus} from '../../features/spotify/spotify-service.types.js';
 import type {SpotifyKind} from '../../features/spotify/spotify.types.js';
 
 export const KIND_OPTIONS: readonly {id: SpotifyKind; label: string}[] = [
@@ -35,6 +36,18 @@ export const GATE = {
         primary: 'Abrir o navegador de novo',
     },
 };
+
+export const ACCOUNT_TEXT: Record<SpotifyStatus, string> = {
+    'no-client-id': 'Não conectado',
+    'signed-out': 'Não conectado',
+    connecting: 'Esperando o login no navegador',
+    ready: 'Conectado ao Spotify',
+    error: 'Sem conexão com o Spotify',
+};
+
+export const ACCOUNT_TONE: Partial<Record<SpotifyStatus, string>> = {ready: 'frodo-status-ok', error: 'frodo-status-danger'};
+
+export const RECONNECT_TEXT = 'Reconecte para ver as curtidas';
 
 export const LOGIN_EXPIRES = 'O pedido de login expira em 5 min.';
 
@@ -89,5 +102,5 @@ export const VOLUME_DELAY_MS = 300;
 
 export const SAVED_TITLE = 'Músicas curtidas';
 
-export const SAVED_RECONNECT = 'Desconecte e conecte de novo em Configurações › Spotify para ver';
+export const SAVED_RECONNECT = 'Toque em Reconectar em Configurações › Spotify para ver';
 export const SKELETON_ROWS = 5;

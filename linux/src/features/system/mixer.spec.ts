@@ -22,10 +22,10 @@ describe('mixer', () => {
         expect(volumeLabel({level: 0.746, muted: true})).toBe('Mudo');
     });
 
-    it('resume quantos apps tocam', () => {
+    it('resume quantos apps têm som aberto', () => {
         expect(playingSummary([])).toBe('Nenhum app com som');
         expect(playingSummary([{muted: true}])).toBe('Tudo silenciado');
-        expect(playingSummary([{muted: false}, {muted: true}, {muted: false}])).toBe('2 tocando agora');
+        expect(playingSummary([{muted: false}, {muted: true}, {muted: false}])).toBe('2 com som aberto');
     });
 
     it('muta ao zerar o volume e desmuta ao subir', () => {

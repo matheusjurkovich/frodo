@@ -233,7 +233,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
             );
             if (response.status === 401) throw new UnauthorizedError();
             if (response.status >= 500) throw new Error(`GitHub respondeu HTTP ${String(response.status)}`);
-            if (response.status !== 200) throw new GitHubResponseError(`GitHub respondeu HTTP ${String(response.status)}`);
+            if (response.status !== 200) throw new GitHubResponseError(`HTTP ${String(response.status)}`);
             const page = parsePage(response.body, kind === 'review');
             login = page.login;
             pulls.push(...page.pulls);

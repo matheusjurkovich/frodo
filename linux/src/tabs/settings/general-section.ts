@@ -11,6 +11,12 @@ import type {SettingsSection} from './settings-rows.types.js';
 import {MODIFIER_KEYS, NOTICE_MS} from './general-section.const.js';
 import type {GeneralSectionDependencies, ShortcutKey} from './general-section.types.js';
 
+function showKbd(kbd: St.Label, keys: string, phrase: string): void {
+    kbd.text = keys || phrase;
+    if (keys) kbd.add_style_class_name('frodo-mono');
+    else kbd.remove_style_class_name('frodo-mono');
+}
+
 export class GeneralSection implements SettingsSection {
     readonly actor = column('frodo-settings-section');
     readonly #deps: GeneralSectionDependencies;
@@ -68,7 +74,7 @@ export class GeneralSection implements SettingsSection {
     }
 
     #shortcutRow(text: string, key: ShortcutKey): St.BoxLayout {
-        const kbd = label('', 'frodo-kbd frodo-mono');
+        const kbd = label('', 'frodo-kbd');
         const change = textButton('Alterar', () => {
             this.#startCapture(change, kbd, key);
         });
@@ -98,7 +104,7 @@ export class GeneralSection implements SettingsSection {
 
     #showShortcut(key: ShortcutKey): void {
         const kbd = this.#kbds.get(key);
-        if (kbd) kbd.text = shortcutLabel(this.#shortcut(key)) || 'Nenhum';
+        if (kbd) showKbd(kbd, shortcutLabel(this.#shortcut(key)), 'Nenhum');
     }
 
     #syncShortcuts(): void {
@@ -108,7 +114,7 @@ export class GeneralSection implements SettingsSection {
     #startCapture(button: St.Button, kbd: St.Label, key: ShortcutKey): void {
         this.#cancelCapture();
         this.#notice.stop();
-        kbd.text = 'Pressione o atalho…';
+        showKbd(kbd, '', 'Pressione o atalho…');
         this.#deps.grabKeyboard(button);
         const id = button.connect('key-press-event', (_actor, event) => {
             const symbol = event.get_key_symbol();
@@ -141,7 +147,7 @@ export class GeneralSection implements SettingsSection {
     }
 
     #warn(kbd: St.Label): void {
-        kbd.text = 'Já usado em outra ação';
+        showKbd(kbd, '', 'Já usado em outra ação');
         this.#notice.once(NOTICE_MS, () => {
             this.#syncShortcuts();
         });

@@ -12,7 +12,7 @@ import {Sparkline} from './sparkline.js';
 
 export class MetricCard implements Component {
     readonly actor = card('frodo-perf-card');
-    readonly tag = label('', 'frodo-dim frodo-perf-meta');
+    readonly tag = dimLabel();
     readonly value = label('—', 'frodo-perf-value');
     readonly unit = label('', 'frodo-perf-unit');
     readonly first = dimLabel();

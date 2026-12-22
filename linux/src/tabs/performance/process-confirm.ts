@@ -10,10 +10,8 @@ export class ProcessConfirm implements Component {
         const question = label(`Encerrar ${name}? O que não foi salvo nele pode se perder.`, 'frodo-perf-confirm-text');
         question.x_expand = true;
         this.actor.add_child(question);
-        this.actor.add_child(textButton('Cancelar', actions.cancel));
-        const kill = textButton('Encerrar', actions.confirm, 'danger');
-        kill.add_style_class_name('frodo-perf-kill');
-        this.actor.add_child(kill);
+        this.actor.add_child(textButton('Cancelar', actions.cancel, 'ghost'));
+        this.actor.add_child(textButton('Encerrar', actions.confirm, 'danger-confirm'));
     }
 
     destroy(): void {

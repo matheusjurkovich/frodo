@@ -1,6 +1,6 @@
 import Shell from 'gi://Shell';
 import type St from 'gi://St';
-import {topBy} from '../../features/system/performance.js';
+import {hasUsage, topBy} from '../../features/system/performance.js';
 import type {PerformanceMonitor} from '../../features/system/performance-service.js';
 import type {PerformanceSnapshot, ProcessSample} from '../../features/system/performance-service.types.js';
 import {Disposables} from '../../shared/disposables.js';
@@ -111,8 +111,9 @@ export class ProcessTable implements Component {
     #paint(asking: number | null = null): void {
         this.#paintHeaders();
         const snapshot = this.#snapshot;
-        this.#loading.actor.visible = snapshot === null;
-        if (!snapshot) {
+        const ready = hasUsage(snapshot);
+        this.#loading.actor.visible = !ready;
+        if (!ready) {
             for (const line of this.#lines) line.actor.visible = false;
             return;
         }

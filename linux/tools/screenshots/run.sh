@@ -86,7 +86,7 @@ ev 'probe.maskWifi()' > /dev/null
 ev 'probe.away()' > /dev/null
 sleep 8
 
-gjs -m "$DIR/record.js" "$TMP/demo" 29 240 0 960 620 &
+gjs -m "$DIR/record.js" "$TMP/demo" 31 240 0 960 620 &
 RECORDER=$!
 sleep 1.5
 notify-send -a Slack -i mail-unread 'Ana Souza' 'Subi a nova versão no staging, pode dar uma olhada?'
@@ -98,6 +98,7 @@ sleep 1.5
 for name in Calendário IA Notificações Desempenho Geral; do
     tab "$name"
     sleep 0.9
+    [ "$name" = Desempenho ] && sleep 1.6
 done
 ev 'probe.away()' > /dev/null
 ev "probe.press('Recolher ilha')" > /dev/null
@@ -136,6 +137,7 @@ tab Geral
 shot geral frodo-panel 24
 for name in Calendário Áreas IA Notificações Desempenho GitHub; do
     tab "$name"
+    [ "$name" = Desempenho ] && sleep 3
     shot "$(printf '%s' "$name" | iconv -f utf-8 -t ascii//TRANSLIT | tr '[:upper:]' '[:lower:]')" frodo-panel 24
 done
 ev "probe.press('feat: aba do GitHub na ilha, Conflito')" > /dev/null

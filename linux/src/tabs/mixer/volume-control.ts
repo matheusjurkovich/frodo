@@ -14,7 +14,7 @@ import type {Icons} from './mixer-page.types.js';
 export class VolumeControl implements Component {
     readonly actor = row('frodo-mixer-control');
     readonly #slider = new Slider(0);
-    readonly #value = label('', 'frodo-mixer-value frodo-mono');
+    readonly #value = label('', 'frodo-mixer-value');
     readonly #mute: St.Button;
     readonly #sliderId: number;
     readonly #gicons: {readonly on: Gio.Icon; readonly off: Gio.Icon};
@@ -32,7 +32,6 @@ export class VolumeControl implements Component {
             'control',
             size,
         );
-        this.#mute.add_style_class_name('frodo-mixer-mute');
         this.#slider.x_expand = true;
         this.#slider.y_align = Clutter.ActorAlign.CENTER;
         this.#sliderId = this.#slider.connect('notify::value', () => {

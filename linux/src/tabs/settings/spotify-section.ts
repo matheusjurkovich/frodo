@@ -1,15 +1,20 @@
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
+import {nameInitials} from '../../features/spotify/spotify.js';
 import {isValidClientId} from '../../features/spotify/spotify-auth.js';
 import {DASHBOARD_URL, REDIRECT_URI} from '../../features/spotify/spotify-auth.const.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
 import {runBusy, setButtonText, textButton} from '../../shared/ui/buttons.js';
+import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
+import {confirmRow} from './confirm-row.js';
 import {
     ACCOUNT_TEXT,
     CLIENT_ID_HINTS,
+    CLIENT_ID_TONE,
     COPIED_MS,
     DISCONNECT_QUESTION,
     IDLE_OPTIONS,
@@ -17,24 +22,21 @@ import {
     KEY_PLACEHOLDER,
     PAIR_HINT,
     PLAYER_NOTE,
+    PLAYER_TONE,
     RECONNECT_TEXT,
     REMOVE_QUESTION,
+    SELF_EXPLAINED,
     SOLOIST_DASHBOARD_URL,
     STEPS,
 } from './spotify-section.const.js';
+import {nextStep} from './spotify-section-step.js';
 import type {SpotifySectionDependencies} from './spotify-section.types.js';
 import {Bindings, group, line} from './settings-rows.js';
 import type {SettingsSection} from './settings-rows.types.js';
 
-function confirmRow(question: string, confirmText: string, onConfirm: () => void, onCancel: () => void): St.BoxLayout {
-    const box = row('frodo-perf-confirm');
-    const text = wrappedLabel(question, 'frodo-perf-confirm-text');
-    text.x_expand = true;
-    box.add_child(text);
-    box.add_child(textButton('Cancelar', onCancel));
-    box.add_child(textButton(confirmText, onConfirm, 'danger'));
-    box.visible = false;
-    return box;
+function setPrimary(button: St.Button, primary: boolean): void {
+    button.remove_style_class_name(primary ? 'frodo-button-control' : 'frodo-button-primary');
+    button.add_style_class_name(primary ? 'frodo-button-primary' : 'frodo-button-control');
 }
 
 export class SpotifySection implements SettingsSection {
@@ -50,28 +52,30 @@ export class SpotifySection implements SettingsSection {
     readonly #playerBox = column('frodo-spotify-player-box');
     readonly #playerStatus = wrappedLabel('', 'frodo-settings-subtitle');
     readonly #playerButton: St.Button;
-    readonly #progress = new SegmentBar();
+    readonly #progress = new SegmentBar('frodo-spotify-install');
     readonly #removeAsk: St.BoxLayout;
     readonly #keyBox = column('frodo-spotify-client');
     readonly #key = new St.Entry({
-        style_class: 'frodo-entry frodo-mono',
+        style_class: 'frodo-entry frodo-mono frodo-entry-phrase',
         hint_text: KEY_PLACEHOLDER.empty,
         can_focus: true,
         x_expand: true,
     });
+    readonly #saveKey: St.Button;
     readonly #keyHint = wrappedLabel('', 'frodo-settings-subtitle');
-    readonly #pairHint = wrappedLabel(PAIR_HINT, 'frodo-settings-hint frodo-spotify-note');
+    readonly #pairHint = wrappedLabel(PAIR_HINT, 'frodo-spotify-pair');
     readonly #accountGroup: St.BoxLayout;
     readonly #playerGroup: St.BoxLayout;
     readonly #appGroup: St.BoxLayout;
     readonly #idleRow: St.BoxLayout;
     readonly #copy: St.Button;
     readonly #clientId = new St.Entry({
-        style_class: 'frodo-entry frodo-mono',
+        style_class: 'frodo-entry frodo-mono frodo-entry-phrase',
         hint_text: '32 letras e números',
         can_focus: true,
         x_expand: true,
     });
+    readonly #saveClientId: St.Button;
     readonly #clientHint = wrappedLabel('', 'frodo-settings-subtitle');
     #triedInvalid = false;
 
@@ -83,39 +87,35 @@ export class SpotifySection implements SettingsSection {
         this.#accountButton = textButton('Conectar', () => {
             this.#onAccount();
         });
-        this.#disconnectAsk = confirmRow(
-            DISCONNECT_QUESTION,
-            'Desconectar',
-            () => {
-                this.#disconnectAsk.visible = false;
-                void spotify.disconnect();
-            },
-            () => {
-                this.#disconnectAsk.visible = false;
-            },
-        );
+        this.#disconnectAsk = confirmRow(wrappedLabel(DISCONNECT_QUESTION, 'frodo-perf-confirm-text'), 'Desconectar', () => {
+            void spotify.disconnect();
+        });
         const accountLine = line(this.#account, this.#accountSub, this.#accountButton);
         accountLine.insert_child_at_index(this.#avatar, 0);
         this.#accountGroup = group('Conta', [accountLine, this.#disconnectAsk]);
         this.actor.add_child(this.#accountGroup);
-        this.#accountButton.add_style_class_name('frodo-spotify-connect');
 
         this.#playerButton = textButton('Instalar', () => {
             this.#onPlayer();
         });
-        this.#removeAsk = confirmRow(
-            REMOVE_QUESTION,
-            'Remover',
-            () => {
-                this.#removeAsk.visible = false;
-                void soloist.remove();
-            },
-            () => {
-                this.#removeAsk.visible = false;
-            },
-        );
+        this.#removeAsk = confirmRow(wrappedLabel(REMOVE_QUESTION, 'frodo-perf-confirm-text'), 'Remover', () => {
+            void soloist.remove();
+        });
         this.#progress.actor.visible = false;
-        this.#playerBox.add_child(line('Player do frodo', this.#playerStatus, this.#playerButton));
+        const playerLine = line(
+            label('Player do frodo', 'frodo-settings-text frodo-settings-line-strong'),
+            this.#playerStatus,
+            this.#playerButton,
+        );
+        playerLine.insert_child_at_index(
+            new St.Bin({
+                style_class: 'frodo-tile-neutral',
+                child: new St.Icon({gicon: frodoIcon('monitor')}),
+                y_align: Clutter.ActorAlign.CENTER,
+            }),
+            0,
+        );
+        this.#playerBox.add_child(playerLine);
         this.#playerBox.add_child(this.#progress.actor);
         this.#playerBox.add_child(this.#removeAsk);
         this.#playerBox.add_child(this.#pairHint);
@@ -132,11 +132,17 @@ export class SpotifySection implements SettingsSection {
         this.#key.clutter_text.connect('activate', saveKey);
         const keyRow = row('frodo-github-token');
         keyRow.add_child(this.#key);
-        keyRow.add_child(textButton('Salvar', saveKey));
+        this.#saveKey = textButton('Salvar', saveKey);
+        keyRow.add_child(this.#saveKey);
         keyRow.add_child(
-            textButton('Abrir o painel', () => {
-                this.#open(SOLOIST_DASHBOARD_URL);
-            }),
+            textButton(
+                'Abrir o painel',
+                () => {
+                    this.#open(SOLOIST_DASHBOARD_URL);
+                },
+                'ghost',
+                frodoIcon('external'),
+            ),
         );
         this.#keyBox.add_child(label('Chave do Soloist', 'frodo-settings-text'));
         this.#keyBox.add_child(keyRow);
@@ -146,7 +152,7 @@ export class SpotifySection implements SettingsSection {
         this.#idleRow = line(
             'Desligar o player sem uso depois de',
             'Pausado ou parado. Liga de novo no próximo play.',
-            bindings.numbers(IDLE_OPTIONS, 'soloistIdleMinutes'),
+            bindings.numbers(IDLE_OPTIONS, 'soloistIdleMinutes').actor,
         );
         this.#playerGroup = group('Tocar neste computador', [this.#playerBox, this.#idleRow]);
         this.actor.add_child(this.#playerGroup);
@@ -154,9 +160,14 @@ export class SpotifySection implements SettingsSection {
         const steps = line(
             wrappedLabel(STEPS, 'frodo-settings-text'),
             null,
-            textButton('Abrir o painel', () => {
-                this.#open(DASHBOARD_URL);
-            }),
+            textButton(
+                'Abrir o painel',
+                () => {
+                    this.#open(DASHBOARD_URL);
+                },
+                'control',
+                frodoIcon('external'),
+            ),
         );
         this.#copy = textButton('Copiar', () => {
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, REDIRECT_URI);
@@ -190,7 +201,8 @@ export class SpotifySection implements SettingsSection {
         this.#clientId.clutter_text.connect('activate', save);
         const clientRow = row('frodo-github-token');
         clientRow.add_child(this.#clientId);
-        clientRow.add_child(textButton('Salvar', save, 'primary'));
+        this.#saveClientId = textButton('Salvar', save);
+        clientRow.add_child(this.#saveClientId);
         const clientBox = column('frodo-spotify-client');
         clientBox.add_child(label('Client ID', 'frodo-settings-text'));
         clientBox.add_child(clientRow);
@@ -251,9 +263,11 @@ export class SpotifySection implements SettingsSection {
         const name = spotify.account?.name ?? 'Spotify';
         const ready = spotify.status === 'ready' || spotify.status === 'error';
         this.#account.text = ready ? name : 'Spotify';
-        this.#avatar.text = ready ? name.slice(0, 2).toUpperCase() : '?';
+        this.#avatar.text = ready ? nameInitials(name) : '?';
         const reconnect = spotify.status === 'ready' && spotify.missingScopes().length > 0;
         this.#accountSub.text = spotify.error ?? (reconnect ? RECONNECT_TEXT : ACCOUNT_TEXT[spotify.status]);
+        const tone = spotify.error !== null ? 'danger' : reconnect ? 'warn' : ready ? 'ok' : 'idle';
+        this.#accountSub.style_class = `frodo-settings-subtitle frodo-status-${tone}`;
         setButtonText(
             this.#accountButton,
             reconnect ? 'Reconectar' : ready ? 'Desconectar' : spotify.status === 'connecting' ? 'Cancelar' : 'Conectar',
@@ -263,6 +277,11 @@ export class SpotifySection implements SettingsSection {
         if (!ready) this.#disconnectAsk.visible = false;
         this.#syncPlayer();
         this.#syncClientHint();
+        const step = nextStep(spotify.status, this.#deps.soloist.status);
+        setPrimary(this.#saveClientId, step === 'client-id');
+        setPrimary(this.#accountButton, step === 'account');
+        setPrimary(this.#playerButton, step === 'player');
+        setPrimary(this.#saveKey, step === 'key');
     }
 
     #syncPlayer(): void {
@@ -276,14 +295,16 @@ export class SpotifySection implements SettingsSection {
             unpaired: `Instalado · ${version} · falta parear uma vez`,
             ready: `Pronto · ${version} · desligado agora`,
             starting: 'Ligando o player…',
-            pairing: 'Esperando você escolher "frodo" no app do Spotify…',
+            pairing: 'Esperando você escolher “frodo” no app do Spotify…',
             running: `Pronto · ${version} · ligado agora`,
             crashed: 'O player parou · liga de novo no próximo play',
-            failed: 'O player parou duas vezes seguidas',
-            expired: 'A versão do player expirou',
+            failed: `O player parou duas vezes seguidas.${soloist.removable ? ' Remova e instale de novo.' : ''}`,
+            expired: 'A versão do player expirou. Toque em Atualizar.',
         };
         const status = soloist.status;
-        this.#playerStatus.text = soloist.error && status !== 'unsupported' ? `${texts[status]} · ${soloist.error}` : texts[status];
+        const error = status === 'failed' ? (soloist.log.at(-1) ?? null) : SELF_EXPLAINED.includes(status) ? null : soloist.error;
+        this.#playerStatus.text = error === null ? texts[status] : `${texts[status]} · ${error}`;
+        this.#playerStatus.style_class = `frodo-settings-subtitle ${error === null ? (PLAYER_TONE[status] ?? '') : 'frodo-status-danger'}`;
         const buttons: Partial<Record<typeof status, string>> = {
             missing: 'Instalar',
             expired: 'Atualizar',
@@ -306,9 +327,14 @@ export class SpotifySection implements SettingsSection {
     #syncClientHint(): void {
         const {settings} = this.#deps;
         const draft = this.#clientId.text.trim();
-        if (this.#triedInvalid && !isValidClientId(draft)) this.#clientHint.text = CLIENT_ID_HINTS.invalid;
-        else if (settings.spotifyClientId !== '' && settings.spotifyClientId === draft) this.#clientHint.text = CLIENT_ID_HINTS.saved;
-        else this.#clientHint.text = CLIENT_ID_HINTS.empty;
+        const state =
+            this.#triedInvalid && !isValidClientId(draft)
+                ? 'invalid'
+                : settings.spotifyClientId !== '' && settings.spotifyClientId === draft
+                  ? 'saved'
+                  : 'empty';
+        this.#clientHint.text = CLIENT_ID_HINTS[state];
+        this.#clientHint.style_class = `frodo-settings-subtitle ${CLIENT_ID_TONE[state]}`;
     }
 
     destroy(): void {

@@ -30,6 +30,7 @@ export class ProcessRow implements Component {
         who.x_expand = true;
         who.add_child(this.#badge);
         const text = column('frodo-perf-who-text');
+        text.y_align = Clutter.ActorAlign.CENTER;
         const names = row('frodo-perf-names');
         names.add_child(this.#name);
         names.add_child(this.#pid);

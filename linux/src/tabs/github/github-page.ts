@@ -1,7 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
-import {initials, updatedText} from '../../features/github/github.js';
+import {errorText, initials, plural, updatedText} from '../../features/github/github.js';
 import type {GitHubService} from '../../features/github/github-service.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
@@ -17,6 +17,7 @@ import {column, dimLabel, label, row, wrappedLabel} from '../../shared/ui/layout
 import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Segmented} from '../../shared/ui/segmented.js';
+import {Skeleton} from '../../shared/ui/skeleton.js';
 import {FILTERS, STATUS_TEXTS, TICK_SECONDS} from './github-page.const.js';
 import type {GitHubFilter, GitHubPageDependencies} from './github-page.types.js';
 import {PrRow} from './pr-row.js';
@@ -32,10 +33,12 @@ export class GitHubPage implements Component {
     readonly #filters = new Segmented<GitHubFilter>(FILTERS, 'all', 'frodo-filters', true);
     readonly #error = wrappedLabel('', 'frodo-github-error');
     readonly #list = column('frodo-github-list');
-    readonly #empty = emptyState('Nenhum pull request neste filtro.');
+    readonly #empty = emptyState('');
+    readonly #loading = new Skeleton(3, 'frodo-github-skeleton');
     readonly #state = column('frodo-github-state');
     readonly #stateText = wrappedLabel('', 'frodo-github-state-text');
     readonly #stateButton: St.Button;
+    readonly #account = card('frodo-github-account-card');
     readonly #avatar = label('', 'frodo-github-avatar');
     readonly #login = label('', 'frodo-github-login');
     readonly #accountSub = wrappedLabel('', 'frodo-dim');
@@ -53,7 +56,7 @@ export class GitHubPage implements Component {
         this.#island = island;
         this.#openSettings = actions.openSettings;
 
-        const main = card('frodo-github-main');
+        const main = card();
         main.x_expand = true;
         main.y_align = Clutter.ActorAlign.START;
         const head = row('frodo-github-head');
@@ -87,11 +90,20 @@ export class GitHubPage implements Component {
             },
             'primary',
         );
+        this.#stateButton.x_align = Clutter.ActorAlign.START;
         this.#state.add_child(this.#stateButton);
-        for (const child of [head, this.#banner.actor, this.#filters.actor, this.#error, this.#state, this.#list, this.#empty])
+        for (const child of [
+            head,
+            this.#banner.actor,
+            this.#filters.actor,
+            this.#error,
+            this.#state,
+            this.#loading.actor,
+            this.#list,
+            this.#empty,
+        ])
             main.add_child(child);
 
-        const account = card('frodo-github-account-card');
         const accountRow = row('frodo-github-account');
         const who = column('frodo-github-who');
         who.x_expand = true;
@@ -111,10 +123,10 @@ export class GitHubPage implements Component {
                 32,
             ),
         );
-        account.add_child(accountRow);
+        this.#account.add_child(accountRow);
 
         this.actor.add_child(main);
-        this.actor.add_child(account);
+        this.actor.add_child(this.#account);
 
         this.#disposables.add(
             whileMapped(
@@ -171,11 +183,15 @@ export class GitHubPage implements Component {
             (status === 'ok' || status === 'offline' || status === 'error' || status === 'bad-token') && github.updatedAt !== null;
         this.#syncUpdated();
         this.#syncBanner();
-        this.#state.visible = !hasData && status !== 'bad-token';
-        this.#stateText.text = hasData ? '' : status === 'error' ? (github.errorMessage ?? STATUS_TEXTS.error) : STATUS_TEXTS[status];
-        this.#stateButton.visible = status !== 'loading' && status !== 'offline';
+        const loading = status === 'loading';
+        const message = status === 'error' ? errorText(github.errorMessage ?? 'resposta inesperada', hasData) : STATUS_TEXTS[status];
+        this.#loading.actor.visible = loading;
+        this.#account.visible = !loading;
+        this.#state.visible = !hasData && !loading && status !== 'bad-token';
+        this.#stateText.text = message;
+        this.#stateButton.visible = status !== 'offline';
         this.#error.visible = hasData && status === 'error';
-        this.#error.text = github.errorMessage ?? '';
+        this.#error.text = message;
         this.#filters.actor.visible = hasData;
 
         const counts: Partial<Record<GitHubFilter, number>> = {all: pulls.length};
@@ -212,15 +228,19 @@ export class GitHubPage implements Component {
                 }),
         );
         for (const prRow of this.#rows) this.#list.add_child(prRow.actor);
+        this.#list.visible = shown.length > 0;
         this.#empty.visible = hasData && shown.length === 0;
+        this.#empty.text = this.#filter === 'all' ? 'Nenhum pull request precisa de você agora.' : 'Nenhum pull request neste filtro.';
 
         this.#login.text = github.login ?? 'GitHub';
         this.#avatar.text = initials(github.login ?? '');
         const scope =
-            this.#settings.githubScope === 'list' ? `${String(this.#settings.githubRepos.length)} repositórios` : 'todos os repositórios';
+            this.#settings.githubScope === 'list'
+                ? plural(this.#settings.githubRepos.length, 'repositório', 'repositórios')
+                : 'todos os repositórios';
         this.#accountSub.text = hasData
-            ? `${String(github.alertCount)} alertas · ${scope}`
-            : status === 'offline' || status === 'error' || status === 'loading'
+            ? `${plural(github.alertCount, 'alerta', 'alertas')} · ${scope}`
+            : status === 'offline' || status === 'error'
               ? scope
               : 'Não conectado';
     }
@@ -263,6 +283,7 @@ export class GitHubPage implements Component {
         this.#live.dispose();
         for (const prRow of this.#rows) prRow.destroy();
         this.#filters.destroy();
+        this.#loading.destroy();
         this.#banner.destroy();
         this.actor.destroy();
     }

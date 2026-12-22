@@ -23,10 +23,9 @@ describe('áreas de trabalho', () => {
     });
 
     it('título e resumo', () => {
-        expect(workspaceTitle('Código', ['VS Code'], 0)).toBe('Código');
-        expect(workspaceTitle('', ['Firefox', 'Slack'], 1)).toBe('Firefox');
-        expect(workspaceTitle('  ', [], 2)).toBe('Área 3');
-        expect(workspaceTitle(undefined, [], 2)).toBe('Área 3');
+        expect(workspaceTitle('Código', 0)).toBe('Código');
+        expect(workspaceTitle('  ', 2)).toBe('Área 3');
+        expect(workspaceTitle(undefined, 2)).toBe('Área 3');
         expect(appsSummary(['VS Code', 'Terminal', 'VS Code'])).toBe('VS Code, Terminal');
         expect(appsSummary(['A', 'B', 'C', 'D'])).toBe('A, B +2');
         expect(appsSummary([])).toBe('Vazia');

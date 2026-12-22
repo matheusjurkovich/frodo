@@ -6,7 +6,7 @@ import {Disposables} from '../../shared/disposables.js';
 import {contentButton} from '../../shared/ui/buttons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
-import {Bindings, strut} from './settings-rows.js';
+import {Bindings} from './settings-rows.js';
 import {POSITION_GRID} from './screen-section.const.js';
 
 export class PositionPicker implements Component {
@@ -62,7 +62,6 @@ export class PositionPicker implements Component {
         }, ['pill-position']);
         this.actor.add_child(text);
         this.actor.add_child(grid);
-        this.actor.add_child(strut());
     }
 
     destroy(): void {

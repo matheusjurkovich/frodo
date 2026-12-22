@@ -20,16 +20,18 @@ export function line(title: string | St.Widget, subtitle: string | St.Widget | n
     text.y_align = Clutter.ActorAlign.CENTER;
     text.add_child(typeof title === 'string' ? wrappedLabel(title, 'frodo-settings-text') : title);
     if (subtitle !== null) text.add_child(typeof subtitle === 'string' ? wrappedLabel(subtitle, 'frodo-settings-subtitle') : subtitle);
-    item.add_child(text);
+    const lead = new St.BoxLayout({x_expand: true});
+    lead.add_child(strut());
+    lead.add_child(text);
+    item.add_child(lead);
     for (const control of controls) {
         control.y_align = Clutter.ActorAlign.CENTER;
         item.add_child(control);
     }
-    item.add_child(strut());
     return item;
 }
 
-export function strut(): St.Widget {
+function strut(): St.Widget {
     return new St.Widget({style_class: 'frodo-settings-strut'});
 }
 
@@ -107,13 +109,13 @@ export class Bindings {
         read: () => T,
         write: (value: T) => void,
         watch: Watch,
-    ): St.Widget {
+    ): Segmented<T> {
         const segmented = this.#disposables.own(new Segmented(options, read(), ''));
         segmented.on('changed', write);
         this.add(() => {
             segmented.selected = read();
         }, watch);
-        return segmented.actor;
+        return segmented;
     }
 
     choice<P extends StringProperty>(options: readonly {id: SettingsValues[P]; label: string}[], property: P): St.Widget {
@@ -125,10 +127,10 @@ export class Bindings {
                 values[property] = value;
             },
             [accessors[property].key],
-        );
+        ).actor;
     }
 
-    numbers(options: readonly NumberOption[], property: NumberProperty): St.Widget {
+    numbers(options: readonly NumberOption[], property: NumberProperty): Segmented<string> {
         return this.segmented(
             options.map(({id, label: text}) => ({id: String(id), label: text})),
             () => String(this.#settings[property]),
@@ -141,7 +143,7 @@ export class Bindings {
 
     stepper(range: Range, unit: string, property: NumberProperty): St.BoxLayout {
         const settings = this.#settings;
-        const value = label('', 'frodo-stepper-value frodo-mono');
+        const value = label('', 'frodo-stepper-value');
         const step = (delta: number) => (): void => {
             const next = clamp(settings[property] + delta, range.min, range.max);
             if (next !== settings[property]) settings[property] = next;

@@ -413,7 +413,7 @@ describe('GitHubService', () => {
         backend.mine = {status: 403, body: ''};
         const github = start();
         await waitFor(github, () => github.status === 'error');
-        expect(github.errorMessage).toBe('GitHub respondeu HTTP 403');
+        expect(github.errorMessage).toBe('HTTP 403');
     });
 
     it('destrói o cliente junto', () => {

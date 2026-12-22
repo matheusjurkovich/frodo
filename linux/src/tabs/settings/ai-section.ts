@@ -8,7 +8,7 @@ import {expandHome} from '../../settings/claude-profile.js';
 import type {ClaudeProfile} from '../../settings/claude-profile.types.js';
 import type {AiProvider} from '../../settings/schema-values.js';
 import {Disposables} from '../../shared/disposables.js';
-import {chip, iconButton, textButton} from '../../shared/ui/buttons.js';
+import {chip, iconButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, dimLabel, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {providerTile} from '../../shared/ui/provider-tile.js';
@@ -28,7 +28,12 @@ export class AiSection implements SettingsSection {
     readonly #disposables = new Disposables();
     readonly #bindings: Bindings;
     readonly #profiles = column('frodo-settings-profiles');
-    readonly #newProfile = new St.Entry({style_class: 'frodo-entry', hint_text: '~/.claude-trabalho', can_focus: true, x_expand: true});
+    readonly #newProfile = new St.Entry({
+        style_class: 'frodo-entry frodo-mono',
+        hint_text: '~/.claude-trabalho',
+        can_focus: true,
+        x_expand: true,
+    });
     #destroyed = false;
 
     constructor(deps: AiSectionDependencies) {
@@ -121,8 +126,8 @@ export class AiSection implements SettingsSection {
             this.#follow('gemini', 'Acompanhar o Gemini CLI', 'Tokens e sessões lidos de ~/.gemini/tmp'),
             line(
                 'Limite diário de pedidos',
-                'O Gemini CLI não informa a cota; a ilha conta os pedidos do dia',
-                this.#bindings.numbers(GEMINI_LIMITS, 'geminiDailyLimit'),
+                'O Gemini CLI não informa a cota; a ilha conta os pedidos do dia. 1.000 no login com Google, 1.500 no Code Assist Standard, 2.000 no Enterprise.',
+                this.#bindings.numbers(GEMINI_LIMITS, 'geminiDailyLimit').actor,
             ),
             this.#hookLine(
                 'gemini',
@@ -134,20 +139,26 @@ export class AiSection implements SettingsSection {
 
     #hookLine(agent: HookedAgent, title: string, subtitle: string): St.BoxLayout {
         const status = wrappedLabel('', 'frodo-settings-subtitle');
+        status.visible = false;
+        const show = (text: string, tone: 'ok' | 'danger'): void => {
+            status.text = text;
+            status.style_class = `frodo-settings-subtitle frodo-status-${tone}`;
+            status.visible = true;
+        };
         const button = textButton('Instalar hook', () => {
             void this.#deps.sessions.installAgentHooks(agent).then(ok => {
                 if (this.#destroyed) return;
-                if (!ok) status.text = `Não deu para mesclar ${HOOK_PATHS[agent]}. Confira se o arquivo é JSON válido.`;
+                if (!ok) show(`Não deu para mesclar ${HOOK_PATHS[agent]}. Confira se o arquivo é JSON válido.`, 'danger');
                 void refresh();
             });
         });
         const refresh = async (): Promise<void> => {
             const installed = await this.#deps.sessions.agentHooksInstalled(agent);
             if (this.#destroyed) return;
-            button.label = installed ? 'Instalado' : 'Instalar hook';
+            setButtonText(button, installed ? 'Instalado' : 'Instalar hook');
             button.reactive = !installed;
             button.can_focus = !installed;
-            if (installed) status.text = `Hook em ${HOOK_PATHS[agent]}. Reinicie o ${HOOK_AGENT_NAMES[agent]} para valer.`;
+            if (installed) show(`Hook em ${HOOK_PATHS[agent]}. Reinicie o ${HOOK_AGENT_NAMES[agent]} para valer.`, 'ok');
         };
         void refresh();
         const text = column('frodo-settings-line-text');

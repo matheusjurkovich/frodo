@@ -3,7 +3,7 @@ import St from 'gi://St';
 import type {SpotifyService} from '../../features/spotify/spotify-service.js';
 import type {SoloistService} from '../../features/spotify/soloist-service.js';
 import type {PlayTarget, SearchResults, SpotifyItem, SpotifyKind, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
-import {formatDuration, playTargetFor} from '../../features/spotify/spotify.js';
+import {formatDuration, nameInitials, playTargetFor} from '../../features/spotify/spotify.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
 import {iconButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
@@ -20,6 +20,8 @@ import {NowPlayingCard} from './now-playing-card.js';
 import {PlaylistList} from './playlist-list.js';
 import {ResultRow} from './result-row.js';
 import {
+    ACCOUNT_TEXT,
+    ACCOUNT_TONE,
     DEVICE_TYPES,
     GATE,
     KIND_OPTIONS,
@@ -35,6 +37,7 @@ import {
     PLAY_FAILED,
     PLAY_PREFIX,
     PLAYING_NOW,
+    RECONNECT_TEXT,
     SEARCH_DELAY_MS,
     SEARCH_FAILED,
 } from './spotify-page.const.js';
@@ -48,35 +51,41 @@ export class SpotifyPage implements Component {
     readonly #disposables = new Disposables();
     readonly #live = new Disposables();
     readonly #searchTimer = this.#disposables.own(new Timer());
-    readonly #note = label('', 'frodo-dim');
+    readonly #note = label('', 'frodo-settings-subtitle');
     readonly #banner = new FaultBanner();
     #searchError: string | null = null;
     #dismissed: string | null = null;
-    readonly #searchBox = row('frodo-spotify-search');
     readonly #entry = new St.Entry({
-        style_class: 'frodo-entry',
+        style_class: 'frodo-entry frodo-spotify-search',
         hint_text: 'Pesquisar músicas, artistas, álbuns e playlists',
+        primary_icon: new St.Icon({gicon: frodoIcon('search'), style_class: 'frodo-spotify-search-icon'}),
         can_focus: true,
         x_expand: true,
     });
-    readonly #clear: St.Button;
+    readonly #clear = new St.Icon({
+        gicon: frodoIcon('close'),
+        style_class: 'frodo-spotify-search-clear',
+        accessible_name: 'Limpar pesquisa',
+        track_hover: true,
+    });
     readonly #kinds = new Segmented<SpotifyKind>(KIND_OPTIONS, 'track', 'frodo-filters', true);
     readonly #resultsBox = column('frodo-spotify-results');
     readonly #resultList = column('frodo-spotify-list');
     readonly #resultEmpty = emptyState(NO_RESULTS);
     readonly #more: St.Button;
     readonly #playlists: PlaylistList;
-    readonly #gate = column('frodo-github-state');
+    readonly #gate = column('frodo-spotify-gate');
+    readonly #gateIcon = new St.Icon({gicon: frodoIcon('music')});
     readonly #gateTitle = wrappedLabel('', 'frodo-spotify-gate-title');
-    readonly #gateBody = wrappedLabel('', 'frodo-github-state-text');
+    readonly #gateBody = wrappedLabel('', 'frodo-spotify-gate-body');
     readonly #gatePrimary: St.Button;
     readonly #gateCancel: St.Button;
-    readonly #gateStatus = wrappedLabel(LOGIN_EXPIRES, 'frodo-settings-hint');
+    readonly #gateStatus = wrappedLabel(LOGIN_EXPIRES, 'frodo-settings-subtitle');
     readonly #now: NowPlayingCard;
     readonly #devices: DevicePicker;
     readonly #avatar = label('', 'frodo-github-avatar');
     readonly #accountName = label('', 'frodo-github-login');
-    readonly #accountSub = wrappedLabel('', 'frodo-dim');
+    readonly #accountSub = wrappedLabel('', 'frodo-settings-subtitle');
     #rows: {item: SpotifyItem; row: ResultRow}[] = [];
     #results: SearchResults | null = null;
     #query = '';
@@ -101,18 +110,9 @@ export class SpotifyPage implements Component {
         head.add_child(heading);
         head.add_child(this.#note);
 
-        const searchIcon = new St.Icon({gicon: frodoIcon('search'), style_class: 'frodo-spotify-search-icon'});
-        searchIcon.y_align = Clutter.ActorAlign.CENTER;
-        this.#clear = iconButton(
-            frodoIcon('close'),
-            'Limpar pesquisa',
-            () => {
-                this.#entry.text = '';
-            },
-            'ghost',
-            32,
-        );
-        for (const child of [searchIcon, this.#entry, this.#clear]) this.#searchBox.add_child(child);
+        this.#entry.connect('secondary-icon-clicked', () => {
+            this.#entry.text = '';
+        });
         this.#entry.clutter_text.connect('key-focus-in', () => {
             island.grabKeyboard(this.#entry.clutter_text);
         });
@@ -142,7 +142,6 @@ export class SpotifyPage implements Component {
             isPlaying: playlist => this.#isPlaylistPlaying(playlist),
         });
 
-        this.#gateTitle.x_align = Clutter.ActorAlign.START;
         this.#gatePrimary = textButton(
             GATE.signedOut.primary,
             () => {
@@ -156,9 +155,13 @@ export class SpotifyPage implements Component {
         const gateButtons = row('frodo-spotify-gate-buttons');
         gateButtons.add_child(this.#gatePrimary);
         gateButtons.add_child(this.#gateCancel);
-        for (const child of [this.#gateTitle, this.#gateBody, gateButtons, this.#gateStatus]) this.#gate.add_child(child);
+        const gateTile = new St.Bin({style_class: 'frodo-tile-neutral frodo-spotify-gate-tile', child: this.#gateIcon});
+        for (const child of [gateTile, this.#gateTitle, this.#gateBody, gateButtons, this.#gateStatus]) {
+            child.x_align = Clutter.ActorAlign.CENTER;
+            this.#gate.add_child(child);
+        }
 
-        for (const child of [head, this.#banner.actor, this.#searchBox, this.#resultsBox, this.#playlists.actor, this.#gate])
+        for (const child of [head, this.#banner.actor, this.#entry, this.#resultsBox, this.#playlists.actor, this.#gate])
             main.add_child(child);
 
         const side = column('frodo-spotify-side');
@@ -228,9 +231,13 @@ export class SpotifyPage implements Component {
         else this.#spotify.connect();
     }
 
+    #syncClear(): void {
+        this.#entry.set_secondary_icon(this.#entry.text === '' ? null : this.#clear);
+    }
+
     #onQuery(): void {
         const query = this.#entry.text.trim();
-        this.#clear.visible = this.#entry.text !== '';
+        this.#syncClear();
         if (query.length < MIN_QUERY) {
             this.#searchTimer.stop();
             this.#spotify.cancelSearch();
@@ -375,7 +382,7 @@ export class SpotifyPage implements Component {
     #syncMode(): void {
         const ready = this.#spotify.status === 'ready' || this.#spotify.status === 'error';
         const searching = ready && this.#results !== null;
-        this.#searchBox.visible = ready;
+        this.#entry.visible = ready;
         this.#resultsBox.visible = searching;
         this.#playlists.actor.visible = ready && !searching;
         this.#gate.visible = !ready;
@@ -397,23 +404,22 @@ export class SpotifyPage implements Component {
         }
         const gate =
             spotify.status === 'connecting' ? GATE.connecting : spotify.status === 'no-client-id' ? GATE.noClientId : GATE.signedOut;
+        this.#gateIcon.gicon = frodoIcon(spotify.status === 'connecting' ? 'app-window' : 'music');
         this.#gateTitle.text = gate.title;
         this.#gateBody.text = spotify.error ?? gate.body;
         setButtonText(this.#gatePrimary, gate.primary);
         this.#gateCancel.visible = spotify.status === 'connecting';
         this.#gateStatus.visible = spotify.status === 'connecting';
         this.#syncBanner();
-        this.#clear.visible = this.#entry.text !== '';
+        this.#syncClear();
         this.#syncMode();
 
         const name = spotify.account?.name ?? 'Spotify';
         this.#accountName.text = ready ? name : 'Spotify';
-        this.#avatar.text = ready ? name.slice(0, 2).toUpperCase() : '?';
-        this.#accountSub.text = ready
-            ? 'Conectado ao Spotify'
-            : spotify.status === 'connecting'
-              ? 'Esperando o login no navegador'
-              : 'Não conectado';
+        this.#avatar.text = ready ? nameInitials(name) : '?';
+        const reconnect = spotify.status === 'ready' && spotify.missingScopes().length > 0;
+        this.#accountSub.text = spotify.error ?? (reconnect ? RECONNECT_TEXT : ACCOUNT_TEXT[spotify.status]);
+        this.#accountSub.style_class = `frodo-settings-subtitle ${reconnect ? 'frodo-status-warn' : (ACCOUNT_TONE[spotify.status] ?? '')}`;
 
         const active = spotify.devices.find(device => device.active) ?? spotify.player?.device ?? null;
         this.#devices.device = active === null || active.name === this.#soloist.deviceName ? LOCAL_NAME : active.name;

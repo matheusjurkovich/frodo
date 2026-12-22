@@ -5,6 +5,7 @@ import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
 import {AppButton} from './app-button.js';
 import {CollapsibleCard} from './collapsible-card.js';
+import {emptyState} from '../../shared/ui/card.js';
 import {dimLabel, grid, packGrid} from '../../shared/ui/layout.js';
 import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
@@ -26,6 +27,7 @@ class AppGrid implements Component {
     }
 
     show(apps: readonly Shell.App[]): void {
+        this.actor.visible = apps.length > 0;
         if (this.#shown.length === apps.length && apps.every((app, index) => app === this.#shown[index])) return;
         this.#shown = apps;
         this.#packing.dispose();
@@ -38,13 +40,12 @@ class AppGrid implements Component {
         for (const filler of this.#fillers) filler.destroy();
         this.#fillers = [];
         const cells: St.Widget[] = apps.flatMap(app => this.#buttons.get(app)?.actor ?? []);
-        while (cells.length > 0 && cells.length < COLUMNS) {
+        while (cells.length % COLUMNS !== 0) {
             const filler = new St.Widget({x_expand: true});
             this.#fillers.push(filler);
             cells.push(filler);
         }
         this.#packing.add(packGrid(this.actor, cells, COLUMNS));
-        this.actor.visible = apps.length > 0;
     }
 
     clear(): void {
@@ -70,6 +71,7 @@ export class AppsCard implements Component {
     readonly #running: AppGrid;
     readonly #hidden: AppGrid;
     readonly #hiddenTitle = dimLabel('Em segundo plano');
+    readonly #empty = emptyState('Nenhum programa aberto');
     readonly #disposables = new Disposables();
     readonly #live = new Disposables();
     readonly #scan = this.#disposables.own(new Timer());
@@ -91,7 +93,7 @@ export class AppsCard implements Component {
         }));
         this.#hidden = new AppGrid(app => ({activate: activate(app), close: () => background.quit(app)}));
         this.#hiddenTitle.add_style_class_name('frodo-apps-subtitle');
-        for (const child of [this.#running.actor, this.#hiddenTitle, this.#hidden.actor]) this.#card.body.add_child(child);
+        for (const child of [this.#running.actor, this.#hiddenTitle, this.#hidden.actor, this.#empty]) this.#card.body.add_child(child);
 
         this.#disposables.add(
             whileMapped(
@@ -135,6 +137,7 @@ export class AppsCard implements Component {
         this.#hidden.show(hidden);
         this.#hiddenTitle.visible = hidden.length > 0;
         const all = [...running, ...hidden];
+        this.#empty.visible = all.length === 0;
         this.#card.setCount(all.length);
         this.#card.setSummary(all.length > 0 ? this.#summary(all) : null);
     }

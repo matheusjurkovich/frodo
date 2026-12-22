@@ -6,6 +6,7 @@ import {
     formatBytes,
     formatPercent,
     formatRate,
+    hasUsage,
     isProtected,
     mergeEngines,
     monogram,
@@ -107,6 +108,12 @@ describe('desempenho', () => {
 
     it('soma o uso das engines de vários processos', () => {
         expect(sumEngines([{gfx: 0.2, video: 0.1}, {gfx: 0.3}, {}])).toEqual({gfx: 0.5, video: 0.1});
+    });
+
+    it('só mostra uso a partir da segunda amostra, quando há com o que comparar', () => {
+        expect(hasUsage(null)).toBeFalse();
+        expect(hasUsage({cpuHistory: []})).toBeFalse();
+        expect(hasUsage({cpuHistory: [0]})).toBeTrue();
     });
 
     it('mantém o histórico no tamanho pedido', () => {

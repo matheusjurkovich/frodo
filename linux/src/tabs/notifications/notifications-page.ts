@@ -55,7 +55,7 @@ export class NotificationsPage implements Component {
         for (const child of [title, this.#doNotDisturb, this.#clear]) header.add_child(child);
         this.#empty.add_child(new St.Icon({gicon: frodoIcon('bell'), style_class: 'frodo-empty-icon'}));
         this.#empty.add_child(label('Tudo em dia', 'frodo-empty-title'));
-        this.#empty.add_child(label('Novas notificações aparecem aqui e na ilha recolhida.', 'frodo-dim frodo-empty-text'));
+        this.#empty.add_child(label('Novas notificações aparecem aqui e na ilha recolhida.', 'frodo-dim'));
         for (const child of this.#empty.get_children()) child.x_align = Clutter.ActorAlign.CENTER;
         this.actor.add_child(header);
         this.actor.add_child(this.#scroll);
