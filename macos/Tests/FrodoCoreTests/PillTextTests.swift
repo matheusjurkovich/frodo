@@ -4,19 +4,29 @@ import Testing
 
 @Suite("textos da pílula")
 struct PillTextTests {
-    @Test("permissão mostra o comando e, embaixo, repositório e pasta")
+    @Test("permissão mostra o comando e, embaixo, a ferramenta e o repositório")
     func permission() {
-        let session = makeSession("a", status: .waiting, cwd: "/srv/loja-api")
-        let text = permissionText(session, makeRequest("a.1", summary: "rm -rf node_modules && npm ci"))
-        #expect(text == PillText(title: "rm -rf node_modules && npm ci", detail: "loja-api · /srv/loja-api"))
+        let session = makeSession("a", status: .waiting, repo: "field-api")
+        let command = "npm --prefix linux ci && npm --prefix linux run check"
+        #expect(permissionText(session, makeRequest("a.1", summary: command)) == PillText(title: command, detail: "Bash · field-api"))
+        #expect(permissionText(session, makeRequest("a.1", tool: "Edit", summary: "main.ts")).detail == "Edit · field-api")
     }
 
-    @Test("a pasta da permissão troca a home por ~ e é cortada quando longa")
-    func permissionFolder() {
-        let home = makeSession("a", cwd: "/Users/eu/p/loja-api")
-        #expect(permissionText(home, makeRequest("a.1"), home: "/Users/eu").detail == "loja-api · ~/p/loja-api")
-        let long = makeSession("a", cwd: "/srv/\(String(repeating: "x", count: 40))")
-        #expect(permissionText(long, makeRequest("a.1")).detail == "loja-api · /srv/\(String(repeating: "x", count: 22))…")
+    @Test("permissão não repete a ferramenta que já está na primeira linha")
+    func permissionToolOnce() {
+        let session = makeSession("a", repo: "field-api")
+        func detail(_ tool: String) -> String {
+            permissionText(session, makeRequest("a.1", tool: tool, summary: requestSummary(nil, tool: tool))).detail
+        }
+        #expect(detail("WebFetch") == "field-api")
+        #expect(detail("mcp__claude_ai_Google_Calendar__create_event") == "field-api")
+        #expect(detail("mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__update") == "field-api")
+    }
+
+    @Test("repositório longo é cortado sem levar junto a ferramenta")
+    func permissionLongRepo() {
+        let session = makeSession("a", repo: String(repeating: "x", count: 40))
+        #expect(permissionText(session, makeRequest("a.1")).detail == "Bash · \(String(repeating: "x", count: 23))…")
     }
 
     @Test("sessão esperando mostra Aguardando você, com o passo quando há")
@@ -27,21 +37,22 @@ struct PillTextTests {
         #expect(long.detail == "Aguardando você · Bash npm run build --wo…")
     }
 
-    @Test("permitido diz o comando que roda e onde")
+    @Test("permitido separa o comando do repositório e não diz rodando")
     func allowed() {
         let request = makeRequest("a.1", summary: "npm ci")
         let known = decisionText(DecidedRequest(request: request, session: makeSession("a"), decision: .allow))
-        #expect(known == PillText(title: "Permitido uma vez", detail: "npm ci rodando no loja-api"))
-        #expect(decisionText(DecidedRequest(request: request, session: nil, decision: .allow)).detail == "npm ci rodando")
+        #expect(known == DecisionText(title: "Permitido uma vez", command: "npm ci", detail: "loja-api"))
+        let unknown = decisionText(DecidedRequest(request: request, session: nil, decision: .allow))
+        #expect(unknown == DecisionText(title: "Permitido uma vez", command: "npm ci", detail: nil))
         let long = makeRequest("a.1", summary: "rm -rf node_modules && npm ci")
-        #expect(decisionText(DecidedRequest(request: long, session: nil, decision: .allow)).detail == "rm -rf node_modules && … rodando")
+        #expect(decisionText(DecidedRequest(request: long, session: nil, decision: .allow)).command == "rm -rf node_modules && …")
     }
 
-    @Test("negado diz quem vai propor outro caminho")
+    @Test("negado diz quem vai propor outro caminho, sem comando")
     func denied() {
         let request = makeRequest("a.1")
         let known = decisionText(DecidedRequest(request: request, session: makeSession("a", provider: .codex), decision: .deny))
-        #expect(known == PillText(title: "Negado", detail: "o Codex vai propor outro caminho"))
+        #expect(known == DecisionText(title: "Negado", command: nil, detail: "o Codex vai propor outro caminho"))
         #expect(decisionText(DecidedRequest(request: request, session: nil, decision: .deny)).detail == "a IA vai propor outro caminho")
     }
 

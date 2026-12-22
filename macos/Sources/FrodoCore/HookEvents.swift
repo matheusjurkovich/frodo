@@ -59,15 +59,21 @@ public func parseHookEvent(_ text: String) -> HookEvent? {
     )
 }
 
+public func toolLabel(_ tool: String) -> String {
+    let parts = tool.components(separatedBy: "__")
+    guard parts.count > 2, parts[0] == "mcp" else { return tool }
+    return "\(parts[2...].joined(separator: "__")) (\(parts[1]))"
+}
+
 public func stepFor(tool: String, input: [String: JSONValue]) -> String {
     for key in stepKeys {
         guard let value = input[key]?.string else { continue }
         let firstLine = value.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: "\n", omittingEmptySubsequences: false).first ?? ""
         let detail = firstLine.trimmingCharacters(in: .whitespaces)
         if detail.isEmpty { continue }
-        return "\(tool) \(key.hasSuffix("_path") ? basename(detail) : detail)"
+        return "\(toolLabel(tool)) \(key.hasSuffix("_path") ? basename(detail) : detail)"
     }
-    return tool
+    return toolLabel(tool)
 }
 
 public func nextState(previous: SessionState?, event: HookEvent, at moment: Date) -> SessionState? {
@@ -90,6 +96,7 @@ private func transition(previous: SessionState?, event: HookEvent, at moment: Da
     let keptStatus = previous?.status ?? .idle
     let keptTool = previous?.tool
     let keptStep = previous?.step ?? ""
+    let restedStep = keptTool == nil ? "" : keptStep
     let tool = event.tool ?? ""
     switch event.name {
     case "SessionStart":
@@ -104,13 +111,13 @@ private func transition(previous: SessionState?, event: HookEvent, at moment: Da
         if event.notificationType == "permission_prompt" { return state(.waiting, keptTool, keptStep) }
         if event.notificationType == "idle_prompt" {
             if let previous, previous.status == .done { return previous }
-            return state(.idle, keptTool, keptStep)
+            return state(.idle, keptTool, restedStep)
         }
         return previous ?? state(keptStatus, keptTool, keptStep)
     case "PreCompact":
         return state(.working, nil, "Compactando contexto")
     case "Stop":
-        return state(.done, keptTool, keptStep)
+        return state(.done, keptTool, restedStep)
     default:
         return previous ?? state(keptStatus, keptTool, keptStep)
     }

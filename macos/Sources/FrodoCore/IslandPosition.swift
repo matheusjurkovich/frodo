@@ -93,3 +93,7 @@ public func islandShapeRect(position: IslandPosition, panel: CGRect, size: CGSiz
 public func islandHoverRegion(position: IslandPosition) -> CGSize {
     position.isSideEdge ? CGSize(width: 360, height: 640) : CGSize(width: 640, height: 70)
 }
+
+public func pillRadius(_ size: CGSize, tall: CGFloat) -> CGFloat {
+    min(min(size.width, size.height) / 2, tall)
+}

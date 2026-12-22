@@ -29,6 +29,10 @@ enum Snapshots {
             sessionId: "loja", cwd: "/Users/demo/loja-api", repo: "loja-api", status: .working, tool: "Edit", step: "Edit cart.ts", pid: 1, since: now.addingTimeInterval(-84), updatedAt: now
         )
         let request = PendingRequest(key: "loja.r1", sessionId: "loja", request: "r1", pid: 1, tool: "Bash", summary: "rm -rf node_modules && npm ci", since: now)
+        let longRequest = PendingRequest(
+            key: "loja.r2", sessionId: "loja", request: "r2", pid: 1, tool: "Bash",
+            summary: "npm --prefix linux ci && npm --prefix linux run check && rm -rf linux/dist && npm --prefix linux run build", since: now
+        )
         let permissionSession = SessionState(
             sessionId: "loja", cwd: "/Users/demo/loja-api", repo: "loja-api", status: .waiting, tool: "Bash", step: "Bash rm -rf node_modules && npm ci", pid: 1, since: now, updatedAt: now
         )
@@ -36,6 +40,7 @@ enum Snapshots {
             ("pilula-repouso", nil),
             ("pilula-notificacao", .notification(InterceptedNotification(app: "Claude Code", title: "docs-site", body: "Esperando você", provider: .claude))),
             ("pilula-permissao", .claudePermission(session: permissionSession, request: request)),
+            ("pilula-permissao-longa", .claudePermission(session: permissionSession, request: longRequest)),
             ("pilula-espera", .claudeWaiting(session: permissionSession)),
             ("pilula-trabalhando", .claudeWorking(session: session)),
             ("pilula-falha", .fault(.hook)),
@@ -62,9 +67,9 @@ enum Snapshots {
         for (name, activity) in pills {
             let model = IslandModel()
             model.activity = activity
-            write(IslandRootView(services: services, model: model, onToggle: {}, onClose: {}), model: model, size: CGSize(width: 760, height: 90), name: name, directory: directory)
+            write(IslandRootView(services: services, model: model, onToggle: {}, onClose: {}), model: model, size: CGSize(width: 760, height: 120), name: name, directory: directory)
         }
-        for (name, activity) in pills where ["pilula-repouso", "pilula-notificacao", "pilula-permissao", "pilula-reuniao", "pilula-trabalhando"].contains(name) {
+        for (name, activity) in pills where ["pilula-repouso", "pilula-notificacao", "pilula-permissao", "pilula-permissao-longa", "pilula-reuniao", "pilula-trabalhando"].contains(name) {
             let model = IslandModel()
             model.position = .middleLeft
             model.activity = activity

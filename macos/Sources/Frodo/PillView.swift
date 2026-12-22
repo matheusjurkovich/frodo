@@ -53,14 +53,16 @@ struct PillLines: View {
     let text: PillText
     var family: StateFamily?
     var titleFont = Theme.Font.body(.medium)
-    var maxWidth: CGFloat?
+    var titleLines = 1
+    var maxWidth = CGFloat.infinity
 
     var body: some View {
-        VStack(alignment: vertical ? .center : .leading, spacing: 2) {
-            Text(text.title).font(titleFont).foregroundStyle(Theme.text).lineLimit(1)
-            Text(text.detail).font(Theme.Font.label()).foregroundStyle(family.map { Theme.colors(for: $0).text } ?? Theme.textSecondary).lineLimit(1)
+        CappedWidth(limit: maxWidth) {
+            VStack(alignment: vertical ? .center : .leading, spacing: 2) {
+                Text(text.title).font(titleFont).foregroundStyle(Theme.text).lineLimit(titleLines).multilineTextAlignment(vertical ? .center : .leading)
+                Text(text.detail).font(Theme.Font.label()).foregroundStyle(family.map { Theme.colors(for: $0).text } ?? Theme.textSecondary).lineLimit(1)
+            }
         }
-        .frame(maxWidth: maxWidth, alignment: vertical ? .center : .leading)
     }
 }
 
@@ -70,6 +72,7 @@ struct PillContent: View {
     var peek: PeekState?
     var vertical = false
     var openTab: (TabId) -> Void = { _ in }
+    var decide: (PendingRequest, Decision) -> Void = { _, _ in }
 
     private var hasAction: Bool { peek == nil && activity?.hasAction == true }
     private var leadsRound: Bool { peek == nil && activity?.leadsRound == true }
@@ -85,8 +88,9 @@ struct PillContent: View {
         .fixedSize()
         .padding(.leading, vertical ? 12 : (leadsRound ? Theme.Size.pillRoundInset : 16))
         .padding(.trailing, vertical ? 12 : (hasAction ? Theme.Size.pillRoundInset : 16))
-        .padding(.vertical, vertical ? 16 : 0)
+        .padding(.vertical, vertical ? 16 : (hasAction ? Theme.Size.pillRoundInset : 0))
         .frame(minHeight: vertical ? nil : (hasAction ? Theme.Size.pillActionHeight : Theme.Size.pillHeight))
+        .fixedSize(horizontal: false, vertical: true)
         .environment(\.pillVertical, vertical)
     }
 
@@ -98,7 +102,7 @@ struct PillContent: View {
         case let .notification(item)?:
             NotificationContent(item: item)
         case let .claudePermission(session, request)?:
-            PermissionContent(services: services, session: session, request: request)
+            PermissionContent(session: session, request: request, decide: decide)
         case let .claudeWaiting(session)?:
             WaitingContent(services: services, session: session, openTab: openTab)
         case let .decision(decided)?:

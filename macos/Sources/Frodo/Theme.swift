@@ -110,6 +110,7 @@ enum Theme {
         static let kbd: CGFloat = 6
         static let bar: CGFloat = 2
         static let hairline: CGFloat = 1
+        static let pillTall: CGFloat = 24
         static let full: CGFloat = 999
     }
 

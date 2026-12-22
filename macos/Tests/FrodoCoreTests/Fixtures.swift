@@ -28,13 +28,15 @@ func makeSession(
     )
 }
 
-func makeRequest(_ key: String, sessionId: String = "a", summary: String = "npm ci", since: TimeInterval = 0) -> PendingRequest {
+func makeRequest(
+    _ key: String, sessionId: String = "a", tool: String = "Bash", summary: String = "npm ci", since: TimeInterval = 0
+) -> PendingRequest {
     PendingRequest(
         key: key,
         sessionId: sessionId,
         request: "1",
         pid: 1,
-        tool: "Bash",
+        tool: tool,
         summary: summary,
         since: Date(timeIntervalSince1970: since)
     )
