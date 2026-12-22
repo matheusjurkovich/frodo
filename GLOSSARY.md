@@ -65,6 +65,10 @@ _Avoid_: evento, estado
 **Prioridade** (`ACTIVITY_KINDS`):
 A ordem fixa entre os tipos de atividade; a de prioridade mais alta ocupa a pílula.
 
+**Família do estado** (`StateFamily`, no macOS):
+A cor que uma atividade pede na pílula: perigo, aviso, info ou ok; sem família, a pílula fica neutra. As cores estão no `DESIGN.md`.
+_Avoid_: tom, nível (é da cota), severidade
+
 **Fila** (`activity-queue`, chip `+N`):
 As atividades que esperam a vez atrás da que está na pílula.
 
@@ -178,4 +182,3 @@ Uso, dentro da ilha, de um controle nativo do sistema, devolvido ao lugar origin
 - **Falha de Wi-Fi.** No Linux é a conexão que falhou (NetworkManager); no macOS é o Wi-Fi ligado sem rede nenhuma (`NWPathMonitor`), porque o sistema não expõe a tentativa que falhou. A falha de agenda no macOS é o acesso ao calendário negado.
 - **Período do consumo.** `today|7d|30d` no Linux, `today|week|month` no macOS.
 - **Rótulos.** A aba Mixer é "Volume por app" no Linux e "Mixer de volume" no macOS; a janela de 5 h é "Sessão do Claude" no Linux e "Claude · sessão" / "Codex · 5 h" no macOS; a seção de tela é `screen` no Linux e `display` no macOS.
-- **Pedido de permissão.** Só o Linux guarda o resumo do comando (`summary`).

@@ -213,8 +213,45 @@ struct PendingFilesTests {
     func readsNameAndContent() {
         #expect(
             parsePending(fileName: "abc-1.r-9.json", text: text)
-                == PendingRequest(key: "abc-1.r-9", sessionId: "abc-1", request: "r-9", pid: 4242, tool: "Bash", since: Date(timeIntervalSince1970: 1_700_000_000))
+                == PendingRequest(
+                    key: "abc-1.r-9", sessionId: "abc-1", request: "r-9", pid: 4242, tool: "Bash", summary: "Bash",
+                    since: Date(timeIntervalSince1970: 1_700_000_000)
+                )
         )
+    }
+
+    @Test("o pedido lido do arquivo traz o comando")
+    func readsCommandFromFile() {
+        let body = #"{"pid":10,"tool":"Bash","since":1,"input":{"tool_input":{"command":"npm test"}}}"#
+        #expect(parsePending(fileName: "s1.r1.json", text: body)?.summary == "npm test")
+    }
+
+    @Test("resume o comando, também quando vem em lista")
+    func summarizesCommand() {
+        #expect(requestSummary(json(#"{"tool_input":{"command":"git push"}}"#), tool: "Bash") == "git push")
+        #expect(requestSummary(json(#"{"tool_input":{"command":["bash","-lc","ls"]}}"#), tool: "shell") == "bash -lc ls")
+    }
+
+    @Test("resume ferramenta de arquivo pelo nome do arquivo")
+    func summarizesFileTool() {
+        #expect(requestSummary(json(#"{"tool_input":{"file_path":"/home/eu/p/src/main.ts"}}"#), tool: "Edit") == "main.ts")
+        #expect(requestSummary(json(#"{"tool_input":{"path":"/home/eu/p"}}"#), tool: "LS") == "p")
+    }
+
+    @Test("cai no nome da ferramenta sem entrada ou com entrada inválida")
+    func summaryFallsBackToTool() {
+        #expect(requestSummary(nil, tool: "Bash") == "Bash")
+        #expect(requestSummary(.string("lixo"), tool: "WebFetch") == "WebFetch")
+        #expect(requestSummary(json(#"{"tool_input":{"command":" \n"}}"#), tool: "Bash") == "Bash")
+    }
+
+    @Test("junta quebras de linha e corta comando longo")
+    func summaryJoinsLinesAndCuts() {
+        let long = String(repeating: "x", count: 80)
+        let summary = requestSummary(.object(["tool_input": .object(["command": .string("echo a\n\(long)")])]), tool: "Bash")
+        #expect(summary.hasPrefix("echo a xxx"))
+        #expect(summary.count == 40)
+        #expect(summary.hasSuffix("…"))
     }
 
     @Test("rejeita nome fora do formato")

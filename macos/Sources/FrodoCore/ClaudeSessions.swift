@@ -50,14 +50,16 @@ public struct PendingRequest: Equatable, Sendable {
     public let request: String
     public let pid: Int
     public let tool: String
+    public let summary: String
     public let since: Date
 
-    public init(key: String, sessionId: String, request: String, pid: Int, tool: String, since: Date) {
+    public init(key: String, sessionId: String, request: String, pid: Int, tool: String, summary: String, since: Date) {
         self.key = key
         self.sessionId = sessionId
         self.request = request
         self.pid = pid
         self.tool = tool
+        self.summary = summary
         self.since = since
     }
 }
@@ -136,6 +138,8 @@ public struct ContextUsage: Equatable, Sendable {
 }
 
 private let contextWarnFraction = 0.85
+private let summaryChars = 40
+
 func safePositiveInteger(_ value: JSONValue?) -> Int? {
     guard case let .number(number)? = value, number.isFinite, number == number.rounded(), number > 0, number < 9_007_199_254_740_992 else { return nil }
     return Int(number)
@@ -169,6 +173,14 @@ public func parseShortstat(_ text: String) -> DiffStat? {
     return DiffStat(files: Int(files.1) ?? 0, added: added, removed: removed)
 }
 
+public func requestSummary(_ input: JSONValue?, tool: String) -> String {
+    let command = input?.field("tool_input", "command")
+    let line = (command?.array?.compactMap(\.string).joined(separator: " ") ?? command?.string ?? "")
+        .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    let path = input?.field("tool_input", "file_path")?.nonEmptyString ?? input?.field("tool_input", "path")?.nonEmptyString
+    return ellipsize(line.isEmpty ? path.map(basename) ?? tool : line, max: summaryChars)
+}
+
 public func parsePending(fileName: String, text: String) -> PendingRequest? {
     guard let name = fileName.wholeMatch(of: /([A-Za-z0-9-]+)\.([A-Za-z0-9-]+)\.json/),
         let data = JSONValue(text: text), data.object != nil,
@@ -178,7 +190,10 @@ public func parsePending(fileName: String, text: String) -> PendingRequest? {
     else { return nil }
     let sessionId = String(name.1)
     let request = String(name.2)
-    return PendingRequest(key: "\(sessionId).\(request)", sessionId: sessionId, request: request, pid: pid, tool: tool, since: Date(timeIntervalSince1970: since / 1000))
+    return PendingRequest(
+        key: "\(sessionId).\(request)", sessionId: sessionId, request: request, pid: pid, tool: tool,
+        summary: requestSummary(data.field("input"), tool: tool), since: Date(timeIntervalSince1970: since / 1000)
+    )
 }
 
 public func decisionJson(_ decision: Decision) -> String {

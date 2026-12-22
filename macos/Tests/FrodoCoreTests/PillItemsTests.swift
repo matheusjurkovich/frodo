@@ -201,7 +201,7 @@ struct MemoryFormatTests {
 
     @Test("RAM em GB por padrão")
     func ramInGigabytesByDefault() {
-        #expect(formatRam(memory, percent: false) == "RAM 10.0G")
+        #expect(formatRam(memory, percent: false) == "RAM 10,0 GB")
     }
 
     @Test("RAM em porcentagem quando pedido")

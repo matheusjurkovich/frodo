@@ -37,7 +37,7 @@ private let eventAliases = [
 
 private let notificationAliases = ["ToolPermission": "permission_prompt"]
 
-private func basename(_ path: String) -> String {
+func basename(_ path: String) -> String {
     path.replacing(/\/+$/, with: "").split(separator: "/", omittingEmptySubsequences: false).last.map(String.init) ?? ""
 }
 

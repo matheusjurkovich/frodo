@@ -1,8 +1,3 @@
-public enum FaultTone: Sendable {
-    case danger
-    case warn
-}
-
 public enum FaultKind: Sendable, CaseIterable {
     case github
     case wifi
@@ -18,7 +13,7 @@ public enum FaultKind: Sendable, CaseIterable {
         }
     }
 
-    public var tone: FaultTone {
+    public var family: StateFamily {
         switch self {
         case .github, .wifi: .danger
         case .hook, .agenda: .warn

@@ -127,11 +127,12 @@ struct IconButton: View {
 }
 
 struct TextButton: View {
-    enum Kind { case primary, secondary, danger, destructive }
+    enum Kind { case primary, secondary, danger, destructive, outlineDanger, outlineWarn }
 
     let title: String
     var kind: Kind = .secondary
     var compact = false
+    var height: CGFloat?
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
@@ -139,13 +140,32 @@ struct TextButton: View {
         Button(action: action) {
             Text(title)
                 .font(Theme.Font.body(.medium))
-                .foregroundStyle(kind == .primary || kind == .destructive ? Color.white : (kind == .danger ? Theme.danger : Theme.text))
+                .foregroundStyle(foreground)
                 .padding(.horizontal, compact ? 10 : 14)
-                .frame(height: compact ? 26 : 32)
+                .frame(height: height ?? (compact ? 26 : 32))
+                .contentShape(Capsule())
                 .hoverBackground(fill, hover: hoverFill, radius: Theme.Radius.full)
+                .overlay(Capsule().strokeBorder(outline, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.4)
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .primary, .destructive: .white
+        case .secondary: Theme.text
+        case .danger, .outlineDanger: Theme.danger
+        case .outlineWarn: Theme.warnTitle
+        }
+    }
+
+    private var outline: Color {
+        switch kind {
+        case .primary, .secondary, .danger, .destructive: .clear
+        case .outlineDanger: Theme.colors(for: .danger).border
+        case .outlineWarn: Theme.warn
+        }
     }
 
     private var fill: Color {
@@ -153,6 +173,7 @@ struct TextButton: View {
         case .primary: Theme.accent
         case .destructive: Theme.destructive
         case .secondary, .danger: Theme.control
+        case .outlineDanger, .outlineWarn: .clear
         }
     }
 
@@ -161,6 +182,7 @@ struct TextButton: View {
         case .primary: Theme.accent.opacity(0.85)
         case .destructive: Theme.destructiveHover
         case .secondary, .danger: Theme.controlHover
+        case .outlineDanger, .outlineWarn: Theme.ghostHover
         }
     }
 }

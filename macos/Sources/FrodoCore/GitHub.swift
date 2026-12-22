@@ -35,6 +35,14 @@ public enum PrKind: String, CaseIterable, Sendable {
     case changes
     case ci
     case review
+
+    public var family: StateFamily {
+        switch self {
+        case .conflict, .ci: .danger
+        case .changes: .warn
+        case .review: .info
+        }
+    }
 }
 
 public struct PullRequest: Equatable, Sendable {
