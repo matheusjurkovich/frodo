@@ -1,7 +1,7 @@
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
-import {formatDuration} from '../../features/spotify/spotify.js';
+import {countLabel, formatDuration} from '../../features/spotify/spotify.js';
 import type {PlaylistTrack, PlayTarget, SavedTracks, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
 import {contentButton, iconButton, runBusy} from '../../shared/ui/buttons.js';
 import {emptyState} from '../../shared/ui/card.js';
@@ -16,7 +16,7 @@ import {NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE, SKELETON_ROW
 export class PlaylistList implements Component {
     readonly actor = column('frodo-spotify-playlists');
     readonly #deps: PlaylistListDependencies;
-    readonly #count = label('', 'frodo-dim');
+    readonly #count = label('', 'frodo-settings-subtitle');
     readonly #list = column('frodo-spotify-list');
     readonly #empty = emptyState(NO_PLAYLISTS);
     readonly #error = wrappedLabel('', 'frodo-github-error');
@@ -95,14 +95,15 @@ export class PlaylistList implements Component {
         const item = new ResultRow(
             {
                 title: SAVED_TITLE,
-                subtitle: saved === null ? SAVED_RECONNECT : `${String(saved.total)} ${saved.total === 1 ? 'faixa' : 'faixas'}`,
+                subtitle: saved === null ? SAVED_RECONNECT : countLabel(saved.total, 'faixa', 'faixas'),
                 meta: '',
                 imageUrl: null,
                 round: false,
                 accessibleName: `Tocar ${SAVED_TITLE}`,
             },
-            () => (uris.length > 0 ? this.#deps.play({kind: 'tracks', uris}) : Promise.resolve()),
+            () => this.#deps.play({kind: 'tracks', uris}),
         );
+        item.actor.set({reactive: uris.length > 0, can_focus: uris.length > 0});
         line.add_child(item.actor);
         const box = column('frodo-spotify-tracks');
         box.visible = false;
@@ -161,8 +162,8 @@ export class PlaylistList implements Component {
 
     #render(playlists: readonly SpotifyPlaylist[], saved: SavedTracks | null): void {
         this.#clear();
-        this.#count.text = `${String(playlists.length)} playlists`;
-        this.#empty.visible = false;
+        this.#count.text = countLabel(playlists.length, 'playlist', 'playlists');
+        this.#empty.visible = playlists.length === 0;
         this.#renderSaved(saved);
         for (const playlist of playlists) {
             const entry = column('frodo-spotify-playlist');

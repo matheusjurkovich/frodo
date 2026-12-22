@@ -52,7 +52,7 @@ export class Workspaces extends Emitter<{changed: []}> {
             const topFirst = appNames.toReversed();
             infos.push({
                 index,
-                title: workspaceTitle(names[index], topFirst, index),
+                title: workspaceTitle(names[index], index),
                 apps: appsSummary(topFirst),
                 active: index === active,
                 windows,

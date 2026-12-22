@@ -344,7 +344,7 @@ export class NativeControls {
         const layout = header.layout_manager;
         if (!(layout instanceof Clutter.GridLayout)) return;
         const back = iconButton(
-            frodoIcon('back'),
+            frodoIcon('arrow-left'),
             'Voltar',
             () => {
                 menu.close(PopupAnimation.FULL);

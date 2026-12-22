@@ -13,9 +13,8 @@ export const STATUS_TEXTS = {
     disabled: 'Conecte o GitHub para ver seus PRs',
     'bad-token': 'O token foi recusado pelo GitHub',
     'no-repos': 'Nenhum repositório escolhido',
-    loading: 'Buscando pull requests…',
-    offline: 'Sem conexão com o GitHub. Tento de novo no próximo ciclo.',
-    error: 'O GitHub recusou a consulta.',
+    offline: 'Sem conexão com o GitHub. Tento de novo em alguns minutos.',
+    loading: '',
     ok: '',
 } as const;
 

@@ -1,3 +1,4 @@
+import type {SoloistStatus} from '../../features/spotify/soloist-service.types.js';
 import type {SpotifyStatus} from '../../features/spotify/spotify-service.types.js';
 import type {NumberOption} from './settings-rows.types.js';
 
@@ -33,7 +34,18 @@ export const KEY_HINTS = {
 
 export const KEY_PLACEHOLDER = {empty: 'Chave do Soloist', saved: '\u25cf'.repeat(16)};
 
-export const PAIR_HINT = 'Escolha "frodo" nos dispositivos do app do Spotify (celular ou computador, mesma rede). É uma vez só.';
+export const PLAYER_TONE: Partial<Record<SoloistStatus, string>> = {
+    ready: 'frodo-status-ok',
+    running: 'frodo-status-ok',
+    expired: 'frodo-status-warn',
+    crashed: 'frodo-status-warn',
+    failed: 'frodo-status-danger',
+    unsupported: 'frodo-status-danger',
+};
+
+export const SELF_EXPLAINED: readonly SoloistStatus[] = ['unsupported', 'expired'];
+
+export const PAIR_HINT = 'Escolha “frodo” nos dispositivos do app do Spotify (celular ou computador, mesma rede). É uma vez só.';
 
 export const STEPS = [
     '1. Crie um app no painel de desenvolvedor do Spotify e marque Web API.',
@@ -46,6 +58,8 @@ export const CLIENT_ID_HINTS = {
     saved: 'Salvo. O Client ID não é segredo; o login fica no chaveiro do GNOME.',
     empty: 'Fica em Settings, no app que você criou no painel.',
 };
+
+export const CLIENT_ID_TONE = {invalid: 'frodo-status-danger', saved: 'frodo-status-ok', empty: ''};
 
 export const COPIED_MS = 2000;
 

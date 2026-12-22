@@ -12,3 +12,5 @@ export const CHECK_ICONS: Record<CheckState, FrodoIconName> = {
     fail: 'close',
     pending: 'refresh',
 };
+
+export const COPIED_MS = 2000;

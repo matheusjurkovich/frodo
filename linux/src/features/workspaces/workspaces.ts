@@ -23,10 +23,10 @@ export function thumbnailRects(windows: readonly Rect[], area: Rect, width: numb
     return rects;
 }
 
-export function workspaceTitle(name: string | undefined, appNames: readonly string[], index: number): string {
+export function workspaceTitle(name: string | undefined, index: number): string {
     const custom = name?.trim() ?? '';
     if (custom !== '') return custom;
-    return appNames[0] ?? `Área ${index + 1}`;
+    return `Área ${index + 1}`;
 }
 
 export function appsSummary(appNames: readonly string[]): string {

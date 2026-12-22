@@ -1,6 +1,7 @@
 import {clamp} from '../../shared/geometry.js';
 import {fixedDecimal} from '../../shared/format.js';
 import {WHOLE_DISK, PROTECTED_NAMES} from './performance.const.js';
+import type {PerformanceSnapshot} from './performance-service.types.js';
 import type {CpuStat, CpuTimes, Swap, DiskIo, ProcStat, DrmClient} from './performance.types.js';
 
 export function parseCpuStat(text: string): CpuStat | null {
@@ -141,6 +142,10 @@ export function sumEngines(parts: readonly Readonly<Record<string, number>>[]): 
 
 export function pushHistory(history: readonly number[], value: number, size: number): number[] {
     return [...history, value].slice(-size);
+}
+
+export function hasUsage<T extends Pick<PerformanceSnapshot, 'cpuHistory'>>(snapshot: T | null): snapshot is T {
+    return snapshot !== null && snapshot.cpuHistory.length > 0;
 }
 
 export function formatBytes(bytes: number): string {

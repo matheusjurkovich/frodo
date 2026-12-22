@@ -1,6 +1,7 @@
 import {
     canListItems,
     classifyError,
+    countLabel,
     findLocalDevice,
     formatDuration,
     parseAccount,
@@ -8,6 +9,7 @@ import {
     mprisMetadata,
     mprisPosition,
     mprisStatus,
+    nameInitials,
     parsePlayer,
     parsePlaylistItems,
     parsePlaylists,
@@ -106,6 +108,23 @@ describe('regra pura do Spotify', () => {
         expect(canListItems(mine, 'outro')).toBeFalse();
         expect(canListItems(shared, 'eu')).toBeTrue();
         expect(canListItems(mine, '')).toBeFalse();
+    });
+
+    it('conta no singular com 1, no plural com o resto e com ponto no milhar', () => {
+        expect([0, 1, 2, 1234].map(n => countLabel(n, 'faixa', 'faixas'))).toEqual(['0 faixas', '1 faixa', '2 faixas', '1.234 faixas']);
+        const [playlist] = parsePlaylists({
+            items: [{id: 'p1', uri: 'spotify:playlist:p1', name: 'Longa', owner: {id: 'u', display_name: 'Ana'}, items: {total: 1234}}],
+        }).items;
+        expect(playlist?.subtitle).toBe('1.234 faixas · de Ana');
+    });
+
+    it('iniciais: primeira e última palavra do nome, ou as duas primeiras letras quando há uma só', () => {
+        expect(nameInitials('Maria Jardim')).toBe('MJ');
+        expect(nameInitials('  ana de souza  lima ')).toBe('AL');
+        expect(nameInitials('ana')).toBe('AN');
+        expect(nameInitials('élcio')).toBe('ÉL');
+        expect(nameInitials('🎧ana')).toBe('🎧A');
+        expect(nameInitials('')).toBe('?');
     });
 
     it('lê as faixas da playlist em items.item e cai para track', () => {

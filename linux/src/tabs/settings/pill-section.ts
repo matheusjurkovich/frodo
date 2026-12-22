@@ -28,13 +28,9 @@ export class PillSection implements SettingsSection {
     #pill({settings, interfaceSettings, preview}: PillSectionDependencies, editor: PillItemsEditor): St.BoxLayout {
         const bindings = this.#bindings;
         const pill = card('frodo-settings-card');
-        const header = row('frodo-settings-row');
-        const title = label('Pílula', 'frodo-card-title');
-        title.x_expand = true;
-        title.y_align = Clutter.ActorAlign.CENTER;
-        header.add_child(title);
-        header.add_child(bindings.choice(PILL_MODES, 'closedMode'));
-        pill.add_child(header);
+        const mode = line('Modo', null, bindings.choice(PILL_MODES, 'closedMode'));
+        mode.add_style_class_name('frodo-settings-line-flat');
+        pill.add_child(mode);
 
         const frame = new St.Bin({style_class: 'frodo-pill frodo-pill-preview-pill', child: preview, y_align: Clutter.ActorAlign.CENTER});
         const strip = new St.Widget({style_class: 'frodo-pill-preview', layout_manager: new Clutter.BinLayout(), x_expand: true});
@@ -92,7 +88,11 @@ export class PillSection implements SettingsSection {
         columns.add_child(options);
         columns.add_child(editor.actor);
         pill.add_child(columns);
-        return pill;
+        pill.add_child(editor.available);
+        const section = column('frodo-settings-group');
+        section.add_child(label('Pílula', 'frodo-settings-group-title'));
+        section.add_child(pill);
+        return section;
     }
 
     destroy(): void {

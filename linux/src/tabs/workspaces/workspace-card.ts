@@ -54,7 +54,8 @@ export class WorkspaceCard implements Component {
             this.#title.text = info.title;
             this.#apps.text = info.apps;
             this.actor.checked = info.active;
-            this.actor.accessible_name = `Área ${info.index + 1}, ${info.title}: ${info.apps}`;
+            const area = `Área ${info.index + 1}`;
+            this.actor.accessible_name = `${info.title === area ? area : `${area}, ${info.title}`}: ${info.apps}`;
             if (info.active) this.#badge.add_style_class_name('frodo-workspace-badge-active');
             else this.#badge.remove_style_class_name('frodo-workspace-badge-active');
         }

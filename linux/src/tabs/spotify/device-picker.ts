@@ -22,8 +22,11 @@ export class DevicePicker implements Component {
     constructor(island: IslandHandle, choices: () => DeviceChoice[], choose: (choice: DeviceChoice) => void) {
         this.#name.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const content = row('frodo-spotify-row-content');
-        const icon = new St.Icon({gicon: frodoIcon('volume'), style_class: 'frodo-spotify-device-icon'});
-        icon.y_align = Clutter.ActorAlign.CENTER;
+        const icon = new St.Bin({
+            style_class: 'frodo-tile-neutral',
+            child: new St.Icon({gicon: frodoIcon('monitor')}),
+            y_align: Clutter.ActorAlign.CENTER,
+        });
         const text = column('frodo-spotify-row-text');
         text.x_expand = true;
         text.add_child(label('Tocando em', 'frodo-card-title'));
@@ -50,7 +53,7 @@ export class DevicePicker implements Component {
             {x_expand: true},
         );
         this.actor.add_child(this.#button);
-        this.#menu = islandMenu(island, this.#button, 0.5, this.#disposables, ['frodo-power-menu', 'frodo-mixer-device-menu']);
+        this.#menu = islandMenu(island, this.#button, 1, this.#disposables, ['frodo-power-menu', 'frodo-mixer-device-menu']);
     }
 
     set device(name: string) {

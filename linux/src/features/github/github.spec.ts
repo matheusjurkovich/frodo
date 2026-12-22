@@ -3,6 +3,7 @@ import {
     classify,
     classifyAll,
     compareBody,
+    errorText,
     GitHubResponseError,
     graphqlUrl,
     initials,
@@ -10,7 +11,9 @@ import {
     mergePulls,
     parseCompare,
     parsePage,
+    plural,
     prDetail,
+    prLines,
     prMeta,
     primaryAction,
     requestBody,
@@ -275,9 +278,15 @@ describe('github', () => {
         });
     });
 
+    it('pronto para merge sem nenhum check não diz que os checks passaram', () => {
+        expect(prDetail(classified({kind: 'ready', approvedBy: 'rafa', rollup: null})).body).toBe(
+            'Não há conflitos. Este repositório não tem checks.',
+        );
+    });
+
     it('botão principal abre o lugar certo do PR', () => {
         const url = 'https://github.com/dono/frodo/pull/42';
-        expect(primaryAction(classified({kind: 'conflict'}))).toEqual({label: 'Abrir no GitHub', url});
+        expect(primaryAction(classified({kind: 'conflict'}))).toEqual({label: 'Ver conflitos no GitHub', url});
         expect(primaryAction(classified({kind: 'changes'}))).toEqual({label: 'Ver alterações pedidas', url});
         expect(primaryAction(classified({kind: 'ci'}))).toEqual({label: 'Ver logs do CI', url: `${url}/checks`});
         expect(primaryAction(classified({kind: 'review'}))).toEqual({label: 'Revisar agora', url: `${url}/files`});
@@ -324,9 +333,21 @@ describe('github', () => {
     it('resume o PR numa linha', () => {
         const now = Date.UTC(2026, 10, 17, 12, 0);
         const base = classified({additions: 640, deletions: 88, files: 14, comments: 3, updatedAt: now - 12 * 60e3});
-        expect(prMeta(base, false, now)).toBe('+640 −88 · 14 arquivos · 3 comentários · há 12 min');
-        expect(prMeta({...base, files: 1, comments: 1}, false, now)).toBe('+640 −88 · 1 arquivo · 1 comentário · há 12 min');
-        expect(prMeta({...base, comments: 0, updatedAt: now}, true, now)).toBe('+640 −88 · 14 arquivos · agora · alertas silenciados');
+        expect(prLines(base)).toBe('+640 −88');
+        expect(prMeta(base, false, now)).toBe('14 arquivos · 3 comentários · há 12 min');
+        expect(prMeta({...base, files: 1, comments: 1}, false, now)).toBe('1 arquivo · 1 comentário · há 12 min');
+        expect(prMeta({...base, comments: 0, updatedAt: now}, true, now)).toBe('14 arquivos · agora · alertas silenciados');
+    });
+
+    it('concorda a contagem com o número', () => {
+        expect([0, 1, 2].map(n => plural(n, 'alerta', 'alertas'))).toEqual(['0 alertas', '1 alerta', '2 alertas']);
+    });
+
+    it('explica a recusa do GitHub e diz se a lista é a anterior', () => {
+        expect(errorText('HTTP 403', true)).toBe(
+            'O GitHub recusou a última atualização (HTTP 403). A lista abaixo é a anterior; tento de novo sozinho.',
+        );
+        expect(errorText('HTTP 403', false)).toBe('O GitHub recusou a consulta (HTTP 403). Tento de novo sozinho.');
     });
 
     it('diz quando atualizou', () => {

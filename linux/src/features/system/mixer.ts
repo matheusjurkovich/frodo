@@ -19,7 +19,7 @@ export function volumeLabel(stream: Pick<AudioStream, 'level' | 'muted'>): strin
 export function playingSummary(apps: readonly Pick<AudioStream, 'muted'>[]): string {
     const playing = apps.filter(app => !app.muted).length;
     if (playing === 0) return apps.length === 0 ? 'Nenhum app com som' : 'Tudo silenciado';
-    return `${playing} tocando agora`;
+    return `${playing} com som aberto`;
 }
 
 export function levelChange(level: number, max: number, muted: boolean): {volume: number; mute: boolean | null} {

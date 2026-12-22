@@ -114,7 +114,7 @@ export function parsePlaylist(value: unknown): SpotifyPlaylist | null {
     return {
         ...head,
         kind: 'playlist',
-        subtitle: [`${total} ${total === 1 ? 'faixa' : 'faixas'}`, owner && `de ${owner}`].filter(Boolean).join(' · '),
+        subtitle: [countLabel(total, 'faixa', 'faixas'), owner && `de ${owner}`].filter(Boolean).join(' · '),
         durationMs: null,
         imageUrl: pickImage(field(value, 'images')),
         ownerId: text(field(value, 'owner', 'id')) ?? '',
@@ -296,6 +296,17 @@ export function formatDuration(ms: number | null): string {
     if (ms === null) return '';
     const total = Math.round(ms / 1000);
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+export function countLabel(n: number, one: string, many: string): string {
+    return `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
+}
+
+export function nameInitials(name: string): string {
+    const words = name.trim().split(/\s+/);
+    const letters =
+        words.length === 1 ? Array.from(name.trim()).slice(0, 2) : [words[0], words.at(-1)].map(word => Array.from(word ?? '')[0]);
+    return letters.join('').toUpperCase() || '?';
 }
 
 export function findLocalDevice(devices: readonly SpotifyDevice[], names: readonly string[]): SpotifyDevice | null {

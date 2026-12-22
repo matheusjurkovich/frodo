@@ -115,7 +115,7 @@ describe('Workspaces', () => {
         preferences.set_strv(WORKSPACE_NAMES_KEY, ['', 'Terminal']);
         const infos = create().snapshot(100, 50);
         expect(infos.map(info => [info.index, info.title, info.apps, info.active])).toEqual([
-            [0, 'Navegador', 'Navegador, Editor', false],
+            [0, 'Área 1', 'Navegador, Editor', false],
             [1, 'Terminal', 'Vazia', true],
             [2, 'Área 3', 'Vazia', false],
         ]);
