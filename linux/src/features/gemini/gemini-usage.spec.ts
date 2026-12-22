@@ -138,6 +138,7 @@ describe('gemini-usage', () => {
         expect(daily?.percent).toBeCloseTo(41.2);
         expect(daily?.note).toBe('412 de 1.000 · reinicia às 04:00');
         expect(minute?.percent).toBe(20);
+        expect([daily?.short, minute?.short]).toEqual(['Hoje', 'Minuto']);
         expect(geminiMeters(null)).toEqual([]);
     });
 });

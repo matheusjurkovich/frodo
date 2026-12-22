@@ -12,7 +12,7 @@ import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {swap} from '../../shared/ui/motion.js';
 import {Segmented} from '../../shared/ui/segmented.js';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
-import {allowBlocked} from './allow-guard.js';
+import {AllowGuard} from './allow-guard.js';
 import {renderWhileMapped} from './render-while-mapped.js';
 import {SessionRow} from './session-row.js';
 import type {SessionRowActions} from './session-row.types.js';
@@ -40,11 +40,12 @@ export class SessionsCard implements Component {
     readonly #list = column('frodo-sessions-list');
     readonly #empty = column('frodo-sessions-empty');
     readonly #emptyText = emptyState('');
-    readonly #hint = wrappedLabel('', 'frodo-empty-state');
+    readonly #hint = wrappedLabel('Instale o hook em Configurações › IA para ver as sessões aqui', 'frodo-empty-state');
     readonly #rows = new Map<string, SessionRow>();
     readonly #disposables = new Disposables();
     readonly #tick = this.#disposables.own(new Timer());
     readonly #island: IslandHandle;
+    readonly #guard = new AllowGuard();
     #selected: Filter = 'all';
     #provider: AiProvider | null = null;
     #expanded: string | null = null;
@@ -145,11 +146,8 @@ export class SessionsCard implements Component {
         this.#empty.visible = none;
         if (!none) return;
         this.#emptyText.text = states.length === 0 ? 'Nenhuma sessão ativa' : 'Nenhuma sessão neste filtro agora.';
-        this.#hint.text =
-            provider === null || provider === 'claude'
-                ? 'Configure os hooks do Claude Code (veja o README)'
-                : 'Instale o hook em Configurações › IA para ver as sessões aqui';
-        this.#hint.visible = states.length === 0 && (provider !== 'claude' || !this.#hooks);
+        const claude = provider === null || provider === 'claude';
+        this.#hint.visible = states.length === 0 && !(claude && this.#hooks);
     }
 
     #syncRows(shown: readonly Entry[], nowMs: number): void {
@@ -159,6 +157,8 @@ export class SessionsCard implements Component {
             existing.destroy();
             this.#rows.delete(id);
         }
+        const places = shown.map(({state: {sessionId}}) => `${sessionId}:${this.#sessions.pendingFor(sessionId)?.key ?? ''}`);
+        this.#guard.place([...places, this.#expanded ?? ''].join('|'), nowMs);
         const index = this.#transcripts.index;
         let canOpenPullRequest: boolean | null = null;
         shown.forEach(({state, status}, position) => {
@@ -203,10 +203,11 @@ export class SessionsCard implements Component {
                 this.#sessions.dismiss(id);
             },
             approve: request => {
-                if (allowBlocked(this.#island.hoverOpenedAt, Date.now())) return;
+                if (this.#guard.blocked(this.#island.hoverOpenedAt, Date.now())) return;
                 this.#sessions.decide(request, 'allow');
             },
             deny: request => {
+                if (this.#guard.blocked(null, Date.now())) return;
                 this.#sessions.decide(request, 'deny');
             },
         };

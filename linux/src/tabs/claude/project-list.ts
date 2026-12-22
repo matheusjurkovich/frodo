@@ -6,7 +6,7 @@ import {SegmentBar} from '../../shared/ui/segment-bar.js';
 
 class ProjectRow {
     readonly actor = row('frodo-project');
-    readonly #name = label('', 'frodo-project-name frodo-mono');
+    readonly #name = label('', 'frodo-project-name');
     readonly #bar = new SegmentBar();
     readonly #value = label('', 'frodo-project-value');
 

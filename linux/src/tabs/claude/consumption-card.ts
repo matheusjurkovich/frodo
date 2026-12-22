@@ -43,6 +43,7 @@ export class ConsumptionCard implements Component {
     constructor(transcripts: ConsumptionSource, provider: AiProvider) {
         this.#transcripts = transcripts;
         this.#projects = new ProjectList(provider);
+        this.#chart.actor.add_style_class_name(`frodo-chart-${provider}`);
         this.#period = new Segmented(
             ORDER.map(id => ({id, label: PERIODS[id].label})),
             this.#selected,

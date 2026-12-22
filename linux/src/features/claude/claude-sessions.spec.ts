@@ -11,6 +11,7 @@ import {
     parseHookEvent,
     parsePending,
     parseShortstat,
+    requestDetail,
     requestSummary,
     sessionMeta,
     stepFor,
@@ -214,6 +215,33 @@ describe('pedidos de permissão pendentes', () => {
         expect(summary).not.toContain('\n');
         expect(summary.length).toBe(40);
         expect(summary.endsWith('…')).toBeTrue();
+    });
+
+    it('guarda o comando inteiro, com as quebras de linha', () => {
+        const command = `echo "a" # nota\n${'x'.repeat(80)}`;
+        expect(parsePending('s1.r1.json', JSON.stringify({pid: 10, tool: 'Bash', since: 1, input: {tool_input: {command}}}))?.detail).toBe(
+            command,
+        );
+    });
+
+    it('guarda o caminho completo, o endereço ou nada', () => {
+        expect(requestDetail({tool_input: {command: ['bash', '-lc', 'ls']}})).toBe('bash -lc ls');
+        expect(requestDetail({tool_input: {file_path: '/home/eu/p/src/main.ts', content: 'x'}})).toBe('/home/eu/p/src/main.ts');
+        expect(requestDetail({tool_input: {path: '/home/eu/p'}})).toBe('/home/eu/p');
+        expect(requestDetail({tool_input: {url: 'https://exemplo.dev', prompt: 'x'}})).toBe('https://exemplo.dev');
+        expect(requestDetail('lixo')).toBeNull();
+    });
+
+    it('detalhe do pedido não troca o conteúdo pela descrição escrita pela IA', () => {
+        const input = {description: 'lista usuários', sql: 'DELETE FROM users'};
+        expect(requestDetail({tool_input: input})).toBe('{"description":"lista usuários","sql":"DELETE FROM users"}');
+        expect(requestDetail({tool_input: {command: 'rm -rf x', description: 'limpa'}})).toBe('rm -rf x');
+    });
+
+    it('ferramenta MCP mostra a entrada inteira', () => {
+        const input = {url: 'https://exemplo.dev', body: 'segredo'};
+        expect(requestDetail({tool_input: input}, 'mcp__api__post')).toBe('{"url":"https://exemplo.dev","body":"segredo"}');
+        expect(requestDetail({tool_input: {}}, 'mcp__api__post')).toBeNull();
     });
 
     it('rejeita nome fora do formato', () => {
