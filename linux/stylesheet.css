@@ -2,6 +2,7 @@
 .frodo-panel,
 .frodo-power-menu {
     font-family: 'Ubuntu', sans-serif;
+    font-weight: 500;
     color: #f4f4f5;
 }
 
@@ -11,9 +12,11 @@
     border-radius: 999px;
     min-height: 38px;
     padding: 0 16px 0 18px;
-    font-weight: 500;
+    font-weight: 600;
     font-size: 14px;
-    font-feature-settings: 'tnum';
+    font-feature-settings:
+        'tnum',
+        'liga' 0;
     transition-duration: 220ms;
 }
 
@@ -124,7 +127,7 @@
 }
 
 .frodo-pill-recording-time {
-    font-weight: 400;
+    font-weight: 500;
     color: #fca5a5;
 }
 
@@ -134,6 +137,10 @@
 
 .frodo-pill-waiting {
     border: 1px solid #5c4410;
+    border-radius: 24px;
+    min-height: 36px;
+    padding-top: 5px;
+    padding-bottom: 5px;
 }
 
 .frodo-pill-decision-allow {
@@ -250,13 +257,15 @@
 
 .frodo-clock {
     font-size: 14px;
-    font-weight: 500;
-    font-feature-settings: 'tnum';
+    font-weight: 600;
+    font-feature-settings:
+        'tnum',
+        'liga' 0;
 }
 
 .frodo-pill-date {
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 500;
     color: #a1a1aa;
 }
 
@@ -267,7 +276,7 @@
 
 .frodo-pill-count {
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 500;
 }
 
 .frodo-pill-status-icon {
@@ -292,6 +301,11 @@
     font-family: 'Ubuntu Mono', monospace;
 }
 
+.frodo-pill .frodo-mono,
+.frodo-panel .frodo-mono {
+    font-weight: 400;
+}
+
 .frodo-ring {
     width: 16px;
     height: 16px;
@@ -304,7 +318,9 @@
     padding: 10px;
     width: 878px;
     font-size: 14px;
-    font-feature-settings: 'tnum';
+    font-feature-settings:
+        'tnum',
+        'liga' 0;
 }
 
 .frodo-panel-backdrop {
@@ -326,8 +342,10 @@
 
 .frodo-header-clock {
     font-size: 18px;
-    font-weight: 500;
-    font-feature-settings: 'tnum';
+    font-weight: 600;
+    font-feature-settings:
+        'tnum',
+        'liga' 0;
 }
 
 .frodo-header-date {
@@ -366,7 +384,7 @@
     background-color: #232327;
     color: #e4e4e7;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-pill-icon {
@@ -400,7 +418,7 @@
 .frodo-pill-detail,
 .frodo-pill-percent {
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 500;
     color: #a1a1aa;
 }
 
@@ -449,12 +467,12 @@
 
 .frodo-pill-notification-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-pill-notification-body {
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 500;
     color: #a1a1aa;
 }
 
@@ -468,7 +486,7 @@
 
 .frodo-pill-span {
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 500;
     color: #d4d4d8;
 }
 
@@ -533,6 +551,11 @@
     font-size: 14px;
 }
 
+.frodo-pill-command {
+    max-width: 320px;
+    max-height: 72px;
+}
+
 .frodo-pill-detail-waiting {
     color: #fde68a;
 }
@@ -555,7 +578,7 @@
 .frodo-pill .frodo-pill-allow {
     border: 1px solid #fbbf24;
     color: #fde68a;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-pill .frodo-pill-pause {
@@ -580,8 +603,18 @@
 .frodo-pill .frodo-claude .frodo-dim,
 .frodo-pill .frodo-pill-ram .frodo-dim,
 .frodo-pill .frodo-rotating-value .frodo-dim {
-    font-weight: 400;
+    font-weight: 500;
     color: #d4d4d8;
+}
+
+.frodo-pill .frodo-dim.frodo-level-warn {
+    font-weight: 600;
+    color: #fbbf24;
+}
+
+.frodo-pill .frodo-dim.frodo-level-crit {
+    font-weight: 600;
+    color: #fca5a5;
 }
 
 .frodo-pill-eq-bar-0 {
@@ -634,7 +667,7 @@
 
 .frodo-pill-media-text {
     max-width: 180px;
-    font-weight: 400;
+    font-weight: 500;
     color: #d4d4d8;
 }
 
@@ -642,6 +675,14 @@
 .frodo-pill-ram {
     spacing: 4px;
     color: #d4d4d8;
+}
+
+.frodo-rotating-value {
+    min-width: 68px;
+}
+
+.frodo-pill-vertical .frodo-rotating-value {
+    min-width: 0;
 }
 
 .frodo-rotating-dot {
@@ -721,7 +762,7 @@
 
 .frodo-claude-name {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-tier-icon {
@@ -731,7 +772,7 @@
 
 .frodo-tier {
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     color: #d97757;
 }
 
@@ -750,7 +791,7 @@
 
 .frodo-meter-value {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-meter-note {
@@ -797,7 +838,7 @@
 
 .frodo-stat-value {
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-chart-head {
@@ -933,6 +974,25 @@
     color: #a1a1aa;
 }
 
+.frodo-button-ghost:focus,
+.frodo-tab:focus,
+.frodo-segmented-item:focus,
+.frodo-settings-nav-item:focus,
+.frodo-session-header:focus,
+.frodo-github-pr-toggle:focus,
+.frodo-spotify-row:focus,
+.frodo-collapsible-header:focus,
+.frodo-app:focus,
+.frodo-workspace-new:focus,
+.frodo-general .frodo-sound-menu .icon-button:focus,
+.frodo-general .quick-slider .slider-bin:focus,
+.frodo-mixer .slider:focus,
+.frodo-spotify .slider:focus,
+.frodo-calendar .pager-button:focus,
+.frodo-calendar .calendar-day:focus {
+    background-color: rgba(255, 255, 255, 0.04);
+}
+
 .frodo-segmented.frodo-filters {
     padding: 0;
     spacing: 6px;
@@ -960,8 +1020,9 @@
     spacing: 10px;
 }
 
-.frodo-empty-state.frodo-sessions-hint {
-    padding: 0 0 14px;
+.frodo-sessions-empty {
+    padding: 24px 0;
+    spacing: 6px;
     text-align: center;
 }
 
@@ -1012,7 +1073,7 @@
 
 .frodo-session-repo {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-session-status {
@@ -1167,6 +1228,10 @@
     background-color: #3f3f46;
 }
 
+.frodo-session-actions .frodo-button-control:active {
+    background-color: #52525b;
+}
+
 .frodo-session-open .frodo-track {
     background-color: #2f2f35;
 }
@@ -1194,7 +1259,7 @@
 
 .frodo-card-title {
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     color: #a1a1aa;
 }
 
@@ -1212,7 +1277,7 @@
 .frodo-notifications-title,
 .frodo-card-heading {
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 600;
     color: #f4f4f5;
 }
 
@@ -1265,6 +1330,7 @@
     spacing: 12px;
     border-radius: 12px;
     color: #f4f4f5;
+    font-weight: 500;
 }
 
 .frodo-power-item:hover,
@@ -1368,7 +1434,7 @@
     border: 1px solid #52525b;
     border-radius: 10px;
     color: #d4d4d8;
-    font-weight: 400;
+    font-weight: 500;
 }
 
 .frodo-pill-note {
@@ -1435,22 +1501,19 @@
     color: #a1a1aa;
 }
 
-.frodo-entry-name StLabel.hint-text {
-    color: #f4f4f5;
-}
-
 .frodo-entry-phrase StLabel.hint-text {
     font-family: 'Ubuntu', sans-serif;
+    font-weight: 500;
 }
 
 .frodo-general .quick-toggle-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-general .frodo-sound-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-integration-subtitle,
@@ -1498,7 +1561,11 @@
 .frodo-notification:focus,
 .frodo-app:focus,
 .frodo-workspace:focus,
-.frodo-workspace-new:focus {
+.frodo-workspace-new:focus,
+.frodo-general .quick-toggle-has-menu .quick-toggle-menu-button:focus,
+.frodo-calendar .pager-button:focus,
+.frodo-calendar .calendar-day:focus,
+.frodo-calendar .events-button:focus .event-box {
     box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 60%), 0.2);
 }
 
@@ -1506,12 +1573,11 @@
 .frodo-button-danger-confirm:focus,
 .frodo-switch:checked:focus,
 .frodo-position-cell:checked:focus,
-.frodo-general .quick-toggle:checked:focus {
-    box-shadow: inset 0 0 0 2px #ffffff;
-}
-
+.frodo-general .quick-toggle:checked:focus,
+.frodo-general .quick-toggle-has-menu .quick-toggle-menu-button:checked:focus,
+.frodo-calendar .calendar-day:selected:focus,
 .frodo-button-allow:focus {
-    box-shadow: inset 0 0 0 2px #1a1405;
+    box-shadow: inset 0 0 0 2px #ffffff;
 }
 
 .frodo-button-light:focus,
@@ -1527,6 +1593,10 @@
 
 .frodo-button-ghost:hover {
     background-color: rgba(255, 255, 255, 0.08);
+}
+
+.frodo-button-ghost:active {
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .frodo-button-ghost:checked {
@@ -1548,6 +1618,10 @@
 
 .frodo-button-control:hover {
     background-color: #2f2f35;
+}
+
+.frodo-button-control:active {
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .frodo-button-control:checked {
@@ -1600,6 +1674,26 @@
     background-color: #fde68a;
 }
 
+.frodo-button-primary:active {
+    background-color: st-darken(-st-accent-color, 6%);
+}
+
+.frodo-button-light:active {
+    background-color: #d4d4d8;
+}
+
+.frodo-button-danger:active {
+    background-color: #3a1c1c;
+}
+
+.frodo-button-danger-confirm:active {
+    background-color: #b42318;
+}
+
+.frodo-button-allow:active {
+    background-color: #f59e0b;
+}
+
 .frodo-panel .frodo-button-control:insensitive,
 .frodo-panel .frodo-button-ghost:insensitive {
     color: #71717a;
@@ -1645,7 +1739,7 @@
     min-height: 36px;
     padding: 0 14px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-button-content {
@@ -1660,7 +1754,7 @@
     padding: 1px 8px;
     border-radius: 999px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-chip-neutral {
@@ -1840,6 +1934,7 @@
 .frodo-general .quick-toggle-subtitle {
     font-size: 12px;
     color: #a1a1aa;
+    font-weight: 500;
 }
 
 .frodo-general .quick-toggle:checked .quick-toggle-subtitle {
@@ -2018,12 +2113,12 @@
 
 .frodo-general .quick-toggle-menu .header .title {
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-general .quick-toggle-menu .header .subtitle {
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 500;
     color: #a1a1aa;
 }
 
@@ -2032,6 +2127,7 @@
     spacing: 12px;
     border-radius: 12px;
     font-size: 14px;
+    font-weight: 500;
 }
 
 .frodo-general .quick-toggle-menu .device-subtitle {
@@ -2112,7 +2208,7 @@
 
 .frodo-media-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-media-subtitle {
@@ -2161,7 +2257,7 @@
 
 .frodo-more-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-more-summary {
@@ -2197,7 +2293,7 @@
 
 .frodo-collapsible-count {
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 500;
     color: #a1a1aa;
 }
 
@@ -2243,6 +2339,10 @@
 
 .frodo-app:hover {
     background-color: rgba(255, 255, 255, 0.08);
+}
+
+.frodo-app:active {
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .frodo-app-content {
@@ -2297,7 +2397,7 @@
     background-color: transparent;
     color: #f4f4f5;
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-calendar .pager-button {
@@ -2322,7 +2422,7 @@
     background-color: transparent;
     color: #a1a1aa;
     font-size: 12px;
-    font-weight: 400;
+    font-weight: 500;
 }
 
 .frodo-calendar .calendar-day {
@@ -2335,7 +2435,7 @@
     background-color: transparent;
     color: #f4f4f5;
     font-size: 14px;
-    font-weight: 400;
+    font-weight: 500;
 }
 
 .frodo-calendar .calendar-day.frodo-past {
@@ -2369,7 +2469,11 @@
     padding: 6px 0 8px;
     color: #f4f4f5;
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 600;
+}
+
+.frodo-calendar .events-list {
+    spacing: 10px;
 }
 
 .frodo-calendar .event-box {
@@ -2386,11 +2490,12 @@
 .frodo-calendar .event-summary {
     color: #f4f4f5;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-calendar .event-time {
     font-size: 12px;
+    font-weight: 500;
 }
 
 .frodo-calendar .event-placeholder {
@@ -2409,7 +2514,7 @@
     min-height: 32px;
     padding: 0 12px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-notification-scroll {
@@ -2456,7 +2561,7 @@
 
 .frodo-notification-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-notification-body {
@@ -2541,7 +2646,7 @@
 
 .frodo-workspace-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-workspace-apps {
@@ -2660,6 +2765,8 @@
     color: transparent;
 }
 
+.frodo-surface-glass .frodo-mixer .slider:focus,
+.frodo-surface-glass .frodo-spotify .slider:focus,
 .frodo-surface-glass .frodo-settings-nav-item:hover,
 .frodo-surface-glass .frodo-notification:hover,
 .frodo-surface-glass .frodo-calendar .events-button:hover .event-box,
@@ -2670,6 +2777,7 @@
 
 .frodo-surface-glass .frodo-button-ghost:checked,
 .frodo-surface-glass .frodo-spotify-toggle-on,
+.frodo-surface-glass .frodo-spotify-toggle-on:focus,
 .frodo-surface-glass .frodo-button-control:hover,
 .frodo-surface-glass .frodo-segmented-indicator,
 .frodo-surface-glass .frodo-position-cell,
@@ -2685,6 +2793,7 @@
     background-color: rgba(255, 255, 255, 0.08);
 }
 
+.frodo-surface-glass .frodo-button-control:active,
 .frodo-surface-glass .frodo-position-cell:hover,
 .frodo-surface-glass .frodo-github-actions .frodo-button-control:hover,
 .frodo-surface-glass .frodo-session-actions .frodo-button-control:hover,
@@ -2692,6 +2801,8 @@
     background-color: rgba(255, 255, 255, 0.14);
 }
 
+.frodo-surface-glass .frodo-session-actions .frodo-button-control:active,
+.frodo-surface-glass .frodo-github-actions .frodo-button-control:active,
 .frodo-surface-glass .frodo-switch:hover {
     background-color: rgba(255, 255, 255, 0.2);
 }
@@ -2855,7 +2966,7 @@
 .frodo-settings-group-title {
     margin-left: 4px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     color: #a1a1aa;
 }
 
@@ -2894,7 +3005,7 @@
 }
 
 .frodo-settings-line-strong {
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-settings-subtitle,
@@ -3101,7 +3212,7 @@
 
 .frodo-overview-name {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-overview-summary {
@@ -3186,7 +3297,7 @@
 
 .frodo-perf-value {
     font-size: 24px;
-    font-weight: 500;
+    font-weight: 600;
     color: #f4f4f5;
 }
 
@@ -3328,7 +3439,7 @@
 
 .frodo-perf-name {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: #f4f4f5;
 }
 
@@ -3419,7 +3530,6 @@
     spacing: 8px;
 }
 
-.frodo-settings-group-card > .frodo-github-token,
 .frodo-github-repo-box {
     padding: 10px 16px;
     spacing: 8px;
@@ -3462,16 +3572,6 @@
 .frodo-github-error {
     font-size: 12px;
     color: #fca5a5;
-}
-
-.frodo-github-state {
-    spacing: 12px;
-    padding: 24px 0;
-}
-
-.frodo-github-state-text {
-    font-size: 14px;
-    color: #d4d4d8;
 }
 
 .frodo-github-pr {
@@ -3518,7 +3618,7 @@
 
 .frodo-github-pr-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: #f4f4f5;
 }
 
@@ -3530,7 +3630,7 @@
     padding: 1px 8px;
     border-radius: 999px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-github-detail {
@@ -3547,7 +3647,7 @@
 
 .frodo-github-box-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-github-box-body {
@@ -3576,7 +3676,7 @@
     padding: 1px 8px;
     border-radius: 999px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     background-color: #17171a;
 }
 
@@ -3608,13 +3708,17 @@
     background-color: #3f3f46;
 }
 
+.frodo-github-actions .frodo-button-control:active {
+    background-color: #52525b;
+}
+
 .frodo-github-account {
     spacing: 10px;
 }
 
 .frodo-github-login {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-github-avatar {
@@ -3738,7 +3842,7 @@
 
 .frodo-mixer-app-name {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-mixer-bars {
@@ -3787,7 +3891,7 @@
 .frodo-mixer .slider:hover,
 .frodo-spotify .slider,
 .frodo-spotify .slider:hover {
-    height: 16px;
+    height: 24px;
     color: -st-accent-color;
     -slider-handle-radius: 8px;
     -barlevel-height: 7px;
@@ -3797,7 +3901,7 @@
 
 .frodo-mixer .slider:focus,
 .frodo-spotify .slider:focus,
-.frodo-general .slider:focus {
+.frodo-general .quick-slider .slider-bin:focus {
     border-radius: 999px;
     box-shadow: inset 0 0 0 2px st-transparentize(st-mix(-st-accent-color, #ffffff, 60%), 0.2);
 }
@@ -3857,7 +3961,7 @@
 
 .frodo-mixer-recorder-name {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-mixer-recorder-state {
@@ -3874,7 +3978,7 @@
     min-height: 32px;
     padding: 0 12px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-general .quick-toggle-menu .frodo-fault-banner-slot {
@@ -3925,7 +4029,7 @@
 
 .frodo-fault-banner-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-fault-banner-danger .frodo-fault-banner-title {
@@ -3953,7 +4057,7 @@
     min-height: 36px;
     padding: 0 14px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-fault-banner-primary {
@@ -4007,7 +4111,7 @@
 .frodo-fault-banner-confirm-yes {
     background-color: #b42318;
     color: #ffffff;
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .frodo-fault-banner-confirm-no:hover {
@@ -4073,6 +4177,11 @@
     padding-left: 52px;
 }
 
+.frodo-spotify-tracks-note {
+    padding: 4px 8px 8px;
+    spacing: 8px;
+}
+
 .frodo-spotify-playlist-line {
     spacing: 4px;
 }
@@ -4111,7 +4220,7 @@
 
 .frodo-spotify-row-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: #f4f4f5;
 }
 
@@ -4174,7 +4283,7 @@
 
 .frodo-spotify-now-title {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: #f4f4f5;
 }
 
@@ -4182,7 +4291,8 @@
     spacing: 6px;
 }
 
-.frodo-spotify-toggle-on {
+.frodo-spotify-toggle-on,
+.frodo-spotify-toggle-on:focus {
     background-color: #26262b;
     color: st-mix(-st-accent-color, #ffffff, 70%);
 }
@@ -4208,34 +4318,34 @@
     icon-size: 16px;
 }
 
-.frodo-spotify-gate {
+.frodo-gate {
     padding: 48px 24px 56px;
     spacing: 12px;
     text-align: center;
 }
 
-.frodo-tile-neutral.frodo-spotify-gate-tile {
+.frodo-tile-neutral.frodo-gate-tile {
     width: 56px;
     height: 56px;
     border-radius: 14px;
 }
 
-.frodo-spotify-gate-tile StIcon {
+.frodo-gate-tile StIcon {
     icon-size: 28px;
 }
 
-.frodo-spotify-gate-title {
+.frodo-gate-title {
     font-size: 18px;
-    font-weight: 500;
+    font-weight: 600;
     color: #f4f4f5;
 }
 
-.frodo-spotify-gate-body {
+.frodo-gate-body {
     font-size: 14px;
     color: #d4d4d8;
 }
 
-.frodo-spotify-gate-buttons {
+.frodo-gate-buttons {
     spacing: 8px;
 }
 

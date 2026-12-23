@@ -6,6 +6,7 @@ import {TAB_IDS} from '../settings/schema-values.const.js';
 import type {TabId} from '../settings/schema-values.types.js';
 import type {FrodoSettings} from '../settings/frodo-settings.js';
 import {Disposables} from '../shared/disposables.js';
+import {revealScroll} from '../shared/geometry.js';
 import {SPRING} from '../shared/spring.const.js';
 import {column} from '../shared/ui/layout.js';
 import {morphSize, settle, slideIn, slideOut} from '../shared/ui/motion.js';
@@ -18,6 +19,7 @@ import {SettingsPage} from '../tabs/settings/settings-page.js';
 import {TabBar} from './tab-bar.js';
 import {createTabPages} from './tab-pages.js';
 import {IdleView} from '../pill/idle-view.js';
+import {FADE_PX} from './panel-content.const.js';
 import type {PanelView, PanelDependencies} from './panel-content.types.js';
 
 export class PanelContent {
@@ -74,8 +76,8 @@ export class PanelContent {
             close: () => {
                 island.close();
             },
-            grabKeyboard: focus => {
-                island.grabKeyboard(focus);
+            grabKeyboard: (focus, onEscape) => {
+                island.grabKeyboard(focus, onEscape);
             },
             overlay: island.overlay,
             scroll: this.#scroll.vadjustment,
@@ -104,7 +106,8 @@ export class PanelContent {
         });
         for (const page of this.#pages.values()) this.#stack.add_child(page.actor);
         this.#stack.add_child(this.#settingsPage.actor);
-        for (const page of this.#allActors()) page.set({y_align: Clutter.ActorAlign.START, y_expand: true});
+        for (const page of this.#allActors())
+            page.set({y_align: Clutter.ActorAlign.START, y_expand: true, request_mode: Clutter.RequestMode.HEIGHT_FOR_WIDTH});
         this.actor.clip_to_allocation = true;
         this.actor.add_child(this.#header.actor);
         this.actor.add_child(this.#scroll);
@@ -137,6 +140,30 @@ export class PanelContent {
         this.#disposables.add(sessions.on('changed', sessionsBadge));
         sessionsBadge();
         this.#syncTabs();
+
+        const fade = new Clutter.Margin({bottom: FADE_PX});
+        this.#disposables.signal(
+            this.#scroll,
+            this.#scroll.connect_after('style-changed', () => {
+                this.#scroll.update_fade_effect(fade);
+            }),
+        );
+        this.#disposables.signal(
+            global.stage,
+            global.stage.connect('notify::key-focus', () => {
+                this.#revealFocus();
+            }),
+        );
+    }
+
+    #revealFocus(): void {
+        const focus = global.stage.key_focus;
+        if (!focus || !this.#stack.contains(focus) || this.#settingsPage.pins(focus)) return;
+        focus.get_allocation_box();
+        const adjustment = this.#scroll.vadjustment;
+        const start = focus.get_transformed_position()[1] - this.#scroll.get_transformed_position()[1] + adjustment.value;
+        const top = this.#view.kind === 'settings' ? this.#settingsPage.pinnedHeight : 0;
+        adjustment.value = revealScroll(adjustment.value, {start, end: start + focus.height}, adjustment.page_size, {top, bottom: FADE_PX});
     }
 
     show(view: PanelView, animate = false): void {
@@ -222,7 +249,7 @@ export class PanelContent {
     #syncTabs(): void {
         const visible = visibleTabs(this.#settings.hiddenTabs, this.#settings.tabOrder);
         this.#tabBar.setVisible(visible);
-        this.show(this.#view.kind === 'tab' ? {kind: 'tab', tab: tabToOpen(this.#view.tab, visible)} : this.#view);
+        if (this.#view.kind === 'tab') this.show({kind: 'tab', tab: tabToOpen(this.#view.tab, visible)});
     }
 
     destroy(): void {

@@ -1,5 +1,5 @@
 import {BAR_MIN, BAR_FULL} from './geometry.const.js';
-import type {HorizontalAlign, Rect, EdgeSpan} from './geometry.types.js';
+import type {HorizontalAlign, Inset, Rect, EdgeSpan, Span} from './geometry.types.js';
 
 export function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(value, max));
@@ -50,4 +50,10 @@ export function pinnedOffset(scrolled: number, start: number, room: number): num
 
 export function fitInside(natural: number, outerTarget: number, outerFrom: number, innerFrom: number): number {
     return Math.min(natural, outerTarget - (outerFrom - innerFrom));
+}
+
+export function revealScroll(value: number, item: Span, page: number, inset: Inset): number {
+    const highest = item.start - inset.top;
+    const lowest = item.end + inset.bottom - page;
+    return value > highest ? highest : Math.max(value, Math.min(lowest, highest));
 }

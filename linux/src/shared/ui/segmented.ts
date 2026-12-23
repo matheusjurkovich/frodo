@@ -34,7 +34,7 @@ export class Segmented<T extends string> extends Emitter<{changed: [T]}> {
                 },
                 {checked: id === selected, y_align: Clutter.ActorAlign.CENTER, accessible_name: text},
             );
-            this.#items.set(id, {button, count});
+            this.#items.set(id, {button, count, text});
         }
         const buttons = [...this.#items.values()].map(({button}) => button);
         if (wrap) {
@@ -51,10 +51,11 @@ export class Segmented<T extends string> extends Emitter<{changed: [T]}> {
     }
 
     setCounts(counts: Partial<Record<T, number>>): void {
-        for (const [id, {count}] of this.#items) {
+        for (const [id, {button, count, text}] of this.#items) {
             const value = counts[id];
             count.visible = typeof value === 'number';
             count.text = typeof value === 'number' ? value.toLocaleString('pt-BR') : '';
+            button.accessible_name = typeof value === 'number' ? `${text}, ${count.text}` : text;
         }
         this.#wrap?.reflow();
     }

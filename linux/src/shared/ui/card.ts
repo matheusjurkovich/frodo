@@ -21,6 +21,18 @@ export function emptyState(text: string): St.Label {
     return new St.Label({text, style_class: 'frodo-empty-state', x_expand: true, x_align: Clutter.ActorAlign.CENTER});
 }
 
+export function gate(icon: St.Icon, title: St.Label, body: St.Label, buttons: readonly St.Button[]): St.BoxLayout {
+    const box = column('frodo-gate');
+    const tile = new St.Bin({style_class: 'frodo-tile-neutral frodo-gate-tile', child: icon});
+    const actions = row('frodo-gate-buttons');
+    for (const button of buttons) actions.add_child(button);
+    for (const child of [tile, title, body, actions]) {
+        child.x_align = Clutter.ActorAlign.CENTER;
+        box.add_child(child);
+    }
+    return box;
+}
+
 export function backHeader(title: string, onBack: () => void): St.BoxLayout {
     const header = row('frodo-back-header');
     const back = textButton('Voltar', onBack, 'control', frodoIcon('arrow-left'));
