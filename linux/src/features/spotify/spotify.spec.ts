@@ -17,8 +17,10 @@ import {
     parseSearch,
     pickImage,
     playBody,
+    playlistNote,
     playTargetFor,
     isPlayingTarget,
+    savedSubtitle,
     searchUrl,
     withPatch,
 } from './spotify.js';
@@ -140,6 +142,21 @@ describe('regra pura do Spotify', () => {
         expect(saved.total).toBe(321);
         expect(saved.tracks.map(item => item.uri)).toEqual(['spotify:track:t1']);
         expect(parseSavedTracks(null)).toEqual({tracks: [], total: 0});
+    });
+
+    it('curtidas dizem quantas tocam quando passam do limite', () => {
+        expect(savedSubtitle(50)).toBe('50 faixas');
+        expect(savedSubtitle(128)).toBe('128 faixas · toca as 50 mais recentes');
+    });
+
+    it('playlist maior que o limite avisa que a lista mostrada é parcial', () => {
+        expect(playlistNote(50, 50)).toBeNull();
+        expect(playlistNote(1234, 50)).toBe('Aqui aparecem as 50 primeiras de 1.234 faixas. Ao tocar, a playlist vai até o fim.');
+    });
+
+    it('playlist sem faixa para mostrar diz se está vazia ou se o Spotify não entrega a lista', () => {
+        expect(playlistNote(0, 0)).toBe('Esta playlist está vazia.');
+        expect(playlistNote(12, 0)).toBe('O Spotify não mostra as faixas desta playlist.');
     });
 
     it('a faixa traz os artistas, para a atividade de música mostrar', () => {

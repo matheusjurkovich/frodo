@@ -10,11 +10,13 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {islandMenu} from '../../shared/ui/island-menu.js';
 import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
+import type {DeviceHeading} from './device-heading.types.js';
 import type {DeviceChoice} from './device-picker.types.js';
 
 export class DevicePicker implements Component {
     readonly actor = card('frodo-spotify-devices');
     readonly #button: St.Button;
+    readonly #title = label('', 'frodo-card-title');
     readonly #name = label('', 'frodo-spotify-row-title');
     readonly #menu: PopupMenu.PopupMenu;
     readonly #disposables = new Disposables();
@@ -29,7 +31,7 @@ export class DevicePicker implements Component {
         });
         const text = column('frodo-spotify-row-text');
         text.x_expand = true;
-        text.add_child(label('Tocando em', 'frodo-card-title'));
+        text.add_child(this.#title);
         text.add_child(this.#name);
         const caret = new St.Icon({gicon: frodoIcon('expand'), style_class: 'frodo-mixer-device-caret'});
         caret.y_align = Clutter.ActorAlign.CENTER;
@@ -56,9 +58,10 @@ export class DevicePicker implements Component {
         this.#menu = islandMenu(island, this.#button, 1, this.#disposables, ['frodo-power-menu', 'frodo-mixer-device-menu']);
     }
 
-    set device(name: string) {
+    show({title, name}: DeviceHeading): void {
+        this.#title.text = title;
         this.#name.text = name;
-        this.#button.accessible_name = `Tocando em ${name}`;
+        this.#button.accessible_name = `${title} ${name}`;
     }
 
     destroy(): void {

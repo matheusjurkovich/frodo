@@ -138,6 +138,11 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
         this.emit('changed');
     }
 
+    #startLoading(): void {
+        this.#status = 'loading';
+        this.emit('changed');
+    }
+
     async #cycle(): Promise<void> {
         const run = ++this.#run;
         this.#busy = true;
@@ -163,16 +168,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
             if (this.#status !== 'bad-token') this.#idle('signed-out');
             return;
         }
-        if (
-            this.#status !== 'ok' &&
-            this.#status !== 'offline' &&
-            this.#status !== 'error' &&
-            this.#status !== 'loading' &&
-            this.#status !== 'bad-token'
-        ) {
-            this.#status = 'loading';
-            this.emit('changed');
-        }
+        if (this.#status === 'disabled' || this.#status === 'no-repos') this.#startLoading();
         const stored = this.#token ?? (await this.#backend.token(settings.githubAuth).catch(() => null));
         if (!current()) return;
         const token = stored === '' ? null : stored;
@@ -182,6 +178,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
             this.#idle('signed-out');
             return;
         }
+        if (this.#status === 'signed-out') this.#startLoading();
         let login: string;
         let found: PullRequest[];
         let complete: boolean;

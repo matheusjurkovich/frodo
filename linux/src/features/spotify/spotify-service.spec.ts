@@ -368,6 +368,25 @@ describe('SpotifyService', () => {
         expect(backend.paths()).not.toContain('/me/player/play?device_id=d4');
     });
 
+    it('aviso fechado volta quando o mesmo erro acontece de novo', async () => {
+        const failing: LocalPlayer = {ready: true, deviceName: 'frodo', start: () => Promise.resolve(false), control: () => false};
+        backend.route = call => {
+            if (call.url.includes('/me/player/play')) return ok({error: {status: 404, reason: 'NO_ACTIVE_DEVICE'}}, 404);
+            return ok(call.url.endsWith('/me/player/devices') ? {devices: []} : null);
+        };
+        const created = await ready(failing);
+        await created.play({kind: 'tracks', uris: ['spotify:track:1']});
+        const changed = jasmine.createSpy('changed');
+        created.on('changed', changed);
+        created.dismissNotice();
+        expect(created.notice).toBeNull();
+        expect(changed).toHaveBeenCalledTimes(1);
+        created.dismissNotice();
+        expect(changed).toHaveBeenCalledTimes(1);
+        await created.play({kind: 'tracks', uris: ['spotify:track:1']});
+        expect(created.notice).toBe(NO_DEVICE);
+    });
+
     it('play sem dispositivo ativo usa o frodo já ligado sem ligar de novo', async () => {
         let started = 0;
         const local: LocalPlayer = {
