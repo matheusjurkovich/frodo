@@ -73,11 +73,6 @@ public func formatSpan(_ seconds: Double) -> String {
     return minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(pad(minutes % 60)) min"
 }
 
-public func homeRelative(_ path: String, home: String) -> String {
-    if path == home { return "~" }
-    return path.hasPrefix("\(home)/") ? "~\(path.dropFirst(home.count))" : path
-}
-
 public func ellipsize(_ text: String, max: Int) -> String {
     text.count <= max ? text : "\(text.prefix(max - 1))…"
 }

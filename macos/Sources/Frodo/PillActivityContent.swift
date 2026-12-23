@@ -14,16 +14,16 @@ struct NotificationContent: View {
 }
 
 struct PermissionContent: View {
-    let services: FrodoServices
     let session: SessionState
     let request: PendingRequest
+    let decide: (PendingRequest, Decision) -> Void
 
     var body: some View {
         PillStack(spacing: 10) {
             PillCircle(icon: session.provider.rawValue, family: .warn)
-            PillLines(text: permissionText(session, request), family: .warn, titleFont: Theme.Font.monoBody(), maxWidth: 280)
-            TextButton(title: "Negar", kind: .outlineDanger, height: Theme.Size.pillButton) { services.sessions.decide(request, .deny) }
-            TextButton(title: "Permitir uma vez", kind: .outlineWarn, height: Theme.Size.pillButton) { services.sessions.decide(request, .allow) }
+            PillLines(text: permissionText(session, request), family: .warn, titleFont: Theme.Font.monoBody(), titleLines: 4, maxWidth: 320)
+            TextButton(title: "Negar", kind: .outlineDanger, height: Theme.Size.pillButton) { decide(request, .deny) }
+            TextButton(title: "Permitir uma vez", kind: .outlineWarn, height: Theme.Size.pillButton) { decide(request, .allow) }
         }
     }
 }
@@ -37,7 +37,8 @@ struct DecisionContent: View {
         PillStack(spacing: 10) {
             FrodoIcon(name: allowed ? "check" : "close", size: 16, color: allowed ? Theme.ok : Theme.textSecondary)
             Text(text.title).font(Theme.Font.body(.medium)).foregroundStyle(Theme.text).lineLimit(1)
-            Text(text.detail).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1)
+            if let command = text.command { Text(command).font(Theme.Font.mono()).foregroundStyle(Theme.textSecondary).lineLimit(1) }
+            if let detail = text.detail { Text(detail).font(Theme.Font.label()).foregroundStyle(Theme.textSecondary).lineLimit(1) }
         }
     }
 }

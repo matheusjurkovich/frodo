@@ -72,12 +72,4 @@ struct FormatTests {
         #expect(formatTimer(secondsSince(now.addingTimeInterval(5), now: now)) == "0:00")
         #expect(formatTimer(secondsSince(Date(timeIntervalSince1970: .nan), now: now)) == "0:00")
     }
-
-    @Test("troca a home por ~ só quando o caminho está dentro dela")
-    func homeRelativePath() {
-        #expect(homeRelative("/Users/eu", home: "/Users/eu") == "~")
-        #expect(homeRelative("/Users/eu/p/loja", home: "/Users/eu") == "~/p/loja")
-        #expect(homeRelative("/Users/eunice/p", home: "/Users/eu") == "/Users/eunice/p")
-        #expect(homeRelative("/srv/loja", home: "/Users/eu") == "/srv/loja")
-    }
 }

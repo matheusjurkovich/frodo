@@ -40,12 +40,13 @@ struct IslandRootView: View {
     var onOpenTab: (TabId) -> Void = { _ in }
 
     @State private var contentHeight: CGFloat = 400
+    @State private var allowGuard = AllowGuard()
     @Environment(\.glassEnabled) private var glassEnabled
 
     var body: some View {
         let _ = services.revisions.settings
         let size = model.targetSize
-        let radius = model.isOpen ? Theme.Radius.island : min(min(size.width, size.height) / 2, model.position.isSideEdge ? 24 : 26)
+        let radius = model.isOpen ? Theme.Radius.island : pillRadius(size, tall: Theme.Radius.pillTall)
         ZStack(alignment: model.position.alignment) {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Theme.island)
@@ -76,9 +77,18 @@ struct IslandRootView: View {
         return Theme.colors(for: family).border
     }
 
+    private var shownRequest: String? {
+        requestPlace(model.activity, isOpen: model.isOpen, presence: model.presence, peeking: model.peek != nil, position: model.position)
+    }
+
+    private func decide(_ request: PendingRequest, _ decision: Decision) {
+        if allowGuard.blocked(at: ProcessInfo.processInfo.systemUptime) { return }
+        services.sessions.decide(request, decision)
+    }
+
     private var pillLayer: some View {
         ZStack {
-            PillContent(services: services, activity: model.activity, peek: model.peek, vertical: model.position.isSideEdge, openTab: onOpenTab)
+            PillContent(services: services, activity: model.activity, peek: model.peek, vertical: model.position.isSideEdge, openTab: onOpenTab, decide: { decide($0, $1) })
                 .id(model.subjectToken)
                 .reportSize { size in if size != .zero { model.pillSize = CGSize(width: size.width, height: max(Theme.Size.pillHeight, size.height)) } }
                 .transition(.asymmetric(
@@ -92,6 +102,7 @@ struct IslandRootView: View {
         .allowsHitTesting(!model.isOpen)
         .contentShape(Rectangle())
         .onTapGesture(perform: onToggle)
+        .onChange(of: shownRequest, initial: true) { _, place in allowGuard.place(place, at: ProcessInfo.processInfo.systemUptime) }
         .animation(model.isOpen ? Motion.fadeOut : Motion.pillReturn, value: model.isOpen)
     }
 

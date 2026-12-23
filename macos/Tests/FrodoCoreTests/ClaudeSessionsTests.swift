@@ -130,6 +130,13 @@ struct SessionStateMachineTests {
         #expect(nextState(previous: done, event: event("Notification", ["notification_type": .string("idle_prompt")]), at: at.addingTimeInterval(60))?.updatedAt == at)
     }
 
+    @Test("sessão que parou sem usar ferramenta não fica com o passo Pensando")
+    func restWithoutToolClearsThinking() {
+        let thinking = nextState(previous: nil, event: event("UserPromptSubmit", ["prompt": .string("oi")]), at: at)
+        #expect(nextState(previous: thinking, event: event("Stop"), at: at)?.step == "")
+        #expect(nextState(previous: thinking, event: event("Notification", ["notification_type": .string("idle_prompt")]), at: at)?.step == "")
+    }
+
     @Test("since guarda o início do status e só muda quando o status muda")
     func sinceKeepsStatusStartAndOnlyChangesWithStatus() {
         let started = nextState(previous: nil, event: event("UserPromptSubmit", ["prompt": .string("oi")]), at: at)
@@ -150,6 +157,16 @@ struct SessionStateMachineTests {
         #expect(stepFor(tool: "Grep", input: ["pattern": .string("TODO")]) == "Grep TODO")
         #expect(stepFor(tool: "Agent", input: ["description": .string("Revisar PR")]) == "Agent Revisar PR")
         #expect(stepFor(tool: "Mystery", input: [:]) == "Mystery")
+        #expect(stepFor(tool: "mcp__github__create_issue", input: [:]) == "create_issue (github)")
+        #expect(stepFor(tool: "mcp__github__search", input: ["query": .string("ilha")]) == "search (github) ilha")
+    }
+
+    @Test("nome da ferramenta MCP começa pela ação e mostra o servidor")
+    func labelsMcpTool() {
+        #expect(toolLabel("mcp__claude_ai_Google_Calendar__create_event") == "create_event (claude_ai_Google_Calendar)")
+        #expect(toolLabel("mcp__api__get__all") == "get__all (api)")
+        #expect(toolLabel("Bash") == "Bash")
+        #expect(toolLabel("mcp__api") == "mcp__api")
     }
 
     @Test("ignora arquivos inválidos")
@@ -245,13 +262,39 @@ struct PendingFilesTests {
         #expect(requestSummary(json(#"{"tool_input":{"command":" \n"}}"#), tool: "Bash") == "Bash")
     }
 
-    @Test("junta quebras de linha e corta comando longo")
-    func summaryJoinsLinesAndCuts() {
-        let long = String(repeating: "x", count: 80)
-        let summary = requestSummary(.object(["tool_input": .object(["command": .string("echo a\n\(long)")])]), tool: "Bash")
-        #expect(summary.hasPrefix("echo a xxx"))
-        #expect(summary.count == 40)
+    @Test("resume ferramenta MCP pela ação, mesmo com caminho ou comando na entrada")
+    func summarizesMcpTool() {
+        #expect(requestSummary(json(#"{"tool_input":{}}"#), tool: "mcp__github__create_issue") == "create_issue (github)")
+        #expect(requestSummary(json(#"{"tool_input":{"path":"/p/a.ts","command":"ls"}}"#), tool: "mcp__fs__delete_file") == "delete_file (fs)")
+        let long = requestSummary(nil, tool: "mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__update")
+        #expect(long == "update (1a59c906-04da-521d-bda7-7f71b9f…")
+    }
+
+    @Test("WebFetch mostra o endereço")
+    func summarizesAddress() {
+        let input = json(#"{"tool_input":{"url":"https://gnome.org/a","prompt":"resuma"}}"#)
+        #expect(requestSummary(input, tool: "WebFetch") == "https://gnome.org/a")
+        let long = "https://gnome.org/\(String(repeating: "x", count: 200))"
+        let summary = requestSummary(.object(["tool_input": .object(["url": .string(long)])]), tool: "WebFetch")
+        #expect(summary.count == 120)
         #expect(summary.hasSuffix("…"))
+    }
+
+    @Test("junta quebras de linha e mostra o comando inteiro até 120 caracteres")
+    func summaryJoinsLinesAndKeepsWholeCommand() {
+        func summary(_ command: String) -> String {
+            requestSummary(.object(["tool_input": .object(["command": .string(command)])]), tool: "Bash")
+        }
+        #expect(summary("npm --prefix linux ci\n  npm --prefix linux run check ") == "npm --prefix linux ci npm --prefix linux run check")
+        let whole = String(repeating: "x", count: 120)
+        #expect(summary(whole) == whole)
+        #expect(summary(whole + "y") == String(repeating: "x", count: 119) + "…")
+    }
+
+    @Test("nome de arquivo longo é cortado em 40 caracteres")
+    func summaryCutsFileName() {
+        let path = "/p/\(String(repeating: "x", count: 80))"
+        #expect(requestSummary(.object(["tool_input": .object(["file_path": .string(path)])]), tool: "Edit").count == 40)
     }
 
     @Test("rejeita nome fora do formato")

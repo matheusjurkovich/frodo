@@ -82,3 +82,22 @@ struct PositionSettingsTests {
         #expect(settings.position == .topCenter)
     }
 }
+
+@Suite("raio da pílula")
+struct PillRadiusTests {
+    @Test("a pílula que cresce para mais linhas fica com o raio de pílula alta")
+    func tallPill() {
+        for height in [CGFloat(65), 82, 99] {
+            #expect(pillRadius(CGSize(width: 640, height: height), tall: 24) == 24)
+        }
+        #expect(pillRadius(CGSize(width: 340, height: 300), tall: 24) == 24)
+    }
+
+    @Test("repouso, pedido de uma linha e lingueta são redondos de ponta a ponta")
+    func roundPill() {
+        #expect(pillRadius(CGSize(width: 640, height: 48), tall: 24) == 24)
+        #expect(pillRadius(CGSize(width: 220, height: 40), tall: 24) == 20)
+        #expect(pillRadius(CGSize(width: 120, height: 8), tall: 24) == 4)
+        #expect(pillRadius(CGSize(width: 8, height: 120), tall: 24) == 4)
+    }
+}

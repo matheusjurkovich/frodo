@@ -138,7 +138,8 @@ public struct ContextUsage: Equatable, Sendable {
 }
 
 private let contextWarnFraction = 0.85
-private let summaryChars = 40
+private let commandChars = 120
+private let nameChars = 40
 
 func safePositiveInteger(_ value: JSONValue?) -> Int? {
     guard case let .number(number)? = value, number.isFinite, number == number.rounded(), number > 0, number < 9_007_199_254_740_992 else { return nil }
@@ -173,12 +174,19 @@ public func parseShortstat(_ text: String) -> DiffStat? {
     return DiffStat(files: Int(files.1) ?? 0, added: added, removed: removed)
 }
 
+func shortToolLabel(_ tool: String) -> String {
+    ellipsize(toolLabel(tool), max: nameChars)
+}
+
 public func requestSummary(_ input: JSONValue?, tool: String) -> String {
+    if tool.hasPrefix("mcp__") { return shortToolLabel(tool) }
     let command = input?.field("tool_input", "command")
     let line = (command?.array?.compactMap(\.string).joined(separator: " ") ?? command?.string ?? "")
         .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    if !line.isEmpty { return ellipsize(line, max: commandChars) }
     let path = input?.field("tool_input", "file_path")?.nonEmptyString ?? input?.field("tool_input", "path")?.nonEmptyString
-    return ellipsize(line.isEmpty ? path.map(basename) ?? tool : line, max: summaryChars)
+    if let path { return ellipsize(basename(path), max: nameChars) }
+    return input?.field("tool_input", "url")?.nonEmptyString.map { ellipsize($0, max: commandChars) } ?? shortToolLabel(tool)
 }
 
 public func parsePending(fileName: String, text: String) -> PendingRequest? {

@@ -224,6 +224,24 @@ struct WrapLayout: Layout {
     }
 }
 
+struct CappedWidth: Layout {
+    let limit: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        return content.sizeThatFits(capped(content))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let content = subviews.first else { return }
+        content.place(at: bounds.origin, proposal: capped(content))
+    }
+
+    private func capped(_ content: LayoutSubview) -> ProposedViewSize {
+        content.sizeThatFits(.unspecified).width > limit ? ProposedViewSize(width: limit, height: nil) : .unspecified
+    }
+}
+
 struct Chip: View {
     let text: String
     var tint: Color = Theme.textSecondary
