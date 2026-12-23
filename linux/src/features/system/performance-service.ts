@@ -44,6 +44,7 @@ export class PerformanceMonitor extends Emitter<{changed: []}> {
     readonly #first = new Timer();
     readonly #drm = new DrmReader();
     readonly #uid = new Gio.Credentials().get_unix_user();
+    readonly #pid = new Gio.Credentials().get_unix_pid();
     #cancellable = new Gio.Cancellable();
     #wants = 0;
     #busy = false;
@@ -152,7 +153,8 @@ export class PerformanceMonitor extends Emitter<{changed: []}> {
                 pids
                     .filter(
                         ({pid, uid}) =>
-                            uid === this.#uid && (this.#drm.has(pid) || (tracker.get_app_from_pid(pid) as Shell.App | null) !== null),
+                            uid === this.#uid &&
+                            (pid === this.#pid || this.#drm.has(pid) || (tracker.get_app_from_pid(pid) as Shell.App | null) !== null),
                     )
                     .map(({pid}) => pid),
                 cancellable,
