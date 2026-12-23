@@ -119,7 +119,10 @@ export class Pill extends Emitter<{rebuilt: []}> {
         if (!peeking && !this.#peeking) return;
         this.#peeking = peeking;
         if (peeking) this.#peek.start(seconds);
-        else this.#peek.stop();
+        else {
+            this.#peek.stop();
+            this.rearm();
+        }
         this.#idle.actor.visible = !peeking && this.#feed.current === null;
         this.#activity.actor.visible = !peeking;
         this.#syncStyle();
@@ -127,6 +130,10 @@ export class Pill extends Emitter<{rebuilt: []}> {
 
     activate(): boolean {
         return this.#activity.activate();
+    }
+
+    rearm(): void {
+        this.#activity.rearm();
     }
 
     #sync(): void {

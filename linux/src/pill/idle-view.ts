@@ -7,7 +7,7 @@ import {Emitter} from '../shared/emitter.js';
 import {Timer} from '../shared/timer.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
 import {closedItemsFor, isTextItem, rotatingItems} from './closed-items.js';
-import {createSegment, itemText} from './idle-segments.js';
+import {createSegment, itemLevel, itemText} from './idle-segments.js';
 import {TEXT_ITEM_ICONS} from './closed-items.const.js';
 import type {IdleViewDependencies, Segment, SegmentContext} from './idle-view.types.js';
 import {RotatingSlot} from './rotating-slot.js';
@@ -111,6 +111,7 @@ export class IdleView extends Emitter<{rebuilt: []}> implements Component {
                 }),
             item => itemText(item, this.#context),
             item => TEXT_ITEM_ICONS[item],
+            item => itemLevel(item, this.#context),
         );
         this.#slot = slot;
         if (this.#vertical) slot.label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;

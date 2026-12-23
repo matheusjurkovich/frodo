@@ -1,22 +1,23 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
-import {ellipsize, formatClock, formatSpan, formatTimer, formatUntil, homeRelative, secondsSince} from '../shared/format.js';
+import {ellipsize, formatClock, formatSpan, formatTimer, formatUntil, secondsSince} from '../shared/format.js';
 import {clamp} from '../shared/geometry.js';
 import {iconButton, textButton} from '../shared/ui/buttons.js';
 import {frodoIcon} from '../shared/ui/icons.js';
-import {column, label} from '../shared/ui/layout.js';
+import {column, label, wrappedLabel} from '../shared/ui/layout.js';
 import {PROVIDER_ICONS} from '../shared/ui/provider-tile.const.js';
 import {SegmentBar} from '../shared/ui/segment-bar.js';
 import {PROVIDER_NAMES} from '../shared/ai-provider.const.js';
-import {alertTitle} from '../features/github/github.js';
+import type {Decision} from '../features/claude/claude-sessions.types.js';
+import {alertTitle, plural} from '../features/github/github.js';
 import type {PillActivity} from './activity-feed.types.js';
 import {
     APP_CHARS,
     ARTIST_CHARS,
     BRANCH_CHARS,
-    DIR_CHARS,
+    COMMAND_CHARS,
     MINUTE_TICK_SECONDS,
     REPO_CHARS,
     EQUALIZER_BARS,
@@ -31,6 +32,7 @@ import type {ActivityServices, Of} from './activity-view.types.js';
 import {Avatar} from './avatar.js';
 import {FAULT_TABS, FAULT_TARGETS, FAULT_TEXTS} from './fault.const.js';
 import {meetingPlatform} from './meeting-platform.js';
+import {requestOrigin, requestText} from './shown-request.js';
 import {volumeLevel} from './volume-level.js';
 
 function icon(gicon: Gio.Icon, styleClass = ''): St.Icon {
@@ -87,35 +89,35 @@ function recordingRow({startedAt}: Of<'recording'>, services: ActivityServices):
     );
 }
 
-function permissionRow({session, request}: Of<'claude-permission'>, services: ActivityServices): ActivityRow {
-    const place = `${ellipsize(session.repo, REPO_CHARS)} · ${ellipsize(homeRelative(session.cwd, GLib.get_home_dir()), DIR_CHARS)}`;
+function permissionRow(activity: Of<'claude-permission'>, services: ActivityServices, armed: () => boolean): ActivityRow {
+    const {session, request} = activity;
+    const command = wrappedLabel(
+        ellipsize(requestText(request), COMMAND_CHARS),
+        'frodo-pill-title frodo-pill-command frodo-mono',
+        Pango.WrapMode.WORD_CHAR,
+    );
+    command.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+    const text = twoLines(command, label(requestOrigin(activity), 'frodo-pill-detail frodo-pill-detail-waiting'));
+    text.x_expand = false;
+    const choice = (caption: string, decision: Decision): St.Button =>
+        styled(
+            textButton(
+                caption,
+                () => {
+                    if (armed()) services.sessions.decide(request, decision);
+                },
+                'ghost',
+            ),
+            `frodo-pill-${decision}`,
+        );
+    const deny = choice('Negar', 'deny');
+    deny.set({x_expand: true, x_align: Clutter.ActorAlign.END});
     return row(
         [
             circle(icon(frodoIcon(PROVIDER_ICONS[session.provider])), 'frodo-pill-circle-waiting'),
-            twoLines(
-                label(ellipsize(request.summary, STEP_CHARS), 'frodo-pill-title frodo-pill-summary frodo-mono'),
-                label(place, 'frodo-pill-detail frodo-pill-detail-waiting'),
-            ),
-            styled(
-                textButton(
-                    'Negar',
-                    () => {
-                        services.sessions.decide(request, 'deny');
-                    },
-                    'ghost',
-                ),
-                'frodo-pill-deny',
-            ),
-            styled(
-                textButton(
-                    'Permitir uma vez',
-                    () => {
-                        services.sessions.decide(request, 'allow');
-                    },
-                    'ghost',
-                ),
-                'frodo-pill-allow',
-            ),
+            text,
+            deny,
+            choice('Permitir uma vez', 'allow'),
         ],
         {
             hasAction: true,
@@ -131,17 +133,20 @@ function openSession(sessionId: string, services: ActivityServices): void {
     if (!services.sessions.focus(sessionId)) services.actions.openTab('claude');
 }
 
+function decisionDetails({request, session, decision}: Of<'decision'>['decided']): Clutter.Actor[] {
+    if (decision !== 'allow')
+        return [label(`${session ? `o ${PROVIDER_NAMES[session.provider]}` : 'a IA'} vai propor outro caminho`, 'frodo-pill-detail')];
+    const command = label(ellipsize(request.summary, SUMMARY_CHARS), 'frodo-pill-detail frodo-mono');
+    return session ? [command, label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-detail')] : [command];
+}
+
 function decisionRow({decided}: Of<'decision'>): ActivityRow {
-    const {request, session, decision} = decided;
-    const allowed = decision === 'allow';
-    const detail = allowed
-        ? `${ellipsize(request.summary, SUMMARY_CHARS)} rodando${session ? ` no ${ellipsize(session.repo, REPO_CHARS)}` : ''}`
-        : `${session ? `o ${PROVIDER_NAMES[session.provider]}` : 'a IA'} vai propor outro caminho`;
+    const allowed = decided.decision === 'allow';
     return row(
         [
             icon(frodoIcon(allowed ? 'check' : 'close'), 'frodo-pill-decision-icon'),
             label(allowed ? 'Permitido uma vez' : 'Negado', 'frodo-pill-title'),
-            label(detail, 'frodo-pill-detail'),
+            ...decisionDetails(decided),
         ],
         {clickTab: 'claude'},
     );
@@ -345,7 +350,7 @@ function mediaRow({track, source}: Of<'media'>, services: ActivityServices): Act
 }
 
 function githubRow({pr, more}: Of<'github'>, services: ActivityServices): ActivityRow {
-    const files = `${String(pr.files)} ${pr.files === 1 ? 'arquivo' : 'arquivos'}`;
+    const files = plural(pr.files, 'arquivo alterado', 'arquivos alterados');
     const extra = more > 0 ? ` · mais ${String(more)} ${more === 1 ? 'PR' : 'PRs'}` : '';
     const branch = ellipsize(`${pr.head} → ${pr.base}`, BRANCH_CHARS);
     const open = textButton(
@@ -369,12 +374,12 @@ function githubRow({pr, more}: Of<'github'>, services: ActivityServices): Activi
     );
 }
 
-export function buildRow(activity: PillActivity, services: ActivityServices): ActivityRow {
+export function buildRow(activity: PillActivity, services: ActivityServices, armed: () => boolean): ActivityRow {
     switch (activity.kind) {
         case 'recording':
             return recordingRow(activity, services);
         case 'claude-permission':
-            return permissionRow(activity, services);
+            return permissionRow(activity, services, armed);
         case 'claude-waiting':
             return waitingRow(activity, services);
         case 'decision':

@@ -54,6 +54,54 @@ describe('ClaudeSessions', () => {
         sessions.destroy();
     });
 
+    it('hook do provedor mostrado: cada um olha o próprio arquivo e Todos aceita qualquer um ligado', async () => {
+        const codexHome = tmp();
+        const before = GLib.getenv('CODEX_HOME');
+        GLib.setenv('CODEX_HOME', codexHome, true);
+        const own = createSettings();
+        own.claudeProfiles = settings.claudeProfiles;
+        own.setProviderEnabled('gemini', false);
+        const sessions = new ClaudeSessions({settings: own, root: tmp(), claudeDir: NO_CLAUDE_DIR});
+        const ready = (): Promise<boolean[]> =>
+            Promise.all([sessions.hookReady('claude'), sessions.hookReady('codex'), sessions.hookReady(null)]);
+        expect(await ready()).toEqual([false, false, false]);
+        await sessions.installAgentHooks('codex');
+        expect(await ready()).toEqual([false, true, true]);
+        own.setProviderEnabled('codex', false);
+        expect(await sessions.hookReady(null)).toBeFalse();
+        sessions.destroy();
+        if (before === null) GLib.unsetenv('CODEX_HOME');
+        else GLib.setenv('CODEX_HOME', before, true);
+    });
+
+    it('só diz que dá para abrir quando a sessão tem janela na cadeia de processos', async () => {
+        const scope = globalThis as unknown as {global?: unknown};
+        const dir = tmp();
+        const write = (id: string, pid: number | null): void => {
+            GLib.file_set_contents(
+                `${dir}/sessions/${id}.json`,
+                JSON.stringify({pid, event: {session_id: id, cwd: '/r/x', hook_event_name: 'Stop'}}),
+            );
+        };
+        GLib.mkdir_with_parents(`${dir}/sessions`, 0o700);
+        write('a', self);
+        write('b', null);
+        const windows = [{get_pid: () => self}];
+        const activate = jasmine.createSpy('activate');
+        scope.global = {display: {list_all_windows: () => windows}};
+        const sessions = new ClaudeSessions({settings, root: dir, claudeDir: NO_CLAUDE_DIR, activate});
+        await changed(sessions);
+        expect(['a', 'b', 'sumiu'].map(id => sessions.canFocus(id))).toEqual([true, false, false]);
+        expect(activate).not.toHaveBeenCalled();
+        expect(sessions.focus('a')).toBeTrue();
+        expect(activate).toHaveBeenCalledOnceWith(windows[0]);
+        windows.length = 0;
+        expect(sessions.canFocus('a')).toBeFalse();
+        expect(sessions.focus('a')).toBeFalse();
+        sessions.destroy();
+        delete scope.global;
+    });
+
     it('hook ausente só conta com a pasta do Claude Code presente', async () => {
         const claudeDir = `${tmp()}/.claude`;
         const sessions = new ClaudeSessions({settings, root: tmp(), claudeDir});

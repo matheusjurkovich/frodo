@@ -31,6 +31,13 @@ describe('AllowGuard', () => {
         expect(guard.blocked(null, 5600)).toBeFalse();
     });
 
+    it('bloqueia o pedido que volta a ficar à vista, como ao fechar a ilha', () => {
+        const guard = settled();
+        guard.rearm(5000);
+        expect(guard.blocked(null, 5599)).toBeTrue();
+        expect(guard.blocked(null, 5600)).toBeFalse();
+    });
+
     it('nova leitura sem mudança de lugar não renova a trava', () => {
         const guard = settled();
         guard.place('a:1|b:2', 5000);

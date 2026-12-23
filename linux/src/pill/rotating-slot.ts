@@ -1,11 +1,13 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import type {Level} from '../shared/level.types.js';
 import {frodoIcon} from '../shared/ui/icons.js';
 import type {FrodoIconName} from '../shared/ui/icons.types.js';
 import {dimLabel} from '../shared/ui/layout.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
 import {FADE_MS} from './idle-view.const.js';
 import type {TextItem} from './closed-items.types.js';
+import {quotaValueClass} from './quota-reading.js';
 
 export class RotatingSlot implements Component {
     readonly actor = new St.BoxLayout({style_class: 'frodo-rotating', y_align: Clutter.ActorAlign.CENTER});
@@ -15,12 +17,19 @@ export class RotatingSlot implements Component {
     readonly #items: () => TextItem[];
     readonly #text: (item: TextItem) => string;
     readonly #iconOf: (item: TextItem) => FrodoIconName | null;
+    readonly #levelOf: (item: TextItem) => Level | null;
     #index = 0;
 
-    constructor(items: () => TextItem[], text: (item: TextItem) => string, icon: (item: TextItem) => FrodoIconName | null) {
+    constructor(
+        items: () => TextItem[],
+        text: (item: TextItem) => string,
+        icon: (item: TextItem) => FrodoIconName | null,
+        level: (item: TextItem) => Level | null,
+    ) {
         this.#items = items;
         this.#text = text;
         this.#iconOf = icon;
+        this.#levelOf = level;
         const value = new St.BoxLayout({style_class: 'frodo-rotating-value', y_align: Clutter.ActorAlign.CENTER});
         value.add_child(this.#icon);
         value.add_child(this.label);
@@ -38,6 +47,7 @@ export class RotatingSlot implements Component {
         const item = items[current];
         if (item) {
             this.label.text = this.#text(item);
+            this.label.style_class = quotaValueClass(this.#levelOf(item));
             const name = this.#iconOf(item);
             this.#icon.visible = name !== null;
             if (name) this.#icon.gicon = frodoIcon(name);
