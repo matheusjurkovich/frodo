@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import type {TabId} from '../settings/schema-values.types.js';
 import type {TabTarget} from '../shared/tab-target.types.js';
+import {AllowGuard} from '../shared/allow-guard.js';
 import {Disposables} from '../shared/disposables.js';
 import {Timer} from '../shared/timer.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
@@ -10,6 +11,7 @@ import {queueLabel} from './activity-queue.js';
 import {buildRow} from './activity-rows.js';
 import type {ActivityRow} from './activity-rows.types.js';
 import type {ActivityServices} from './activity-view.types.js';
+import {requestPlace} from './shown-request.js';
 
 export class ActivityView implements Component {
     readonly actor = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true});
@@ -17,6 +19,7 @@ export class ActivityView implements Component {
     readonly #services: ActivityServices;
     readonly #disposables = new Disposables();
     readonly #ticker = this.#disposables.own(new Timer());
+    readonly #guard = new AllowGuard();
     #content: St.BoxLayout | null = null;
     #row: ActivityRow | null = null;
     #kind: PillActivity['kind'] | null = null;
@@ -66,7 +69,12 @@ export class ActivityView implements Component {
         return true;
     }
 
+    rearm(): void {
+        this.#guard.rearm(Date.now());
+    }
+
     show(activity: PillActivity, vertical: boolean, queue: readonly PillActivity[]): void {
+        this.#guard.place(requestPlace(activity, queue), Date.now());
         const refresh = this.#row?.refresh;
         if (refresh && this.#kind === activity.kind && this.#vertical === vertical) {
             refresh(activity);
@@ -74,7 +82,7 @@ export class ActivityView implements Component {
             return;
         }
         this.clear();
-        const row = buildRow(activity, this.#services);
+        const row = buildRow(activity, this.#services, () => !this.#guard.blocked(null, Date.now()));
         const stacked = vertical && activity.kind !== 'notification';
         const content = new St.BoxLayout({
             style_class: 'frodo-pill-content',

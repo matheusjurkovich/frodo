@@ -2,7 +2,7 @@ import {claudeMeters} from '../features/claude/claude-usage.js';
 import {codexMeters} from '../features/codex/codex-usage.js';
 import {geminiMeters} from '../features/gemini/gemini-usage.js';
 import type {UsageWindow} from '../features/claude/claude-usage.types.js';
-import {quotaAccessibleName, quotaReading} from './quota-reading.js';
+import {quotaAccessibleName, quotaReading, quotaValueClass} from './quota-reading.js';
 import type {QuotaSources} from './quota-reading.types.js';
 
 const window = (role: UsageWindow['role'], utilization: number): UsageWindow => ({
@@ -105,5 +105,22 @@ describe('quotaAccessibleName', () => {
             'Sessão do Claude: 38% da cota de 5 h restante',
         );
         expect(quotaReading('claude-session', sources({showRemaining: true}), 0)?.remaining).toBe(true);
+    });
+
+    it('diz o nível quando a cota está alta ou crítica', () => {
+        expect(quotaAccessibleName('claude-session', {percent: 85, level: 'warn', remaining: false})).toBe(
+            'Sessão do Claude: 85% da cota de 5 h usada, nível alto',
+        );
+        expect(quotaAccessibleName('claude-session', {percent: 5, level: 'crit', remaining: true})).toBe(
+            'Sessão do Claude: 5% da cota de 5 h restante, nível crítico',
+        );
+    });
+});
+
+describe('quotaValueClass', () => {
+    it('pinta o número da cota alta ou crítica e volta ao cinza sem leitura', () => {
+        expect(quotaValueClass('crit')).toBe('frodo-dim frodo-level-crit');
+        expect(quotaValueClass('warn')).toBe('frodo-dim frodo-level-warn');
+        expect(quotaValueClass(null)).toBe('frodo-dim');
     });
 });

@@ -10,13 +10,11 @@ function readStat(pid: number): string {
     }
 }
 
-export function focusProcessWindow(pid: number, activate: (window: Meta.Window) => void): boolean {
+export function processWindow(pid: number): Meta.Window | null {
     const windows = global.display.list_all_windows();
     for (let current: number | null = pid; current !== null && current > 1; current = parentPid(readStat(current))) {
         const window = windows.find(candidate => (candidate.get_pid() as number) === current);
-        if (!window) continue;
-        activate(window);
-        return true;
+        if (window) return window;
     }
-    return false;
+    return null;
 }

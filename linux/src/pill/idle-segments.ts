@@ -11,6 +11,7 @@ import {
     otherSystemIndicators,
     systemIndicator,
 } from '../shared/shell-internals.js';
+import type {Level} from '../shared/level.types.js';
 import {dimLabel, label} from '../shared/ui/layout.js';
 import {frodoIcon} from '../shared/ui/icons.js';
 import {QUOTA_ITEMS} from './closed-items.const.js';
@@ -52,6 +53,10 @@ export function itemText(item: TextItem, context: SegmentContext): string {
             return current ? `${name} ${percentLabel(current.percent)}${suffix}` : `${name} —`;
         }
     }
+}
+
+export function itemLevel(item: TextItem, context: SegmentContext): Level | null {
+    return isQuotaItem(item) ? (reading(item, context)?.level ?? null) : null;
 }
 
 function clockSegment(): Segment {
@@ -105,11 +110,21 @@ function githubSegment({github}: SegmentContext): Segment {
     };
 }
 
+function iconMargins(source: Clutter.Actor): [left: number, right: number] {
+    const shown = source.get_children().filter(child => child.visible);
+    return [shown[0]?.margin_left ?? 0, shown.at(-1)?.margin_right ?? 0];
+}
+
 function cloneSegment({built, refresh, rebuild}: SegmentContext, read: () => Clutter.Actor[]): Segment {
     const sources = read();
     const box = new St.BoxLayout({style_class: 'frodo-system-icons', y_align: Clutter.ActorAlign.CENTER});
-    const clones = sources.map(source => new Clutter.Clone({source, y_align: Clutter.ActorAlign.CENTER}));
-    for (const clone of clones) box.add_child(clone);
+    const clones = sources.map(source => {
+        const clone = new Clutter.Clone({source});
+        const frame = new Clutter.Actor({y_align: Clutter.ActorAlign.CENTER});
+        frame.add_child(clone);
+        box.add_child(frame);
+        return {source, clone, frame};
+    });
     for (const source of sources)
         for (const property of ['visible', 'width', 'height']) built.signal(source, source.connect(`notify::${property}`, refresh));
     built.add(
@@ -122,12 +137,15 @@ function cloneSegment({built, refresh, rebuild}: SegmentContext, read: () => Clu
         actor: box,
         isVisible: () => sources.some(source => source.visible),
         update: () => {
-            clones.forEach((clone, index) => {
-                const source = sources[index];
-                clone.visible = source?.visible ?? false;
-                if (source && source.width > 0 && source.height > 0) clone.set_size(source.width, source.height);
-                else clone.set_size(-1, -1);
-            });
+            for (const {source, clone, frame} of clones) {
+                const {visible, width, height} = source;
+                const sized = width > 0 && height > 0;
+                const [left, right] = sized && sources.length === 1 ? iconMargins(source) : [0, 0];
+                frame.visible = visible;
+                clone.set_position(-left, 0);
+                clone.set_size(sized ? width : -1, sized ? height : -1);
+                frame.set_size(sized ? width - left - right : -1, sized ? height : -1);
+            }
         },
     };
 }
