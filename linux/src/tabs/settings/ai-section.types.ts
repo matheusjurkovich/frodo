@@ -5,5 +5,5 @@ import type {FrodoSettings} from '../../settings/frodo-settings.js';
 export interface AiSectionDependencies {
     readonly settings: FrodoSettings;
     readonly sessions: ClaudeSessions;
-    readonly grabKeyboard: (focus: Clutter.Actor) => void;
+    readonly grabKeyboard: (focus: Clutter.Actor, onEscape?: () => boolean) => void;
 }

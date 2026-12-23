@@ -6,12 +6,23 @@ import {card} from '../../shared/ui/card.js';
 import {contentButton, iconButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
+import {beforeNextFrame} from '../../shared/ui/next-frame.js';
 import {Segmented} from '../../shared/ui/segmented.js';
 import {Switch} from '../../shared/ui/switch.js';
+import {Wrap} from '../../shared/ui/wrap.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {accessors} from '../../settings/frodo-settings.js';
 import type {SettingsValues} from '../../settings/frodo-settings.types.js';
-import type {BooleanProperty, InterfaceFlag, NumberOption, NumberProperty, Range, StringProperty, Watch} from './settings-rows.types.js';
+import type {
+    BooleanProperty,
+    FieldError,
+    InterfaceFlag,
+    NumberOption,
+    NumberProperty,
+    Range,
+    StringProperty,
+    Watch,
+} from './settings-rows.types.js';
 
 export function line(title: string | St.Widget, subtitle: string | St.Widget | null, ...controls: Clutter.Actor[]): St.BoxLayout {
     const item = row('frodo-settings-line');
@@ -26,6 +37,8 @@ export function line(title: string | St.Widget, subtitle: string | St.Widget | n
     item.add_child(lead);
     for (const control of controls) {
         control.y_align = Clutter.ActorAlign.CENTER;
+        if (typeof title === 'string' && control instanceof St.Widget && !(control instanceof St.Label) && !control.accessible_name)
+            control.accessible_name = title;
         item.add_child(control);
     }
     return item;
@@ -43,6 +56,38 @@ export function group(title: string, lines: readonly St.Widget[], hint?: string)
     section.add_child(box);
     if (hint) section.add_child(wrappedLabel(hint, 'frodo-settings-hint'));
     return section;
+}
+
+export function itemWrap(styleClass: string): Wrap {
+    const wrap = new Wrap(styleClass, []);
+    const reflow = beforeNextFrame(wrap.actor, () => {
+        wrap.reflow();
+    });
+    wrap.actor.connect('notify::mapped', reflow);
+    return wrap;
+}
+
+export function named<T extends St.Entry>(entry: T, name: string): T {
+    entry.accessible_name = name;
+    entry.clutter_text.accessible_name = name;
+    return entry;
+}
+
+export function fieldError(entry: St.Entry): FieldError {
+    const actor = wrappedLabel('', 'frodo-settings-subtitle frodo-status-danger');
+    actor.visible = false;
+    entry.clutter_text.connect('text-changed', () => {
+        entry.remove_style_pseudo_class('error');
+        actor.visible = false;
+    });
+    return {
+        actor,
+        show: text => {
+            actor.text = text;
+            actor.visible = true;
+            entry.add_style_pseudo_class('error');
+        },
+    };
 }
 
 export function grip(accessibleName: string): St.Button {
@@ -141,15 +186,15 @@ export class Bindings {
         );
     }
 
-    stepper(range: Range, unit: string, property: NumberProperty): St.BoxLayout {
+    stepperLine(title: string, range: Range, unit: string, property: NumberProperty): St.BoxLayout {
         const settings = this.#settings;
         const value = label('', 'frodo-stepper-value');
         const step = (delta: number) => (): void => {
             const next = clamp(settings[property] + delta, range.min, range.max);
             if (next !== settings[property]) settings[property] = next;
         };
-        const minus = iconButton(frodoIcon('minus'), 'Diminuir', step(-1), 'control', 32);
-        const plus = iconButton(frodoIcon('plus'), 'Aumentar', step(1), 'control', 32);
+        const minus = iconButton(frodoIcon('minus'), `Diminuir: ${title}`, step(-1), 'control', 32);
+        const plus = iconButton(frodoIcon('plus'), `Aumentar: ${title}`, step(1), 'control', 32);
         const stepper = new St.BoxLayout({style_class: 'frodo-stepper', y_align: Clutter.ActorAlign.CENTER});
         stepper.add_child(minus);
         stepper.add_child(value);
@@ -160,6 +205,6 @@ export class Bindings {
             minus.reactive = current > range.min;
             plus.reactive = current < range.max;
         }, [accessors[property].key]);
-        return stepper;
+        return line(title, null, stepper);
     }
 }

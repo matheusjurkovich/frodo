@@ -1,4 +1,4 @@
-import {missingItems, showsMediaOption} from './pill-items.js';
+import {missingItems, showsItemOption} from './pill-items.js';
 
 describe('pill-items', () => {
     it('lista os itens fora da pílula na ordem do catálogo', () => {
@@ -25,12 +25,15 @@ describe('pill-items', () => {
         expect(missingItems(['clock'], ['codex'])).toContain('codex-weekly');
     });
 
-    it('a opção da mídia aparece só com o item na pílula', () => {
-        expect(showsMediaOption('compact', ['clock', 'media'])).toBeTrue();
-        expect(showsMediaOption('compact', ['clock'])).toBeFalse();
+    it('a opção de um item aparece só com ele na pílula', () => {
+        expect(showsItemOption('compact', ['clock', 'media'], 'media')).toBeTrue();
+        expect(showsItemOption('compact', ['clock'], 'media')).toBeFalse();
+        expect(showsItemOption('rotating', ['clock', 'ram'], 'ram')).toBeTrue();
+        expect(showsItemOption('compact', ['clock', 'media'], 'ram')).toBeFalse();
     });
 
-    it('no modo mínimo a pílula só tem o relógio, então a opção da mídia some', () => {
-        expect(showsMediaOption('minimal', ['clock', 'media'])).toBeFalse();
+    it('no modo mínimo a pílula só tem o relógio, então a opção de cada item some', () => {
+        expect(showsItemOption('minimal', ['clock', 'media'], 'media')).toBeFalse();
+        expect(showsItemOption('minimal', ['clock', 'ram'], 'ram')).toBeFalse();
     });
 });

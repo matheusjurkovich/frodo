@@ -7,6 +7,6 @@ export function missingItems(items: readonly ClosedItem[], providers: readonly A
     return CLOSED_ITEMS.filter(item => !items.includes(item) && !off.some(provider => item.startsWith(`${provider}-`)));
 }
 
-export function showsMediaOption(mode: ClosedMode, items: readonly ClosedItem[]): boolean {
-    return mode !== 'minimal' && items.includes('media');
+export function showsItemOption(mode: ClosedMode, items: readonly ClosedItem[], item: ClosedItem): boolean {
+    return mode !== 'minimal' && items.includes(item);
 }
