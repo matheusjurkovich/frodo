@@ -238,6 +238,29 @@ describe('GitHubService', () => {
         expect(github.status).toBe('bad-token');
     });
 
+    it('sem login, atualizar não passa por carregando e acha o login feito depois', async () => {
+        backend.tokenValue = null;
+        const github = start();
+        await waitFor(github, () => github.status === 'signed-out');
+        const statuses: string[] = [];
+        github.on('changed', () => statuses.push(github.status));
+        await github.refresh();
+        expect(statuses).toEqual(['signed-out']);
+        backend.tokenValue = 'gho_novo';
+        await github.refresh();
+        expect(statuses).toEqual(['signed-out', 'loading', 'ok']);
+    });
+
+    it('ligar mostra carregando enquanto o chaveiro responde', async () => {
+        settings.githubEnabled = false;
+        const github = start();
+        await waitFor(github, () => github.status === 'disabled');
+        backend.token = () => new Promise(() => undefined);
+        github.connect();
+        await waitFor(github, () => github.status === 'loading', 100);
+        expect(github.status).toBe('loading');
+    });
+
     it('mudar o escopo zera a referência', async () => {
         const github = start();
         await waitFor(github, () => github.status === 'ok');

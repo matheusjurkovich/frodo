@@ -1,5 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {errorText, initials, plural, updatedText} from '../../features/github/github.js';
 import type {GitHubService} from '../../features/github/github-service.js';
@@ -9,8 +10,8 @@ import {formatClock} from '../../shared/format.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {openTerminal} from '../../shared/terminal.js';
 import {Timer} from '../../shared/timer.js';
-import {iconButton, runBusy, textButton} from '../../shared/ui/buttons.js';
-import {card, cardHeading, emptyState} from '../../shared/ui/card.js';
+import {iconButton, runBusy, setButtonText, textButton} from '../../shared/ui/buttons.js';
+import {card, cardHeading, emptyState, gate} from '../../shared/ui/card.js';
 import {FaultBanner} from '../../shared/ui/fault-banner.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, dimLabel, label, row, wrappedLabel} from '../../shared/ui/layout.js';
@@ -18,7 +19,9 @@ import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Segmented} from '../../shared/ui/segmented.js';
 import {Skeleton} from '../../shared/ui/skeleton.js';
-import {FILTERS, STATUS_TEXTS, TICK_SECONDS} from './github-page.const.js';
+import {LOGIN_LABEL, SETTINGS_LABEL} from './github-gate.const.js';
+import {githubGate} from './github-gate.js';
+import {FILTERS, TICK_SECONDS} from './github-page.const.js';
 import type {GitHubFilter, GitHubPageDependencies} from './github-page.types.js';
 import {PrRow} from './pr-row.js';
 
@@ -35,9 +38,11 @@ export class GitHubPage implements Component {
     readonly #list = column('frodo-github-list');
     readonly #empty = emptyState('');
     readonly #loading = new Skeleton(3, 'frodo-github-skeleton');
-    readonly #state = column('frodo-github-state');
-    readonly #stateText = wrappedLabel('', 'frodo-github-state-text');
-    readonly #stateButton: St.Button;
+    readonly #gate: St.BoxLayout;
+    readonly #gateTitle = wrappedLabel('', 'frodo-gate-title');
+    readonly #gateBody = wrappedLabel('', 'frodo-gate-body');
+    readonly #gatePrimary: St.Button;
+    readonly #gateSettings: St.Button;
     readonly #account = card('frodo-github-account-card');
     readonly #avatar = label('', 'frodo-github-avatar');
     readonly #login = label('', 'frodo-github-login');
@@ -82,22 +87,24 @@ export class GitHubPage implements Component {
                 this.#sync();
             }),
         );
-        this.#state.add_child(this.#stateText);
-        this.#stateButton = textButton(
-            'Abrir configurações do GitHub',
+        this.#gatePrimary = textButton(
+            LOGIN_LABEL,
             () => {
-                actions.openSettings();
+                this.#onGate();
             },
             'primary',
         );
-        this.#stateButton.x_align = Clutter.ActorAlign.START;
-        this.#state.add_child(this.#stateButton);
+        this.#gateSettings = textButton(SETTINGS_LABEL, this.#openSettings);
+        this.#gate = gate(new St.Icon({gicon: frodoIcon('github')}), this.#gateTitle, this.#gateBody, [
+            this.#gatePrimary,
+            this.#gateSettings,
+        ]);
         for (const child of [
             head,
             this.#banner.actor,
             this.#filters.actor,
             this.#error,
-            this.#state,
+            this.#gate,
             this.#loading.actor,
             this.#list,
             this.#empty,
@@ -132,7 +139,7 @@ export class GitHubPage implements Component {
             whileMapped(
                 this.actor,
                 () => {
-                    if (github.status === 'bad-token') void github.refresh();
+                    if (github.status === 'bad-token' || github.status === 'signed-out') void github.refresh();
                     this.#sync();
                     this.#live.add(
                         github.on('changed', () => {
@@ -184,20 +191,25 @@ export class GitHubPage implements Component {
         this.#syncUpdated();
         this.#syncBanner();
         const loading = status === 'loading';
-        const message = status === 'error' ? errorText(github.errorMessage ?? 'resposta inesperada', hasData) : STATUS_TEXTS[status];
+        const message = github.errorMessage ?? 'resposta inesperada';
+        const shownGate = hasData ? null : githubGate(status, this.#canLogin(), message);
         this.#loading.actor.visible = loading;
         this.#account.visible = !loading;
-        this.#state.visible = !hasData && !loading && status !== 'bad-token';
-        this.#stateText.text = message;
-        this.#stateButton.visible = status !== 'offline';
+        this.#gate.visible = shownGate !== null;
+        this.#gateTitle.text = shownGate?.title ?? '';
+        this.#gateBody.text = shownGate?.body ?? '';
+        setButtonText(this.#gatePrimary, shownGate?.primary === 'login' ? LOGIN_LABEL : SETTINGS_LABEL);
+        this.#gatePrimary.visible = shownGate !== null && shownGate.primary !== null;
+        this.#gateSettings.visible = shownGate?.primary === 'login';
         this.#error.visible = hasData && status === 'error';
-        this.#error.text = message;
+        this.#error.text = errorText(message, true);
         this.#filters.actor.visible = hasData;
 
         const counts: Partial<Record<GitHubFilter, number>> = {all: pulls.length};
         for (const pr of pulls) if (pr.kind !== 'ready') counts[pr.kind] = (counts[pr.kind] ?? 0) + 1;
         this.#filters.setCounts(counts);
 
+        const focused = this.#rows.find(item => item.focused)?.key ?? null;
         for (const old of this.#rows) old.destroy();
         const shown = hasData ? pulls.filter(pr => this.#filter === 'all' || pr.kind === this.#filter) : [];
         const muted = this.#settings.githubMuted;
@@ -229,6 +241,7 @@ export class GitHubPage implements Component {
         );
         for (const prRow of this.#rows) this.#list.add_child(prRow.actor);
         this.#list.visible = shown.length > 0;
+        if (focused !== null) this.#rows.find(item => item.key === focused)?.focus();
         this.#empty.visible = hasData && shown.length === 0;
         this.#empty.text = this.#filter === 'all' ? 'Nenhum pull request precisa de você agora.' : 'Nenhum pull request neste filtro.';
 
@@ -262,7 +275,7 @@ export class GitHubPage implements Component {
                         this.#reconnect();
                     },
                 },
-                secondary: {label: 'Abrir configurações do GitHub', run: this.#openSettings},
+                secondary: {label: SETTINGS_LABEL, run: this.#openSettings},
             });
             return;
         }
@@ -272,8 +285,17 @@ export class GitHubPage implements Component {
         this.#faulted = false;
     }
 
+    #canLogin(): boolean {
+        return this.#settings.githubAuth === 'gh' && GLib.find_program_in_path('gh') !== null;
+    }
+
+    #onGate(): void {
+        if (this.#github.status === 'signed-out') this.#reconnect();
+        else this.#openSettings();
+    }
+
     #reconnect(): void {
-        if (this.#settings.githubAuth === 'gh' && openTerminal(['gh', 'auth', 'login', '--web'])) this.#island.close();
+        if (this.#canLogin() && openTerminal(['gh', 'auth', 'login', '--web'])) this.#island.close();
         else this.#openSettings();
         void this.#github.refresh();
     }

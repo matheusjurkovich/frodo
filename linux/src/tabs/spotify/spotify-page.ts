@@ -5,20 +5,21 @@ import type {SoloistService} from '../../features/spotify/soloist-service.js';
 import type {PlayTarget, SearchResults, SpotifyItem, SpotifyKind, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
 import {formatDuration, nameInitials, playTargetFor} from '../../features/spotify/spotify.js';
 import {Disposables} from '../../shared/disposables.js';
-import {Timer} from '../../shared/timer.js';
 import {iconButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
-import {card, cardHeading, emptyState} from '../../shared/ui/card.js';
+import {card, cardHeading, emptyState, gate} from '../../shared/ui/card.js';
 import {FaultBanner} from '../../shared/ui/fault-banner.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Segmented} from '../../shared/ui/segmented.js';
+import {deviceHeading} from './device-heading.js';
 import {DevicePicker} from './device-picker.js';
 import type {DeviceChoice} from './device-picker.types.js';
 import {NowPlayingCard} from './now-playing-card.js';
 import {PlaylistList} from './playlist-list.js';
 import {ResultRow} from './result-row.js';
+import {SpotifySearch} from './spotify-search.js';
 import {
     ACCOUNT_TEXT,
     ACCOUNT_TONE,
@@ -30,7 +31,6 @@ import {
     LOCAL_SETUP,
     LOCAL_SUB,
     LOGIN_EXPIRES,
-    MIN_QUERY,
     MORE_RESULTS,
     NO_RESULTS,
     OTHER_DEVICE,
@@ -38,8 +38,8 @@ import {
     PLAY_PREFIX,
     PLAYING_NOW,
     RECONNECT_TEXT,
-    SEARCH_DELAY_MS,
     SEARCH_FAILED,
+    SEARCHING,
 } from './spotify-page.const.js';
 import type {SpotifyPageDependencies} from './spotify-page.types.js';
 
@@ -50,11 +50,9 @@ export class SpotifyPage implements Component {
     readonly #openSettings: () => void;
     readonly #disposables = new Disposables();
     readonly #live = new Disposables();
-    readonly #searchTimer = this.#disposables.own(new Timer());
+    readonly #search: SpotifySearch;
     readonly #note = label('', 'frodo-settings-subtitle');
     readonly #banner = new FaultBanner();
-    #searchError: string | null = null;
-    #dismissed: string | null = null;
     readonly #entry = new St.Entry({
         style_class: 'frodo-entry frodo-spotify-search',
         hint_text: 'Pesquisar músicas, artistas, álbuns e playlists',
@@ -74,10 +72,10 @@ export class SpotifyPage implements Component {
     readonly #resultEmpty = emptyState(NO_RESULTS);
     readonly #more: St.Button;
     readonly #playlists: PlaylistList;
-    readonly #gate = column('frodo-spotify-gate');
+    readonly #gate: St.BoxLayout;
     readonly #gateIcon = new St.Icon({gicon: frodoIcon('music')});
-    readonly #gateTitle = wrappedLabel('', 'frodo-spotify-gate-title');
-    readonly #gateBody = wrappedLabel('', 'frodo-spotify-gate-body');
+    readonly #gateTitle = wrappedLabel('', 'frodo-gate-title');
+    readonly #gateBody = wrappedLabel('', 'frodo-gate-body');
     readonly #gatePrimary: St.Button;
     readonly #gateCancel: St.Button;
     readonly #gateStatus = wrappedLabel(LOGIN_EXPIRES, 'frodo-settings-subtitle');
@@ -87,10 +85,8 @@ export class SpotifyPage implements Component {
     readonly #accountName = label('', 'frodo-github-login');
     readonly #accountSub = wrappedLabel('', 'frodo-settings-subtitle');
     #rows: {item: SpotifyItem; row: ResultRow}[] = [];
-    #results: SearchResults | null = null;
-    #query = '';
+    #rendered: SearchResults | null = null;
     #kind: SpotifyKind = 'track';
-    #loadingMore = false;
     #starting = false;
     #ready = false;
 
@@ -98,6 +94,10 @@ export class SpotifyPage implements Component {
         this.#spotify = spotify;
         this.#soloist = soloist;
         this.#openSettings = actions.openSettings;
+        this.#search = this.#disposables.own(new SpotifySearch(spotify));
+        this.#search.on('changed', () => {
+            this.#onSearch();
+        });
 
         const main = card('frodo-spotify-main');
         main.x_expand = true;
@@ -117,11 +117,11 @@ export class SpotifyPage implements Component {
             island.grabKeyboard(this.#entry.clutter_text);
         });
         this.#entry.clutter_text.connect('text-changed', () => {
-            this.#onQuery();
+            this.#syncClear();
+            this.#search.type(this.#entry.text);
         });
         this.#entry.clutter_text.connect('activate', () => {
-            this.#searchTimer.stop();
-            void this.#search();
+            void this.#search.run();
         });
 
         this.#disposables.add(
@@ -131,7 +131,7 @@ export class SpotifyPage implements Component {
             }),
         );
         this.#more = textButton(MORE_RESULTS, () => {
-            void this.#loadMore();
+            void this.#search.more(this.#kind);
         });
         this.#more.x_align = Clutter.ActorAlign.START;
         for (const child of [this.#kinds.actor, this.#resultList, this.#resultEmpty, this.#more]) this.#resultsBox.add_child(child);
@@ -152,19 +152,15 @@ export class SpotifyPage implements Component {
         this.#gateCancel = textButton('Cancelar', () => {
             spotify.cancelConnect();
         });
-        const gateButtons = row('frodo-spotify-gate-buttons');
-        gateButtons.add_child(this.#gatePrimary);
-        gateButtons.add_child(this.#gateCancel);
-        const gateTile = new St.Bin({style_class: 'frodo-tile-neutral frodo-spotify-gate-tile', child: this.#gateIcon});
-        for (const child of [gateTile, this.#gateTitle, this.#gateBody, gateButtons, this.#gateStatus]) {
-            child.x_align = Clutter.ActorAlign.CENTER;
-            this.#gate.add_child(child);
-        }
+        this.#gate = gate(this.#gateIcon, this.#gateTitle, this.#gateBody, [this.#gatePrimary, this.#gateCancel]);
+        this.#gateStatus.x_align = Clutter.ActorAlign.CENTER;
+        this.#gate.add_child(this.#gateStatus);
 
         for (const child of [head, this.#banner.actor, this.#entry, this.#resultsBox, this.#playlists.actor, this.#gate])
             main.add_child(child);
 
         const side = column('frodo-spotify-side');
+        side.x_expand = false;
         side.y_align = Clutter.ActorAlign.START;
         this.#now = new NowPlayingCard({spotify, starting: () => this.#starting});
         this.#devices = new DevicePicker(
@@ -235,59 +231,11 @@ export class SpotifyPage implements Component {
         this.#entry.set_secondary_icon(this.#entry.text === '' ? null : this.#clear);
     }
 
-    #onQuery(): void {
-        const query = this.#entry.text.trim();
-        this.#syncClear();
-        if (query.length < MIN_QUERY) {
-            this.#searchTimer.stop();
-            this.#spotify.cancelSearch();
-            this.#query = '';
-            this.#results = null;
-            this.#syncMode();
-            return;
-        }
-        this.#searchTimer.once(SEARCH_DELAY_MS, () => {
-            void this.#search();
-        });
-    }
-
-    async #search(): Promise<void> {
-        const query = this.#entry.text.trim();
-        if (query.length < MIN_QUERY) return;
-        try {
-            const results = await this.#spotify.search(query);
-            if (results === null) return;
-            this.#query = query;
-            this.#results = results;
-            this.#searchError = null;
-            this.#syncBanner();
-        } catch (error) {
-            this.#searchError = error instanceof Error ? error.message : SEARCH_FAILED;
-            this.#syncBanner();
-            return;
-        }
+    #onSearch(): void {
+        this.#syncBanner();
         this.#syncMode();
-        this.#renderResults();
-    }
-
-    async #loadMore(): Promise<void> {
-        const current = this.#results;
-        if (current === null || this.#loadingMore) return;
-        this.#loadingMore = true;
-        setButtonText(this.#more, LOADING_MORE);
-        const offset = current[this.#kind].length;
-        try {
-            const next = await this.#spotify.search(this.#query, offset);
-            if (next === null || this.#results !== current) return;
-            this.#results = {...current, [this.#kind]: [...current[this.#kind], ...next[this.#kind]]};
-            this.#renderResults();
-        } catch (error) {
-            this.#searchError = error instanceof Error ? error.message : SEARCH_FAILED;
-            this.#syncBanner();
-        } finally {
-            this.#loadingMore = false;
-            setButtonText(this.#more, MORE_RESULTS);
-        }
+        setButtonText(this.#more, this.#search.loadingMore ? LOADING_MORE : MORE_RESULTS);
+        if (this.#search.results !== this.#rendered) this.#renderResults();
     }
 
     #rowFor(item: SpotifyItem): ResultRow {
@@ -309,7 +257,8 @@ export class SpotifyPage implements Component {
     #renderResults(): void {
         for (const {row: item} of this.#rows) item.destroy();
         this.#rows = [];
-        const results = this.#results;
+        const results = this.#search.results;
+        this.#rendered = results;
         if (results === null) return;
         this.#kinds.setCounts({
             track: results.total.track,
@@ -381,14 +330,15 @@ export class SpotifyPage implements Component {
 
     #syncMode(): void {
         const ready = this.#spotify.status === 'ready' || this.#spotify.status === 'error';
-        const searching = ready && this.#results !== null;
+        const {pending, query, results} = this.#search;
+        const searching = ready && results !== null;
         this.#entry.visible = ready;
         this.#resultsBox.visible = searching;
         this.#playlists.actor.visible = ready && !searching;
         this.#gate.visible = !ready;
-        this.#note.text = searching ? `Resultados para “${this.#query}”` : '';
+        this.#note.text = pending ? SEARCHING : searching ? `Resultados para “${query}”` : '';
         this.#note.visible = this.#note.text !== '';
-        if (ready && !searching) void this.#playlists.load();
+        if (ready && !searching && !pending) void this.#playlists.load();
     }
 
     #sync(): void {
@@ -398,7 +348,6 @@ export class SpotifyPage implements Component {
             this.#ready = ready;
             if (!ready) {
                 this.#playlists.reset();
-                this.#results = null;
                 this.#entry.text = '';
             }
         }
@@ -422,7 +371,7 @@ export class SpotifyPage implements Component {
         this.#accountSub.style_class = `frodo-settings-subtitle ${reconnect ? 'frodo-status-warn' : (ACCOUNT_TONE[spotify.status] ?? '')}`;
 
         const active = spotify.devices.find(device => device.active) ?? spotify.player?.device ?? null;
-        this.#devices.device = active === null || active.name === this.#soloist.deviceName ? LOCAL_NAME : active.name;
+        this.#devices.show(deviceHeading(active?.name ?? null, this.#soloist.deviceName, this.#soloist.ready));
         this.#devices.actor.visible = ready;
         this.#now.actor.visible = ready;
         this.#now.sync();
@@ -431,7 +380,7 @@ export class SpotifyPage implements Component {
 
     #syncBanner(): void {
         const notice = this.#spotify.notice;
-        if (notice !== null && notice !== this.#dismissed) {
+        if (notice !== null) {
             this.#banner.show({
                 tone: 'warn',
                 title: PLAY_FAILED,
@@ -440,13 +389,13 @@ export class SpotifyPage implements Component {
                 secondary: {
                     label: 'Fechar',
                     run: () => {
-                        this.#dismiss(notice);
+                        this.#spotify.dismissNotice();
                     },
                 },
             });
             return;
         }
-        const failed = this.#searchError;
+        const failed = this.#search.error;
         if (failed !== null) {
             this.#banner.show({
                 tone: 'warn',
@@ -455,25 +404,19 @@ export class SpotifyPage implements Component {
                 primary: {
                     label: 'Tentar de novo',
                     run: () => {
-                        void this.#search();
+                        void this.#search.run();
                     },
                 },
                 secondary: {
                     label: 'Fechar',
                     run: () => {
-                        this.#dismiss(null);
+                        this.#search.dismissError();
                     },
                 },
             });
             return;
         }
         this.#banner.show(null);
-    }
-
-    #dismiss(notice: string | null): void {
-        if (notice === null) this.#searchError = null;
-        else this.#dismissed = notice;
-        this.#syncBanner();
     }
 
     destroy(): void {

@@ -4,6 +4,8 @@ import {
     ERROR_TEXT,
     IMAGE_MIN_WIDTH,
     MPRIS_TRACK_PATH,
+    PLAYLIST_ITEMS_LIMIT,
+    SAVED_LIMIT,
     SEARCH_KINDS,
     SEARCH_LIMIT,
     SPOTIFY_API,
@@ -300,6 +302,18 @@ export function formatDuration(ms: number | null): string {
 
 export function countLabel(n: number, one: string, many: string): string {
     return `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
+}
+
+export function savedSubtitle(total: number): string {
+    const count = countLabel(total, 'faixa', 'faixas');
+    return total > SAVED_LIMIT ? `${count} · toca as ${String(SAVED_LIMIT)} mais recentes` : count;
+}
+
+export function playlistNote(trackCount: number, shown: number): string | null {
+    if (shown === 0) return trackCount === 0 ? 'Esta playlist está vazia.' : 'O Spotify não mostra as faixas desta playlist.';
+    if (trackCount <= PLAYLIST_ITEMS_LIMIT) return null;
+    const total = countLabel(trackCount, 'faixa', 'faixas');
+    return `Aqui aparecem as ${String(PLAYLIST_ITEMS_LIMIT)} primeiras de ${total}. Ao tocar, a playlist vai até o fim.`;
 }
 
 export function nameInitials(name: string): string {

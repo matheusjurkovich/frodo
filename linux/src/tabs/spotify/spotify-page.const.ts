@@ -15,10 +15,6 @@ export const PLAY_PREFIX: Record<SpotifyKind, string> = {
     playlist: 'Tocar a playlist',
 };
 
-export const SEARCH_DELAY_MS = 400;
-
-export const MIN_QUERY = 2;
-
 export const GATE = {
     signedOut: {
         title: 'Conecte o Spotify para pesquisar e tocar',
@@ -59,6 +55,10 @@ export const MORE_RESULTS = 'Mais resultados';
 export const LOADING_MORE = 'Carregando mais 10…';
 
 export const SEARCH_FAILED = 'A pesquisa falhou.';
+
+export const SEARCHING = 'Pesquisando…';
+
+export const LOADING_TRACKS = 'Carregando as faixas…';
 
 export const PLAY_FAILED = 'Não deu para tocar';
 
@@ -103,4 +103,5 @@ export const VOLUME_DELAY_MS = 300;
 export const SAVED_TITLE = 'Músicas curtidas';
 
 export const SAVED_RECONNECT = 'Toque em Reconectar em Configurações › Spotify para ver';
+
 export const SKELETON_ROWS = 5;

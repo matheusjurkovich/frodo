@@ -14,10 +14,13 @@ import type {PrRowOptions} from './pr-row.types.js';
 
 export class PrRow implements Component {
     readonly actor: St.BoxLayout;
+    readonly key: string;
+    readonly #toggle: St.Button;
     readonly #wrap: Wrap | null = null;
     readonly #copied = new Timer();
 
     constructor({pr, expanded, muted, now, actions}: PrRowOptions) {
+        this.key = pr.key;
         this.actor = column(`frodo-github-pr frodo-github-kind-${pr.kind}`);
         if (expanded) this.actor.add_style_pseudo_class('checked');
 
@@ -50,16 +53,15 @@ export class PrRow implements Component {
                 y_align: Clutter.ActorAlign.START,
             }),
         );
-        this.actor.add_child(
-            contentButton(
-                'frodo-github-pr-toggle',
-                head,
-                () => {
-                    actions.toggle(pr.key);
-                },
-                {x_expand: true, accessible_name: `${pr.title}, ${KIND_LABELS[pr.kind]}`, checked: expanded},
-            ),
+        this.#toggle = contentButton(
+            'frodo-github-pr-toggle',
+            head,
+            () => {
+                actions.toggle(pr.key);
+            },
+            {x_expand: true, accessible_name: `${pr.title}, ${KIND_LABELS[pr.kind]}`, checked: expanded},
         );
+        this.actor.add_child(this.#toggle);
         if (!expanded) return;
 
         const detail = prDetail(pr);
@@ -128,6 +130,15 @@ export class PrRow implements Component {
         );
         body.add_child(buttons);
         this.actor.add_child(body);
+    }
+
+    get focused(): boolean {
+        const focus = global.stage.key_focus;
+        return focus !== null && this.actor.contains(focus);
+    }
+
+    focus(): void {
+        this.#toggle.grab_key_focus();
     }
 
     destroy(): void {

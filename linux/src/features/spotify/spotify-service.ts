@@ -502,16 +502,19 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     async #withNotice<T>(action: () => Promise<T>): Promise<T | null> {
         try {
             const result = await action();
-            if (this.#notice !== null) {
-                this.#notice = null;
-                this.emit('changed');
-            }
+            this.dismissNotice();
             return result;
         } catch (error) {
             this.#notice = error instanceof Error ? error.message : String(error);
             this.emit('changed');
             return null;
         }
+    }
+
+    dismissNotice(): void {
+        if (this.#notice === null) return;
+        this.#notice = null;
+        this.emit('changed');
     }
 
     #query(deviceId: string | null): string {
