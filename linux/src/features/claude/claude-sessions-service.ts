@@ -6,13 +6,14 @@ import type {HookedAgent} from './agent-hooks.types.js';
 import {decisionJson, nextState, oldestPending, parseHookEvent, parsePending} from './claude-sessions.js';
 import type {ClaudeSessionsDependencies} from './claude-sessions-service.types.js';
 import type {DecidedRequest, Decision, DiffStat, PendingRequest, SessionState} from './claude-sessions.types.js';
-import {focusProcessWindow} from './process-window-service.js';
+import {processWindow} from './process-window-service.js';
 import {RepoActions} from './repo-actions-service.js';
 import {WatchedDirectory} from './watched-directory-service.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
 import {readTextFile} from '../../shared/files.js';
+import type {AiProvider} from '../../shared/ai-provider.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {SWEEP_SECONDS} from './claude-sessions-service.const.js';
 
@@ -141,8 +142,19 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     }
 
     focus(id: string): boolean {
+        const window = this.#window(id);
+        if (!window || !this.#activate) return false;
+        this.#activate(window);
+        return true;
+    }
+
+    canFocus(id: string): boolean {
+        return this.#window(id) !== null;
+    }
+
+    #window(id: string): Meta.Window | null {
         const pid = this.#states.get(id)?.pid ?? null;
-        return pid !== null && this.#activate !== null && focusProcessWindow(pid, this.#activate);
+        return pid === null ? null : processWindow(pid);
     }
 
     dismiss(id: string): void {
@@ -165,6 +177,14 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
 
     hooksInstalled(): boolean {
         return this.#hooks.claudeInstalled();
+    }
+
+    async hookReady(provider: AiProvider | null): Promise<boolean> {
+        const shown = provider === null ? this.#settings.enabledProviders : [provider];
+        const installed = await Promise.all(
+            shown.map(async each => (each === 'claude' ? this.hooksInstalled() : await this.agentHooksInstalled(each))),
+        );
+        return installed.includes(true);
     }
 
     hookMissing(): boolean {

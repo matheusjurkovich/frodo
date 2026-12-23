@@ -17,6 +17,7 @@ describe('Mixer', () => {
         mixer = null;
         control.sink = null;
         control.source = null;
+        control.devices.clear();
     });
 
     it('expõe a saída e a entrada padrão com o nome do dispositivo', () => {
@@ -25,6 +26,25 @@ describe('Mixer', () => {
         mixer = new Mixer();
         expect(mixer.output?.name).toBe('Alto-falantes');
         expect(mixer.input?.name).toBe('name-2');
+    });
+
+    it('nomeia o dispositivo pela porta e deixa a placa no fim, como o menu do GNOME', () => {
+        control.sink = stream(1, 'Raptor Lake-P/U/H cAVS HDMI / DisplayPort 1 Output');
+        control.source = stream(2, 'WH-1000XM4');
+        control.devices.set(1, {description: 'HDMI / DisplayPort 1 Output', origin: 'Raptor Lake-P/U/H cAVS'});
+        control.devices.set(2, {description: 'Fone de ouvido', origin: ''});
+        mixer = new Mixer();
+        expect(mixer.output?.name).toBe('HDMI / DisplayPort 1 Output – Raptor Lake-P/U/H cAVS');
+        expect(mixer.input?.name).toBe('Fone de ouvido');
+    });
+
+    it('emite changed quando a porta do dispositivo padrão muda', () => {
+        mixer = new Mixer();
+        const changed = jasmine.createSpy('changed');
+        mixer.on('changed', changed);
+        control.emit('active-output-update', 1);
+        control.emit('active-input-update', 1);
+        expect(changed).toHaveBeenCalledTimes(2);
     });
 
     it('é nulo sem dispositivo padrão', () => {

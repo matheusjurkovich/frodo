@@ -119,7 +119,10 @@ export class Pill extends Emitter<{rebuilt: []}> {
         if (!peeking && !this.#peeking) return;
         this.#peeking = peeking;
         if (peeking) this.#peek.start(seconds);
-        else this.#peek.stop();
+        else {
+            this.#peek.stop();
+            this.rearm();
+        }
         this.#idle.actor.visible = !peeking && this.#feed.current === null;
         this.#activity.actor.visible = !peeking;
         this.#syncStyle();
@@ -127,6 +130,10 @@ export class Pill extends Emitter<{rebuilt: []}> {
 
     activate(): boolean {
         return this.#activity.activate();
+    }
+
+    rearm(): void {
+        this.#activity.rearm();
     }
 
     #sync(): void {
@@ -171,7 +178,8 @@ export class Pill extends Emitter<{rebuilt: []}> {
         let state: string | undefined | false | null = kind && STATE_CLASSES[kind];
         if (current?.kind === 'decision') state = DECISION_CLASSES[current.decided.decision];
         else if (current?.kind === 'fault') state = FAULT_CLASSES[FAULT_TONES[current.fault]];
-        if (state) classes.push(state);
+        else if (current?.kind === 'github') state = `frodo-pill-github-${current.pr.kind}`;
+        if (state && !this.#peeking) classes.push(state);
         if (this.#activity.hasAction && !this.#peeking) classes.push('frodo-pill-action');
         if (this.#activity.leadsRound && !this.#peeking && !this.#vertical) classes.push('frodo-pill-lead');
         if (this.#peeking) classes.push('frodo-pill-peeking');

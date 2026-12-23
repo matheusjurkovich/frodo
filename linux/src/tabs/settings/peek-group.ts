@@ -24,17 +24,14 @@ export class PeekGroup implements Component {
                 'Em tela cheia a pílula some. Ligado, ela volta por alguns segundos só com o relógio.',
                 'peekClock',
             ),
-            line('A cada', null, every),
-            line('Fica visível por', null, lasts),
+            line('A cada', null, every.actor),
+            line('Fica visível por', null, lasts.actor),
         ]);
         const hint = wrappedLabel('', 'frodo-settings-hint');
         this.actor.add_child(hint);
         const refresh = (): void => {
             const on = settings.peekClock;
-            for (const control of [every, lasts]) {
-                control.reactive = on;
-                control.opacity = on ? 255 : 115;
-            }
+            for (const control of [every, lasts]) control.enabled = on;
             if (!this.actor.mapped) return;
             hint.text = on ? this.#nextText() : 'Desligado: em tela cheia a pílula fica escondida.';
         };

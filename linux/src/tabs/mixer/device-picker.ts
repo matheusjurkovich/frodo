@@ -7,11 +7,11 @@ import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {contentButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {islandMenu} from '../../shared/ui/island-menu.js';
-import {label, row} from '../../shared/ui/layout.js';
+import {column, dimLabel, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 
 export class DevicePicker implements Component {
-    readonly actor: St.BoxLayout = row('frodo-mixer-device');
+    readonly actor: St.BoxLayout = column('frodo-mixer-device');
     readonly #button: St.Button;
     readonly #text = label('', 'frodo-mixer-device-name');
     readonly #menu: PopupMenu.PopupMenu;
@@ -42,10 +42,9 @@ export class DevicePicker implements Component {
             },
             {x_expand: true},
         );
-        const title = label('Dispositivo', 'frodo-mixer-device-label');
-        this.actor.add_child(title);
+        this.actor.add_child(dimLabel('Dispositivo'));
         this.actor.add_child(this.#button);
-        this.#menu = islandMenu(island, this.#button, 0.5, this.#disposables, ['frodo-power-menu', 'frodo-mixer-device-menu']);
+        this.#menu = islandMenu(island, this.#button, 1, this.#disposables, ['frodo-power-menu', 'frodo-mixer-device-menu']);
     }
 
     set device(name: string) {

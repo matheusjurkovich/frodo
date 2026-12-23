@@ -6,7 +6,7 @@ import {card} from '../../shared/ui/card.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {PeekGroup} from './peek-group.js';
 import {PillItemsEditor} from './pill-items-editor.js';
-import {showsMediaOption} from './pill-items.js';
+import {showsItemOption} from './pill-items.js';
 import {Bindings, line} from './settings-rows.js';
 import {BATTERY_PERCENT_KEY} from './settings-rows.const.js';
 import type {SettingsSection} from './settings-rows.types.js';
@@ -28,13 +28,10 @@ export class PillSection implements SettingsSection {
     #pill({settings, interfaceSettings, preview}: PillSectionDependencies, editor: PillItemsEditor): St.BoxLayout {
         const bindings = this.#bindings;
         const pill = card('frodo-settings-card');
-        const header = row('frodo-settings-row');
-        const title = label('Pílula', 'frodo-card-title');
-        title.x_expand = true;
-        title.y_align = Clutter.ActorAlign.CENTER;
-        header.add_child(title);
-        header.add_child(bindings.choice(PILL_MODES, 'closedMode'));
-        pill.add_child(header);
+        const hint = wrappedLabel('', 'frodo-settings-subtitle');
+        const mode = line('Modo', hint, bindings.choice(PILL_MODES, 'closedMode'));
+        mode.add_style_class_name('frodo-settings-line-flat');
+        pill.add_child(mode);
 
         const frame = new St.Bin({style_class: 'frodo-pill frodo-pill-preview-pill', child: preview, y_align: Clutter.ActorAlign.CENTER});
         const strip = new St.Widget({style_class: 'frodo-pill-preview', layout_manager: new Clutter.BinLayout(), x_expand: true});
@@ -46,9 +43,7 @@ export class PillSection implements SettingsSection {
         }, ['pill-position']);
 
         const options = column('frodo-settings-card');
-        const hint = wrappedLabel('', 'frodo-dim');
-        options.add_child(hint);
-        const rotate = line('Trocar a cada', null, bindings.stepper(ROTATE_SECONDS, 's', 'rotateSeconds'));
+        const rotate = bindings.stepperLine('Trocar a cada', ROTATE_SECONDS, 's', 'rotateSeconds');
         rotate.add_style_class_name('frodo-settings-line-flat');
         options.add_child(rotate);
         options.add_child(
@@ -59,7 +54,8 @@ export class PillSection implements SettingsSection {
                 true,
             ),
         );
-        options.add_child(bindings.toggleLine('RAM em porcentagem', null, 'ramPercent', true));
+        const ram = bindings.toggleLine('RAM em porcentagem', null, 'ramPercent', true);
+        options.add_child(ram);
         options.add_child(
             bindings.toggleLine(
                 'Sempre à mostra',
@@ -68,31 +64,32 @@ export class PillSection implements SettingsSection {
                 true,
             ),
         );
-        const activity = line('Atividade da IA', 'O que a IA está fazendo aparece na pílula');
+        const activity = line(
+            'Atividade da IA',
+            'O que a IA está fazendo aparece na pílula',
+            bindings.choice(AI_ACTIVITIES, 'pillAiActivity'),
+        );
         activity.add_style_class_name('frodo-settings-line-flat');
-        options.add_child(activity);
-        const activityChoice = bindings.choice(AI_ACTIVITIES, 'pillAiActivity');
-        activityChoice.x_align = Clutter.ActorAlign.START;
-        options.add_child(activityChoice);
-        const media = line('Mídia tocando', 'Spotify, YouTube Music ou outro player');
+        const media = line('Mídia tocando', 'Spotify, YouTube Music ou outro player', bindings.choice(MEDIA_MODES, 'pillMedia'));
         media.add_style_class_name('frodo-settings-line-flat');
-        options.add_child(media);
-        const mediaChoice = bindings.choice(MEDIA_MODES, 'pillMedia');
-        mediaChoice.x_align = Clutter.ActorAlign.START;
-        options.add_child(mediaChoice);
         bindings.add(() => {
             hint.text = MODE_HINTS[settings.closedMode];
             rotate.visible = settings.closedMode === 'rotating';
-            const showsMedia = showsMediaOption(settings.closedMode, settings.closedItems);
-            media.visible = showsMedia;
-            mediaChoice.visible = showsMedia;
+            ram.visible = showsItemOption(settings.closedMode, settings.closedItems, 'ram');
+            media.visible = showsItemOption(settings.closedMode, settings.closedItems, 'media');
         }, ['closed-mode', 'closed-items']);
         const columns = row('frodo-settings-columns');
         columns.layout_manager.homogeneous = true;
         columns.add_child(options);
         columns.add_child(editor.actor);
         pill.add_child(columns);
-        return pill;
+        pill.add_child(editor.available);
+        pill.add_child(activity);
+        pill.add_child(media);
+        const section = column('frodo-settings-group');
+        section.add_child(label('Modo e itens', 'frodo-settings-group-title'));
+        section.add_child(pill);
+        return section;
     }
 
     destroy(): void {

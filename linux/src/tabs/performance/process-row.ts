@@ -8,6 +8,7 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
+import {usesGpu} from './process-ranking.js';
 import {SORTS} from './process-table.const.js';
 import type {ProcessRowActions, SortKey} from './process-table.types.js';
 
@@ -30,6 +31,7 @@ export class ProcessRow implements Component {
         who.x_expand = true;
         who.add_child(this.#badge);
         const text = column('frodo-perf-who-text');
+        text.y_align = Clutter.ActorAlign.CENTER;
         const names = row('frodo-perf-names');
         names.add_child(this.#name);
         names.add_child(this.#pid);
@@ -42,7 +44,7 @@ export class ProcessRow implements Component {
             this.#cells.set(id, cell);
             this.actor.add_child(cell);
         }
-        this.#lock.accessible_name = 'Processo do sistema: encerrar derruba a sessão';
+        this.#lock.accessible_name = 'Processo do sistema ou de outro usuário: não dá para encerrar aqui';
         this.#ask = iconButton(
             frodoIcon('close'),
             'Encerrar',
@@ -69,7 +71,7 @@ export class ProcessRow implements Component {
         const values: Record<SortKey, string> = {
             cpu: formatPercent(process.cpu),
             ram: formatBytes(process.ramBytes),
-            gpu: process.gpu === null || process.gpu < 0.005 ? '—' : percentLabel(process.gpu * 100),
+            gpu: usesGpu(process) ? percentLabel((process.gpu ?? 0) * 100) : '—',
         };
         for (const [id, cell] of this.#cells) {
             cell.text = values[id];

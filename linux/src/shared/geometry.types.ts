@@ -12,3 +12,13 @@ export interface EdgeSpan {
 }
 
 export type HorizontalAlign = 'center' | 'left' | 'right';
+
+export interface Span {
+    readonly start: number;
+    readonly end: number;
+}
+
+export interface Inset {
+    readonly top: number;
+    readonly bottom: number;
+}

@@ -12,7 +12,7 @@ function find(test, actor = global.stage, mapped = true) {
 }
 
 const byClass = name => actor => actor.has_style_class_name?.(name);
-const byName = name => actor => actor.accessible_name === name;
+const byName = name => actor => actor.accessible_name === name || actor.accessible_name?.startsWith(`${name}, `);
 
 export default class Probe {
     enable() {

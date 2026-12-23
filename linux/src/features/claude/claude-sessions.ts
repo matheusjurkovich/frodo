@@ -3,9 +3,11 @@ import {contextWindow, modelDisplayName} from './claude-transcript.js';
 import {ellipsize, formatSpan, formatTokens} from '../../shared/format.js';
 import {AI_PROVIDERS, isOneOf} from '../../settings/schema-values.js';
 import {PROVIDER_NAMES} from '../../shared/ai-provider.const.js';
+import type {AiProvider} from '../../shared/ai-provider.types.js';
 import {
     EVENT_ALIASES,
     NOTIFICATION_ALIASES,
+    DETAIL_KEYS,
     STEP_KEYS,
     IDLE_AFTER_MS,
     CONTEXT_WARN_FRACTION,
@@ -42,15 +44,20 @@ export function parseHookEvent(text: string): HookEvent | null {
     };
 }
 
+export function toolLabel(tool: string): string {
+    const [prefix, server = '', ...name] = tool.split('__');
+    return prefix === 'mcp' && name.length > 0 ? `${name.join('__')} (${server})` : tool;
+}
+
 export function stepFor(tool: string, input: Record<string, unknown>): string {
     for (const key of STEP_KEYS) {
         const value = input[key];
         if (typeof value !== 'string') continue;
         const detail = value.trim().split('\n')[0]?.trim() ?? '';
         if (detail === '') continue;
-        return `${tool} ${key.endsWith('_path') ? basename(detail) : detail}`;
+        return `${toolLabel(tool)} ${key.endsWith('_path') ? basename(detail) : detail}`;
     }
-    return tool;
+    return toolLabel(tool);
 }
 
 export function nextState(previous: SessionState | null, event: HookEvent, atMs: number): SessionState | null {
@@ -70,6 +77,7 @@ function transition(previous: SessionState | null, event: HookEvent, atMs: numbe
         updatedAt: atMs,
     };
     const kept = {status: previous?.status ?? 'idle', tool: previous?.tool ?? null, step: previous?.step ?? ''} as const;
+    const rested = {...kept, step: kept.tool === null ? '' : kept.step} as const;
     const tool = event.tool ?? '';
     switch (event.name) {
         case 'SessionStart':
@@ -85,12 +93,12 @@ function transition(previous: SessionState | null, event: HookEvent, atMs: numbe
         case 'Notification':
             if (event.notificationType === 'permission_prompt') return {...base, ...kept, status: 'waiting'};
             if (event.notificationType === 'idle_prompt')
-                return previous?.status === 'done' ? previous : {...base, ...kept, status: 'idle'};
+                return previous?.status === 'done' ? previous : {...base, ...rested, status: 'idle'};
             return previous ?? {...base, ...kept};
         case 'PreCompact':
             return {...base, status: 'working', tool: null, step: 'Compactando contexto'};
         case 'Stop':
-            return {...base, ...kept, status: 'done'};
+            return {...base, ...rested, status: 'done'};
         default:
             return previous ?? {...base, ...kept};
     }
@@ -124,6 +132,17 @@ export function sessionMeta(state: SessionState, stats: SessionStats | null, sta
     return parts.join(' · ');
 }
 
+export function sessionStep(step: string, status: SessionStatus, pending: boolean): string {
+    if (pending) return '';
+    return status === 'waiting' ? ['Responda no terminal', step].filter(Boolean).join(' · ') : step;
+}
+
+export function sessionsHint(provider: AiProvider | null, hooked: boolean): string {
+    if (!hooked) return 'Instale o hook em Configurações › IA para ver as sessões aqui.';
+    const open = provider === null ? 'no terminal um assistente com o hook instalado' : `o ${PROVIDER_NAMES[provider]} no terminal`;
+    return `Abra ${open} e a sessão aparece aqui.`;
+}
+
 export function contextUsage(contextTokens: number): ContextUsage | null {
     if (contextTokens <= 0) return null;
     const window = contextWindow(contextTokens);
@@ -149,13 +168,28 @@ export function parseShortstat(text: string): DiffStat | null {
     return {files: Number(files[1]), added: count(/(\d+) insertions?\(\+\)/), removed: count(/(\d+) deletions?\(-\)/)};
 }
 
+function toolInputOf(input: unknown): Record<string, unknown> {
+    return isRecord(input) && isRecord(input.tool_input) ? input.tool_input : {};
+}
+
+function commandOf({command}: Record<string, unknown>): string | null {
+    return nonEmpty(Array.isArray(command) ? command.filter(part => typeof part === 'string').join(' ') : command);
+}
+
 export function requestSummary(input: unknown, tool: string): string {
-    const toolInput = isRecord(input) && isRecord(input.tool_input) ? input.tool_input : {};
-    const {command} = toolInput;
-    const joined = Array.isArray(command) ? command.filter(part => typeof part === 'string').join(' ') : command;
+    if (tool.startsWith('mcp__')) return ellipsize(toolLabel(tool), SUMMARY_CHARS);
+    const toolInput = toolInputOf(input);
     const path = nonEmpty(toolInput.file_path) ?? nonEmpty(toolInput.path);
-    const raw = nonEmpty(joined)?.replace(/\s+/g, ' ') ?? (path === null ? null : basename(path)) ?? tool;
+    const raw =
+        commandOf(toolInput)?.replace(/\s+/g, ' ').trim() ?? (path === null ? null : basename(path)) ?? nonEmpty(toolInput.url) ?? tool;
     return ellipsize(raw, SUMMARY_CHARS);
+}
+
+export function requestDetail(input: unknown, tool = ''): string | null {
+    const toolInput = toolInputOf(input);
+    const known = tool.startsWith('mcp__') ? [] : [commandOf(toolInput), ...DETAIL_KEYS.map(key => toolInput[key])];
+    const whole = Object.keys(toolInput).length > 0 ? JSON.stringify(toolInput) : null;
+    return known.map(nonEmpty).find(value => value !== null) ?? whole;
 }
 
 export function parsePending(fileName: string, text: string): PendingRequest | null {
@@ -172,7 +206,17 @@ export function parsePending(fileName: string, text: string): PendingRequest | n
     if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return null;
     if (typeof tool !== 'string' || tool === '' || typeof since !== 'number' || !Number.isFinite(since)) return null;
     const [, sessionId = '', request = ''] = name;
-    return {key: `${sessionId}.${request}`, sessionId, request, pid, tool, summary: requestSummary(data.input, tool), since};
+    const detail = requestDetail(data.input, tool);
+    return {
+        key: `${sessionId}.${request}`,
+        sessionId,
+        request,
+        pid,
+        tool,
+        summary: requestSummary(data.input, tool),
+        ...(detail === null ? {} : {detail}),
+        since,
+    };
 }
 
 export function decisionJson(decision: Decision): string {

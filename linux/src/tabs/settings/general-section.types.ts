@@ -7,5 +7,5 @@ export type ShortcutKey = 'toggle-shortcut' | 'claude-shortcut' | 'allow-shortcu
 export interface GeneralSectionDependencies {
     readonly settings: FrodoSettings;
     readonly interfaceSettings: Gio.Settings;
-    readonly grabKeyboard: (focus: Clutter.Actor) => void;
+    readonly grabKeyboard: (focus: Clutter.Actor, onEscape?: () => boolean) => void;
 }

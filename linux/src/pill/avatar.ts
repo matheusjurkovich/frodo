@@ -3,6 +3,7 @@ import type Gio from 'gi://Gio';
 import St from 'gi://St';
 import {setSourceColor} from '../shared/ui/cairo.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
+import {isSymbolicIcon} from '../shared/ui/symbolic-icon.js';
 
 export class Avatar implements Component {
     readonly actor = new St.Widget({
@@ -14,6 +15,7 @@ export class Avatar implements Component {
     readonly #corners = new St.DrawingArea({style_class: 'frodo-pill-avatar-corners', x_expand: true, y_expand: true});
 
     constructor(gicon: Gio.Icon) {
+        if (isSymbolicIcon(gicon)) this.actor.add_style_class_name('frodo-pill-avatar-symbolic');
         this.#corners.connect('repaint', () => {
             this.#paint();
         });

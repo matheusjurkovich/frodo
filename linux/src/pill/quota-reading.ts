@@ -1,8 +1,11 @@
 import {percentLabel} from '../shared/format.js';
+import {levelClass} from '../shared/level.js';
+import type {Level} from '../shared/level.types.js';
 import {shownMeterPercent} from '../shared/meter.js';
 import {QUOTA_ITEMS, QUOTA_NAMES, QUOTA_PERIODS} from './closed-items.const.js';
 import {quotaItemShown} from './closed-items.js';
 import type {QuotaItem} from './closed-items.types.js';
+import {LEVEL_NOTES} from './quota-reading.const.js';
 import type {QuotaSources, UsageReading} from './quota-reading.types.js';
 
 export function quotaReading(item: QuotaItem, sources: QuotaSources, now: number): UsageReading | null {
@@ -10,9 +13,13 @@ export function quotaReading(item: QuotaItem, sources: QuotaSources, now: number
     if (!quotaItemShown(item, sources.providerEnabled)) return null;
     const meter = sources[provider].meters(now).find(candidate => candidate.key === key);
     if (!meter) return null;
-    return {percent: shownMeterPercent(meter.percent, sources.showRemaining), level: meter.level};
+    return {percent: shownMeterPercent(meter.percent, sources.showRemaining), level: meter.level, remaining: sources.showRemaining};
 }
 
-export function quotaAccessibleName(item: QuotaItem, percent: number): string {
-    return `${QUOTA_NAMES[item]}: ${percentLabel(percent)} da cota ${QUOTA_PERIODS[item]} usada`;
+export function quotaAccessibleName(item: QuotaItem, {percent, level, remaining}: UsageReading): string {
+    return `${QUOTA_NAMES[item]}: ${percentLabel(percent)} da cota ${QUOTA_PERIODS[item]} ${remaining ? 'restante' : 'usada'}${LEVEL_NOTES[level]}`;
+}
+
+export function quotaValueClass(level: Level | null): string {
+    return level === null ? 'frodo-dim' : `frodo-dim ${levelClass(level)}`;
 }

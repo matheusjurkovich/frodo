@@ -1,6 +1,7 @@
 import {clamp} from '../../shared/geometry.js';
 import {fixedDecimal} from '../../shared/format.js';
 import {WHOLE_DISK, PROTECTED_NAMES} from './performance.const.js';
+import type {PerformanceSnapshot} from './performance-service.types.js';
 import type {CpuStat, CpuTimes, Swap, DiskIo, ProcStat, DrmClient} from './performance.types.js';
 
 export function parseCpuStat(text: string): CpuStat | null {
@@ -143,10 +144,18 @@ export function pushHistory(history: readonly number[], value: number, size: num
     return [...history, value].slice(-size);
 }
 
+export function hasUsage<T extends Pick<PerformanceSnapshot, 'cpuHistory'>>(snapshot: T | null): snapshot is T {
+    return snapshot !== null && snapshot.cpuHistory.length > 0;
+}
+
 export function formatBytes(bytes: number): string {
     if (bytes >= 100 * 1024 ** 3) return `${Math.round(bytes / 1024 ** 3)} GB`;
     if (bytes >= 1024 ** 3) return `${fixedDecimal(bytes / 1024 ** 3)} GB`;
     return `${Math.round(bytes / 1024 ** 2)} MB`;
+}
+
+export function formatDisk(bytes: number): string {
+    return `${Math.round(bytes / 1e9)} GB`;
 }
 
 export function formatRate(bytesPerSecond: number): string {

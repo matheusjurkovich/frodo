@@ -54,11 +54,12 @@ describe('quotaItemShown', () => {
 });
 
 describe('QUOTA_ITEMS', () => {
-    it('o anel mostra o período da cota e o texto rotativo não repete', () => {
+    it('o anel e o texto rotativo mostram o período da cota semanal', () => {
         expect(QUOTA_ITEMS['claude-session'].ringSuffix).toBe('');
         expect(QUOTA_ITEMS['claude-weekly'].ringSuffix).toBe(' · 7d');
         expect(QUOTA_ITEMS['codex-weekly'].ringSuffix).toBe(' · 7d');
         expect(QUOTA_ITEMS['gemini-daily'].ringSuffix).toBe(' hoje');
-        expect(QUOTA_ITEMS['claude-weekly'].suffix).toBe('');
+        expect(QUOTA_ITEMS['claude-weekly'].suffix).toBe(' · 7d');
+        expect(QUOTA_ITEMS['codex-weekly'].suffix).toBe(' · 7d');
     });
 });

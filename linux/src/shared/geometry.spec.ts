@@ -1,4 +1,15 @@
-import {alignX, anchorCenter, barHeight, centerClamp, clamp, fitInside, pinnedOffset, segmentWidths, topEdgeSpan} from './geometry.js';
+import {
+    alignX,
+    anchorCenter,
+    barHeight,
+    centerClamp,
+    clamp,
+    fitInside,
+    pinnedOffset,
+    segmentWidths,
+    topEdgeSpan,
+    revealScroll,
+} from './geometry.js';
 
 describe('geometry', () => {
     it('centraliza o painel na pílula dentro do monitor', () => {
@@ -96,5 +107,23 @@ describe('fitInside', () => {
 
     it('filho que cabe anima até a altura natural', () => {
         expect(fitInside(300, 810, 531, 400)).toBe(300);
+    });
+});
+
+describe('revealScroll', () => {
+    it('item à vista não mexe na rolagem', () => {
+        expect(revealScroll(100, {start: 160, end: 200}, 500, {top: 46, bottom: 24})).toBe(100);
+    });
+
+    it('item acima desce até sair de baixo do cabeçalho fixo', () => {
+        expect(revealScroll(300, {start: 310, end: 350}, 500, {top: 46, bottom: 24})).toBe(264);
+    });
+
+    it('item abaixo sobe até ficar fora do trecho esmaecido', () => {
+        expect(revealScroll(0, {start: 520, end: 560}, 500, {top: 0, bottom: 24})).toBe(84);
+    });
+
+    it('item mais alto que a página mostra o começo', () => {
+        expect(revealScroll(0, {start: 200, end: 900}, 500, {top: 0, bottom: 24})).toBe(200);
     });
 });

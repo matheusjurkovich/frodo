@@ -159,7 +159,7 @@ components:
     textColor: "{colors.text}"
     typography: "{typography.body-strong}"
     rounded: "{rounded.full}"
-    height: "38px"
+    height: "40px"
   card:
     backgroundColor: "{colors.card}"
     rounded: "{rounded.card}"
@@ -237,7 +237,7 @@ components:
     backgroundColor: "{colors.field}"
     textColor: "{colors.text}"
     rounded: "{rounded.control}"
-    height: "32px"
+    height: "36px"
   kbd:
     backgroundColor: "{colors.control}"
     textColor: "{colors.text-soft}"
@@ -288,7 +288,7 @@ Zinco escuro em degraus curtos, um destaque do sistema e quatro famílias de est
 ### Primary
 
 - **Destaque do sistema** (`-st-accent-color`; exemplo `#c7431a`): interruptor ligado, tile ligado, aba ou dia selecionado com
-  preenchimento, botão principal da tela (Entrar no Meet, Ver conflitos no GitHub, Fazer squash e merge…), contador de chip.
+  preenchimento, botão principal da tela (Ver conflitos no GitHub, Revisar agora, Ver logs do CI), contador de chip.
   Texto sobre ele usa `-st-accent-fg-color`. Variações saem de `st-mix` e `st-transparentize` sobre o próprio destaque, nunca
   de um hex fixo.
 
@@ -298,10 +298,11 @@ Zinco escuro em degraus curtos, um destaque do sistema e quatro famílias de est
 - **Card** (`#17171a`): blocos dentro da ilha (Sessões, Pull requests, lista de configurações, mês do calendário).
 - **Menu** (`#1a1a1d`): menus e diálogos que flutuam sobre a ilha (energia, confirmação de desligar).
 - **Campo** (`#1f1f23`) e **Controle** (`#232327`): itens dentro de card, entrada de texto, botão `control`, chip neutro.
-- **Controle em foco** (`#26262b`): hover de controle, aba selecionada.
-- **Trilho** (`#2a2a2f`, `#2f2f35`): fundo de barra de progresso e de slider.
+- **Controle em foco** (`#26262b`): aba e item de menu lateral selecionados, hover de item (`field`). O hover de controle (`#232327`)
+  sobe para `track-strong` (`#2f2f35`), porque um degrau a menos não se vê.
+- **Trilho** (`#2a2a2f`, `#2f2f35`): fundo de barra de progresso; no slider, a parte vazia é `#2f2f35`, nunca branca.
 - **Borda** (`#2e2e33`, `#3f3f46`) e **tracejado** (`#52525b`): contorno de entrada, interruptor desligado, "Adicionar" e área
-  vazia de arrastar.
+  vazia de arrastar. No Linux o St desenha `dashed` contínuo; só a área vazia de arrastar é tracejada de verdade.
 - **Texto**: `#fafafa` selecionado, `#f4f4f5` principal, `#e4e4e7` em botão, `#d4d4d8` secundário, `#a1a1aa` meta, `#8b8b94`
   dia passado, `#71717a` desligado.
 
@@ -338,7 +339,7 @@ secundário é contorno. O destaque laranja não entra em fundo vermelho ou âmb
 `clear`, e nos dois os blocos e controles de dentro viram `clear-card` e `clear-control` (hover e selecionado, `overlay-*`).
 O Fosco desfoca mais (raio 40, brilho 0,6); o Translúcido desfoca menos e escurece mais (raio 20, brilho 0,32), para o texto
 secundário manter 4,5:1 sobre papel de parede branco. Estado ligado (tile, botão, ícone ativo) continua com o destaque. Com
-alto contraste do sistema ligado, vale o Sólido. Não invente outra opacidade; `tools/glass.test.js` recusa fundo opaco sem
+alto contraste do sistema ligado, vale o Sólido. Não invente outra opacidade; `linux/tools/glass.test.js` recusa fundo opaco sem
 versão de vidro.
 
 ## Typography
@@ -346,7 +347,12 @@ versão de vidro.
 **Fonte:** Ubuntu (400, 500, 700), com `sans-serif` de reserva.
 **Mono:** Ubuntu Mono, para código, comando, caminho, pid, atalho (`kbd`), contagem de linhas (+214 −38) e números em tabela.
 
-**Caráter:** a fonte do próprio sistema, sem disfarce. A hierarquia vem de tamanho e de peso 500, nunca de cor sozinha.
+**Caráter:** a fonte do próprio sistema, sem disfarce. A hierarquia vem de tamanho e de peso 500, nunca de cor sozinha. Peso 700 só em
+monograma, selo de número e no dia de hoje.
+
+**A regra do corte mais fino.** Os pesos deste arquivo são os do canvas, que usa a Ubuntu do Google Fonts. A Ubuntu variável do
+sistema é desenhada mais fina: o 500 dela tem a tinta e a largura do 400 do Google. Por isso o `stylesheet.css` sobe um degrau: 400
+vira 500 e 500 vira 600 (700 continua 700). Mono não muda: Ubuntu Mono é sempre 400.
 
 ### Hierarquia
 
@@ -374,11 +380,14 @@ hierarquia da tela, não a escala.
 - Ilha com 900px de largura (878px de conteúdo + borda), `padding` 10px, cabeçalho de 44px.
 - Grade de cards com 10px entre si; dentro de card, `padding` 14px 16px e 10px entre filhos.
 - Ritmo de espaço: 2, 4, 6, 8, 10, 12, 14 e 16 px. 2px entre linha de título e meta; 6px entre ícone e texto de botão; 8px
-  entre botões; 10px entre itens de lista; 16px entre grupos.
+  entre botões; 10px entre itens de lista; 16px entre grupos. Exceções: 3px de folga dentro de trilho (segmentado, interruptor), 18px à
+  esquerda da pílula que começa com texto, 24px ou mais em volta de estado vazio e recuo igual à largura do ícone mais o espaço dele.
 - Linhas clicáveis têm no mínimo 36px de altura; itens de menu, 44px; linhas de configuração, 56px (filho fixo de 36px mais
   10px em cima e embaixo, nunca `min-height` no St) e crescem com a dica.
 - Mais espaço acima de um título de grupo do que abaixo dele.
-- A pílula fechada tem 38px de altura; com conteúdo de duas linhas (notificação), cresce e usa `pill-tall`.
+- A ilha não mostra barra de rolagem. Página mais alta que ela esmaece nos últimos 24px, e o esmaecer some no fim da rolagem.
+- A pílula fechada tem 40px de altura por fora (38px de conteúdo mais 1px de borda em cima e embaixo); com botão de ação, 48px; a
+  notificação cresce e usa `pill-tall`.
 
 ## Elevation & Depth
 
@@ -412,20 +421,25 @@ Cada componente existe como classe em `linux/stylesheet.css` e como fábrica em 
 
 ### Botões (`.frodo-button` + variante, `textButton`, `iconButton`)
 
-Altura 36px (32px dentro de confirmação compacta), `full`, Body strong, ícone de 16px com 6px de espaço.
+Altura 36px, `full`, Body strong, ícone de 16px com 6px de espaço. Em confirmação inline, 32px com o mesmo texto. Versão compacta:
+32px, Label (12px, 500), padding 0 12px, só dentro de item de lista (ações da sessão, app no microfone) e no cabeçalho da aba
+Notificações. Botão só de ícone: 36px isolado, 32px em card e dentro de linha (atualizar, engrenagem da conta, dispensar), 24px
+sobre ícone de app, 40px e 48px nos controles de mídia.
 
 - **primary**: destaque do sistema. Uma por tela.
 - **control**: fundo `control`. Ação secundária com peso (Alterar, Copiar, Adicionar).
-- **ghost**: transparente, hover `overlay-border`. Ações de rodapé e links de painel (Configurações de Wi-Fi, Conectar a rede
-  oculta, Configurações de som, Volume por app).
-- **light**: branco sobre preto. Ação que resolve um aviso de falha e "Desfazer".
+- **ghost**: transparente, hover `overlay-border`. Ações de menor peso (Recolher ilha, fechar notificação, Cancelar da confirmação).
+- **light**: branco sobre preto. Ação que resolve um aviso de falha.
 - **allow**: âmbar cheio (`warn-text` com texto `warn-ink`). Só "Permitir uma vez" no pedido de permissão aberto na aba IA,
-  onde a decisão é a ação principal. Na pílula, o mesmo botão vem em contorno âmbar para não competir com o resto da tela.
-- **danger**: fundo `danger-bg`, texto `danger-text`. Ação destrutiva que ainda pede confirmação (Interromper, Encerrar).
+  onde a decisão é a ação principal. Na pílula, o mesmo botão vem em contorno âmbar, no Sólido e no vidro, para não competir com o
+  resto da tela.
+- **danger**: fundo `danger-bg`, texto `danger-text`. Ação que interrompe algo em andamento (Parar gravação).
 - **danger-confirm**: `danger-fill`, texto branco. Só dentro da confirmação, no botão que executa.
 
-Estados: hover um degrau acima, foco com anel interno de 2px do destaque (`inset 0 0 0 2px`), desabilitado com texto
-`text-off`.
+Estados: hover um degrau acima, pressionado mais um (`overlay-strong` em `control` e `ghost`), foco com anel interno de 2px do
+destaque (`inset 0 0 0 2px`; branco sobre fundo no destaque ou âmbar), desabilitado com texto `text-off`. O St não desenha sombra
+interna sobre fundo transparente: controle sem fundo (aba, `ghost`, linha, slider) ganha `overlay-hairline` no foco, e
+`linux/tools/focus.test.js` recusa anel sem fundo.
 
 ### Abas (`.frodo-tab`)
 
@@ -446,16 +460,22 @@ em Caption com a cor do estado. Expande no lugar (caret), sem abrir nova tela.
 ### Linha de configuração
 
 Dentro de card, separadas por linha de 1px `control`. Rótulo em Body, dica em Caption meta, controle à direita (interruptor,
-segmentado, `kbd` + Alterar). Grupos com título em Label acima do card.
+segmentado, `kbd` + Alterar). Grupos com título em Label acima do card, que diz o que há dentro e não repete a seção.
+Campo recusado ganha borda `danger-strong` e, logo abaixo, a frase do que corrigir em Caption `danger-text`; os dois somem ao
+digitar.
 
 ### Interruptor (`.frodo-switch`)
 
 44 × 26px, `full`. Desligado `border-strong`, ligado destaque, bolinha branca de 20px.
 
-### Segmentado e filtros (`.frodo-segmented`)
+### Segmentado (`.frodo-segmented`)
 
-Trilho `field` com 3px de folga, item de 28px em Caption, selecionado `control-hover` com texto `text-selected`. Filtro com contagem mostra o número em Caption
-logo após o nome (Todas 8).
+Trilho `field` com 3px de folga, item de 28px em Caption, selecionado `track-strong` com texto `text-selected`.
+
+### Filtros (`.frodo-filters`)
+
+Pílulas soltas de 32px em Caption com 6px entre si, fundo `control` e texto `text-secondary`; a selecionada é `text` com texto
+`island`. A contagem vem logo após o nome (Todas 8).
 
 ### Chips
 
@@ -475,15 +495,30 @@ Ação destrutiva confirma no próprio item, nunca em modal: faixa `danger-bg` c
 
 ### Subpainel da Geral
 
-Cabeçalho com botão voltar redondo de 36px e título em Title; interruptor à direita quando houver. Lista de opções em linhas de
-44px, a selecionada com fundo `control` e check do destaque. Rodapé separado por linha, só com botões `ghost`.
+Cabeçalho com botão voltar redondo de 36px (seta) e título em Title. Lista de opções em linhas de 44px, a escolhida marcada pelo
+check do destaque. No Linux a lista e o rodapé são os do menu nativo do GNOME: o rodapé é uma linha de 44px separada por linha
+(Todas as redes, Configurações de som).
 
 ### Pílula (`.frodo-pill`)
 
-38px, `full`, fundo `island`, Body strong. Estados seguem a prioridade do README; ação dentro dela tem 36px e usa contorno da
-família do estado (Negar com borda de perigo, Permitir uma vez com borda de aviso). Fila mostra `+N` em `chip-neutral`.
+40px (48px com ação), `full`, fundo `island`, Body strong, segunda linha em Caption 2px abaixo. Estados seguem a prioridade do README;
+a borda é a da família do estado: gravação, falha grave, conflito e CI em perigo; permissão, espera, alterações pedidas e falha leve
+em aviso; reunião e PR para revisar em info; permitido em ok. Ação dentro dela tem 36px e usa contorno da família (Negar com borda
+de perigo, Permitir uma vez com borda de aviso). O ícone do estado vem num círculo de 32px (28px na IA trabalhando, 36px na mídia).
+O pedido de permissão quebra o comando, em Mono, em até quatro linhas de 320px (120 caracteres; o resto vira reticências) e usa
+`pill-tall`; com uma linha continua com 48px. A segunda linha diz a ferramenta e o repositório.
+Confirmação cabe numa linha, com o comando em Mono e o repositório ao lado. Fila mostra `+N` em `chip-neutral` com texto
+`text-soft`, para manter 4,5:1 no vidro. Valores de repouso (cota, RAM, contagens) ficam em Caption `text-secondary`; hora e data,
+em 14px. Cota em aviso ou crítica pinta também o número (`warn-text`, `danger-text`), um peso acima. No Rotativo, o texto tem
+largura mínima de 68px, que cobre bateria, RAM e cota de sessão sem mexer o relógio; cota semanal e a do Gemini ainda alargam.
 Item com ícone (RAM, notificações, GitHub) usa ícone de 16px a 4px do valor. Mídia tocando: capa de 22px com raio `kbd`
 (sem capa, nota musical sobre `ok-fill`) e a legenda em `text-secondary`, cortada com reticências.
+
+### Tela de conexão (`.frodo-gate`, `gate`)
+
+Quando a aba não tem conta ou dados (GitHub e Spotify), um bloco centralizado no card explica o que falta: ícone de 28px num bloco
+de 56px (`control`, raio `item`), título em Title, uma ou duas frases em Body `text-secondary` e os botões. Só um é `primary`, o que
+resolve ali mesmo; o outro é `control`. Padding 48px 24px 56px e 12px entre filhos. Sem conexão não tem botão.
 
 ### Esqueleto (`.frodo-skeleton`, `Skeleton`)
 

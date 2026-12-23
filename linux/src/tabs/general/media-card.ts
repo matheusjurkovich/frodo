@@ -18,7 +18,6 @@ import {US_PER_SECOND, POLL_SECONDS} from './media-card.const.js';
 function setEnabled(button: St.Button, enabled: boolean): void {
     button.reactive = enabled;
     button.can_focus = enabled;
-    button.opacity = enabled ? 255 : 90;
 }
 
 export class MediaCard implements Component {
@@ -31,8 +30,8 @@ export class MediaCard implements Component {
     });
     readonly #title = label('', 'frodo-media-title');
     readonly #subtitle = label('', 'frodo-media-subtitle');
-    readonly #elapsed = label('', 'frodo-media-time frodo-mono');
-    readonly #total = label('', 'frodo-media-time frodo-mono');
+    readonly #elapsed = label('', 'frodo-media-time');
+    readonly #total = label('', 'frodo-media-time');
     readonly #bar = new SegmentBar();
     readonly #progress = row('frodo-media-progress');
     readonly #previous: St.Button;

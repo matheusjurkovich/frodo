@@ -1,9 +1,9 @@
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
-import {formatDuration} from '../../features/spotify/spotify.js';
+import {countLabel, formatDuration, playlistNote, savedSubtitle} from '../../features/spotify/spotify.js';
 import type {PlaylistTrack, PlayTarget, SavedTracks, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
-import {contentButton, iconButton, runBusy} from '../../shared/ui/buttons.js';
+import {contentButton, iconButton, runBusy, textButton} from '../../shared/ui/buttons.js';
 import {emptyState} from '../../shared/ui/card.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
@@ -11,12 +11,12 @@ import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Skeleton} from '../../shared/ui/skeleton.js';
 import type {PlaylistListDependencies} from './playlist-list.types.js';
 import {ResultRow} from './result-row.js';
-import {NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE, SKELETON_ROWS} from './spotify-page.const.js';
+import {LOADING_TRACKS, NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE, SKELETON_ROWS} from './spotify-page.const.js';
 
 export class PlaylistList implements Component {
     readonly actor = column('frodo-spotify-playlists');
     readonly #deps: PlaylistListDependencies;
-    readonly #count = label('', 'frodo-dim');
+    readonly #count = label('', 'frodo-settings-subtitle');
     readonly #list = column('frodo-spotify-list');
     readonly #empty = emptyState(NO_PLAYLISTS);
     readonly #error = wrappedLabel('', 'frodo-github-error');
@@ -95,14 +95,15 @@ export class PlaylistList implements Component {
         const item = new ResultRow(
             {
                 title: SAVED_TITLE,
-                subtitle: saved === null ? SAVED_RECONNECT : `${String(saved.total)} ${saved.total === 1 ? 'faixa' : 'faixas'}`,
+                subtitle: saved === null ? SAVED_RECONNECT : savedSubtitle(saved.total),
                 meta: '',
                 imageUrl: null,
                 round: false,
                 accessibleName: `Tocar ${SAVED_TITLE}`,
             },
-            () => (uris.length > 0 ? this.#deps.play({kind: 'tracks', uris}) : Promise.resolve()),
+            () => this.#deps.play({kind: 'tracks', uris}),
         );
+        item.actor.set({reactive: uris.length > 0, can_focus: uris.length > 0});
         line.add_child(item.actor);
         const box = column('frodo-spotify-tracks');
         box.visible = false;
@@ -161,8 +162,8 @@ export class PlaylistList implements Component {
 
     #render(playlists: readonly SpotifyPlaylist[], saved: SavedTracks | null): void {
         this.#clear();
-        this.#count.text = `${String(playlists.length)} playlists`;
-        this.#empty.visible = false;
+        this.#count.text = countLabel(playlists.length, 'playlist', 'playlists');
+        this.#empty.visible = playlists.length === 0;
         this.#renderSaved(saved);
         for (const playlist of playlists) {
             const entry = column('frodo-spotify-playlist');
@@ -182,11 +183,10 @@ export class PlaylistList implements Component {
             const tracks = column('frodo-spotify-tracks');
             tracks.visible = false;
             if (this.#deps.spotify.canListItems(playlist)) {
-                line.add_child(
-                    this.#toggleButton(playlist.title, tracks, () => {
-                        this.#loadItems(playlist, tracks);
-                    }),
-                );
+                const toggle = this.#toggleButton(playlist.title, tracks, () => {
+                    this.#loadItems(playlist, tracks, toggle);
+                });
+                line.add_child(toggle);
             }
             entry.add_child(line);
             entry.add_child(tracks);
@@ -196,16 +196,34 @@ export class PlaylistList implements Component {
         this.syncPlaying();
     }
 
-    #loadItems(playlist: SpotifyPlaylist, box: St.BoxLayout): void {
+    #loadItems(playlist: SpotifyPlaylist, box: St.BoxLayout, toggle: St.Button): void {
         if (box.get_n_children() > 0) return;
+        const note = (text: string): void => {
+            box.add_child(wrappedLabel(text, 'frodo-spotify-row-subtitle frodo-spotify-tracks-note'));
+        };
+        const gone = (): boolean => this.#destroyed || !this.#rows.some(entry => entry.playlist === playlist);
+        note(LOADING_TRACKS);
         void this.#deps.spotify.playlistItems(playlist).then(
             tracks => {
-                if (this.#destroyed) return;
+                if (gone()) return;
+                box.destroy_all_children();
                 this.#fillTracks(box, tracks, track => ({kind: 'context', uri: playlist.uri, offsetUri: track.uri}), playlist.title);
+                const partial = playlistNote(playlist.trackCount, tracks.length);
+                if (partial !== null) note(partial);
             },
             (error: unknown) => {
-                if (this.#destroyed) return;
-                box.add_child(wrappedLabel(error instanceof Error ? error.message : String(error), 'frodo-github-error'));
+                if (gone()) return;
+                box.destroy_all_children();
+                const failed = column('frodo-spotify-tracks-note');
+                failed.add_child(wrappedLabel(error instanceof Error ? error.message : String(error), 'frodo-github-error'));
+                const retry = textButton('Tentar de novo', () => {
+                    if (retry.has_key_focus()) toggle.grab_key_focus();
+                    box.destroy_all_children();
+                    this.#loadItems(playlist, box, toggle);
+                });
+                retry.x_align = Clutter.ActorAlign.START;
+                failed.add_child(retry);
+                box.add_child(failed);
             },
         );
     }

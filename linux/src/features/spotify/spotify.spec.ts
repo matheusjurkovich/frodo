@@ -1,6 +1,7 @@
 import {
     canListItems,
     classifyError,
+    countLabel,
     findLocalDevice,
     formatDuration,
     parseAccount,
@@ -8,6 +9,7 @@ import {
     mprisMetadata,
     mprisPosition,
     mprisStatus,
+    nameInitials,
     parsePlayer,
     parsePlaylistItems,
     parsePlaylists,
@@ -15,8 +17,10 @@ import {
     parseSearch,
     pickImage,
     playBody,
+    playlistNote,
     playTargetFor,
     isPlayingTarget,
+    savedSubtitle,
     searchUrl,
     withPatch,
 } from './spotify.js';
@@ -108,6 +112,23 @@ describe('regra pura do Spotify', () => {
         expect(canListItems(mine, '')).toBeFalse();
     });
 
+    it('conta no singular com 1, no plural com o resto e com ponto no milhar', () => {
+        expect([0, 1, 2, 1234].map(n => countLabel(n, 'faixa', 'faixas'))).toEqual(['0 faixas', '1 faixa', '2 faixas', '1.234 faixas']);
+        const [playlist] = parsePlaylists({
+            items: [{id: 'p1', uri: 'spotify:playlist:p1', name: 'Longa', owner: {id: 'u', display_name: 'Ana'}, items: {total: 1234}}],
+        }).items;
+        expect(playlist?.subtitle).toBe('1.234 faixas · de Ana');
+    });
+
+    it('iniciais: primeira e última palavra do nome, ou as duas primeiras letras quando há uma só', () => {
+        expect(nameInitials('Maria Jardim')).toBe('MJ');
+        expect(nameInitials('  ana de souza  lima ')).toBe('AL');
+        expect(nameInitials('ana')).toBe('AN');
+        expect(nameInitials('élcio')).toBe('ÉL');
+        expect(nameInitials('🎧ana')).toBe('🎧A');
+        expect(nameInitials('')).toBe('?');
+    });
+
     it('lê as faixas da playlist em items.item e cai para track', () => {
         const tracks = parsePlaylistItems({
             items: [{item: track()}, {track: track({id: 't2', uri: 'spotify:track:t2', name: 'Outra'})}, {item: null}],
@@ -121,6 +142,21 @@ describe('regra pura do Spotify', () => {
         expect(saved.total).toBe(321);
         expect(saved.tracks.map(item => item.uri)).toEqual(['spotify:track:t1']);
         expect(parseSavedTracks(null)).toEqual({tracks: [], total: 0});
+    });
+
+    it('curtidas dizem quantas tocam quando passam do limite', () => {
+        expect(savedSubtitle(50)).toBe('50 faixas');
+        expect(savedSubtitle(128)).toBe('128 faixas · toca as 50 mais recentes');
+    });
+
+    it('playlist maior que o limite avisa que a lista mostrada é parcial', () => {
+        expect(playlistNote(50, 50)).toBeNull();
+        expect(playlistNote(1234, 50)).toBe('Aqui aparecem as 50 primeiras de 1.234 faixas. Ao tocar, a playlist vai até o fim.');
+    });
+
+    it('playlist sem faixa para mostrar diz se está vazia ou se o Spotify não entrega a lista', () => {
+        expect(playlistNote(0, 0)).toBe('Esta playlist está vazia.');
+        expect(playlistNote(12, 0)).toBe('O Spotify não mostra as faixas desta playlist.');
     });
 
     it('a faixa traz os artistas, para a atividade de música mostrar', () => {

@@ -2,20 +2,25 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import {KIND_LABELS} from '../../features/github/github.const.js';
-import {prDetail, prMeta, primaryAction} from '../../features/github/github.js';
-import {contentButton, textButton} from '../../shared/ui/buttons.js';
+import {prDetail, primaryAction, prLines, prMeta} from '../../features/github/github.js';
+import {Timer} from '../../shared/timer.js';
+import {contentButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Wrap} from '../../shared/ui/wrap.js';
-import {CHECK_ICONS, CHECK_LABELS} from './pr-row.const.js';
+import {CHECK_ICONS, CHECK_LABELS, COPIED_MS} from './pr-row.const.js';
 import type {PrRowOptions} from './pr-row.types.js';
 
 export class PrRow implements Component {
     readonly actor: St.BoxLayout;
+    readonly key: string;
+    readonly #toggle: St.Button;
     readonly #wrap: Wrap | null = null;
+    readonly #copied = new Timer();
 
     constructor({pr, expanded, muted, now, actions}: PrRowOptions) {
+        this.key = pr.key;
         this.actor = column(`frodo-github-pr frodo-github-kind-${pr.kind}`);
         if (expanded) this.actor.add_style_pseudo_class('checked');
 
@@ -31,14 +36,12 @@ export class PrRow implements Component {
         text.x_expand = true;
         const title = label(pr.title, 'frodo-github-pr-title');
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        const ref = label(
-            `${pr.repo.split('/').pop() ?? pr.repo}#${String(pr.number)} · ${pr.head} → ${pr.base}`,
-            'frodo-dim frodo-mono frodo-github-pr-ref',
-        );
+        const ref = label(`${pr.repo.split('/').pop() ?? pr.repo}#${String(pr.number)} · ${pr.head} → ${pr.base}`, 'frodo-dim frodo-mono');
         ref.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const tags = row('frodo-github-pr-tags');
         tags.add_child(label(KIND_LABELS[pr.kind], 'frodo-github-kind-label'));
-        const meta = label(prMeta(pr, muted, now), 'frodo-dim frodo-github-pr-meta');
+        tags.add_child(label(prLines(pr), 'frodo-dim frodo-mono'));
+        const meta = label(`· ${prMeta(pr, muted, now)}`, 'frodo-dim');
         meta.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         tags.add_child(meta);
         for (const child of [title, ref, tags]) text.add_child(child);
@@ -50,16 +53,15 @@ export class PrRow implements Component {
                 y_align: Clutter.ActorAlign.START,
             }),
         );
-        this.actor.add_child(
-            contentButton(
-                'frodo-github-pr-toggle',
-                head,
-                () => {
-                    actions.toggle(pr.key);
-                },
-                {x_expand: true, accessible_name: `${pr.title}, ${KIND_LABELS[pr.kind]}`, checked: expanded},
-            ),
+        this.#toggle = contentButton(
+            'frodo-github-pr-toggle',
+            head,
+            () => {
+                actions.toggle(pr.key);
+            },
+            {x_expand: true, accessible_name: `${pr.title}, ${KIND_LABELS[pr.kind]}`, checked: expanded},
         );
+        this.actor.add_child(this.#toggle);
         if (!expanded) return;
 
         const detail = prDetail(pr);
@@ -73,11 +75,14 @@ export class PrRow implements Component {
             code.x_expand = true;
             code.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             line.add_child(code);
-            line.add_child(
-                textButton('Copiar', () => {
-                    actions.copy(command);
-                }),
-            );
+            const copy = textButton('Copiar', () => {
+                actions.copy(command);
+                setButtonText(copy, 'Copiado');
+                this.#copied.once(COPIED_MS, () => {
+                    setButtonText(copy, 'Copiar');
+                });
+            });
+            line.add_child(copy);
             box.add_child(line);
         }
 
@@ -127,7 +132,17 @@ export class PrRow implements Component {
         this.actor.add_child(body);
     }
 
+    get focused(): boolean {
+        const focus = global.stage.key_focus;
+        return focus !== null && this.actor.contains(focus);
+    }
+
+    focus(): void {
+        this.#toggle.grab_key_focus();
+    }
+
     destroy(): void {
+        this.#copied.destroy();
         this.#wrap?.destroy();
         this.actor.destroy();
     }

@@ -39,7 +39,7 @@ export class MetersCard implements Component {
     }
 
     #render(): void {
-        this.#meters.show(this.#usage.meters(Date.now()), this.#usage.empty(), this.#settings.claudeShowRemaining, false);
+        this.#meters.show(this.#usage.meters(Date.now()), this.#usage.empty(), this.#settings.claudeShowRemaining);
     }
 
     destroy(): void {

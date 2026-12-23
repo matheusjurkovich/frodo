@@ -13,7 +13,7 @@ describe('memory', () => {
     });
 
     it('formata em GB com uma casa', () => {
-        expect(formatGb(6501171)).toBe('6.2G');
+        expect(formatGb(6501171)).toBe('6,2 GB');
     });
 
     it('formatRam mostra só o valor em GB por padrão, sem o nome RAM', () => {

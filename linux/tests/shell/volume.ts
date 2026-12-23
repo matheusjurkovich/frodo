@@ -47,6 +47,7 @@ export class FakeMixer extends FakeSignals {
     sink: FakeStream | null = null;
     source: FakeStream | null = null;
     maxNorm = 65536;
+    readonly devices = new Map<number, {description: string; origin: string}>();
 
     get_default_sink(): FakeStream | null {
         return this.sink;
@@ -70,6 +71,10 @@ export class FakeMixer extends FakeSignals {
 
     lookup_stream_id(id: number): FakeStream | null {
         return [this.sink, this.source].find(stream => stream?.id === id) ?? null;
+    }
+
+    lookup_device_from_stream(stream: FakeStream): {description: string; origin: string} | null {
+        return this.devices.get(stream.id) ?? null;
     }
 
     get_vol_max_norm(): number {

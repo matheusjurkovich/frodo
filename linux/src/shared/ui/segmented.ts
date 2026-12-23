@@ -2,6 +2,7 @@ import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {Emitter} from '../emitter.js';
 import {contentButton} from './buttons.js';
+import {DISABLED_OPACITY} from './segmented.const.js';
 import {label} from './layout.js';
 import {SlidingIndicator} from './sliding-indicator.js';
 import {Wrap} from './wrap.js';
@@ -19,7 +20,7 @@ export class Segmented<T extends string> extends Emitter<{changed: [T]}> {
         this.#selected = selected;
         const actorClass = `frodo-segmented ${styleClass}`.trim();
         for (const {id, label: text, dot} of options) {
-            const count = label('', 'frodo-segmented-count frodo-mono');
+            const count = label('', 'frodo-segmented-count');
             count.visible = false;
             const content = new St.BoxLayout({style_class: 'frodo-segmented-content', y_align: Clutter.ActorAlign.CENTER});
             if (dot) content.add_child(new St.Widget({style_class: `frodo-segmented-dot ${dot}`, y_align: Clutter.ActorAlign.CENTER}));
@@ -33,7 +34,7 @@ export class Segmented<T extends string> extends Emitter<{changed: [T]}> {
                 },
                 {checked: id === selected, y_align: Clutter.ActorAlign.CENTER, accessible_name: text},
             );
-            this.#items.set(id, {button, count});
+            this.#items.set(id, {button, count, text});
         }
         const buttons = [...this.#items.values()].map(({button}) => button);
         if (wrap) {
@@ -50,12 +51,18 @@ export class Segmented<T extends string> extends Emitter<{changed: [T]}> {
     }
 
     setCounts(counts: Partial<Record<T, number>>): void {
-        for (const [id, {count}] of this.#items) {
+        for (const [id, {button, count, text}] of this.#items) {
             const value = counts[id];
             count.visible = typeof value === 'number';
-            count.text = typeof value === 'number' ? String(value) : '';
+            count.text = typeof value === 'number' ? value.toLocaleString('pt-BR') : '';
+            button.accessible_name = typeof value === 'number' ? `${text}, ${count.text}` : text;
         }
         this.#wrap?.reflow();
+    }
+
+    set enabled(enabled: boolean) {
+        for (const {button} of this.#items.values()) button.set({reactive: enabled, can_focus: enabled});
+        this.actor.opacity = enabled ? 255 : DISABLED_OPACITY;
     }
 
     set selected(id: T) {

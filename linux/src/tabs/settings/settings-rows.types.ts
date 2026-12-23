@@ -1,4 +1,5 @@
 import type Gio from 'gi://Gio';
+import type St from 'gi://St';
 import type {SettingsKey, SettingsProperty, SettingsValues} from '../../settings/frodo-settings.types.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 
@@ -21,6 +22,11 @@ type PropertyOf<V> = {[P in SettingsProperty]: SettingsValues[P] extends V ? P :
 export type BooleanProperty = PropertyOf<boolean>;
 export type NumberProperty = PropertyOf<number>;
 export type StringProperty = PropertyOf<string>;
+
+export interface FieldError {
+    readonly actor: St.Label;
+    readonly show: (text: string) => void;
+}
 
 export interface NumberOption {
     readonly id: number;

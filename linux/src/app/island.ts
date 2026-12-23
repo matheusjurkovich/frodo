@@ -48,6 +48,7 @@ export class Island extends Emitter<IslandEvents> implements IslandHandle {
     #isOpen = false;
     #openedBy: OpenReason | null = null;
     #hoverOpenedAt: number | null = null;
+    #onEscape: (() => boolean) | null = null;
     readonly #warmTimer = this.#disposables.own(new Timer());
     #unwarm: Disposer | null = null;
 
@@ -145,10 +146,26 @@ export class Island extends Emitter<IslandEvents> implements IslandHandle {
         );
         this.#disposables.signal(
             this.panel,
+            this.panel.connect('captured-event', (_actor, event) =>
+                event.type() === Clutter.EventType.KEY_PRESS && event.get_key_symbol() === Clutter.KEY_Escape && this.#onEscape?.() === true
+                    ? Clutter.EVENT_STOP
+                    : Clutter.EVENT_PROPAGATE,
+            ),
+        );
+        global.focus_manager.add_group(this.panel);
+        this.#disposables.add(() => {
+            global.focus_manager.remove_group(this.panel);
+        });
+        this.#disposables.signal(
+            this.panel,
             this.panel.connect('key-press-event', (_actor, event) => {
-                if (event.get_key_symbol() !== Clutter.KEY_Escape) return Clutter.EVENT_PROPAGATE;
-                this.close();
-                return Clutter.EVENT_STOP;
+                if (event.get_key_symbol() === Clutter.KEY_Escape) {
+                    this.close();
+                    return Clutter.EVENT_STOP;
+                }
+                const focus: Clutter.Actor | null = global.stage.key_focus;
+                if (!focus || !this.panel.contains(focus)) this.panel.grab_key_focus();
+                return global.focus_manager.navigate_from_event(event);
             }),
         );
         this.#disposables.signal(
@@ -235,8 +252,9 @@ export class Island extends Emitter<IslandEvents> implements IslandHandle {
         if (reason !== 'hover') this.#takeGrab(this.panel);
     }
 
-    grabKeyboard(focus: Clutter.Actor): void {
+    grabKeyboard(focus: Clutter.Actor, onEscape?: () => boolean): void {
         if (!this.#isOpen) return;
+        this.#onEscape = onEscape ?? null;
         if (this.#grab.isActorGrabbed(this.panel)) {
             focus.grab_key_focus();
             return;
@@ -267,6 +285,8 @@ export class Island extends Emitter<IslandEvents> implements IslandHandle {
         this.#isOpen = false;
         this.#openedBy = null;
         this.#hoverOpenedAt = null;
+        this.#onEscape = null;
+        this.pill.rearm();
         this.pill.actor.set({reactive: true, hover: false});
         this.#feed.cancelTransient();
         this.#pointer.cancel();

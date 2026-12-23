@@ -54,7 +54,12 @@ export function packGrid(container: St.Widget, children: readonly Clutter.Actor[
         if (packing) return;
         packing = true;
         try {
-            for (const child of children) if (child.get_parent() === container) container.remove_child(child);
+            for (const child of children) {
+                if (child.get_parent() !== container) continue;
+                const {visible} = child;
+                container.remove_child(child);
+                if (!visible) child.hide();
+            }
             const shown = children.filter(child => child.visible || child.show_on_set_parent);
             shown.forEach((child, index) => {
                 const alone = index === shown.length - 1 && index % columns === 0;

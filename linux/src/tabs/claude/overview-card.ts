@@ -5,6 +5,7 @@ import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {PROVIDER_NAMES} from '../../shared/ai-provider.const.js';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
 import {Disposables} from '../../shared/disposables.js';
+import {percentLabel} from '../../shared/format.js';
 import {shownMeterPercent} from '../../shared/meter.js';
 import {contentButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
@@ -18,12 +19,14 @@ import {renderWhileMapped} from './render-while-mapped.js';
 
 export class OverviewCard implements Component {
     readonly actor: St.Button;
+    readonly #provider: AiProvider;
     readonly #usage: ProviderUsage;
     readonly #settings: FrodoSettings;
     readonly #summary = label('', 'frodo-dim frodo-overview-summary');
     readonly #disposables = new Disposables();
 
     constructor(provider: AiProvider, sources: UsageSources, open: () => void) {
+        this.#provider = provider;
         this.#settings = sources.settings;
         this.#usage = providerUsage(provider, sources);
 
@@ -45,10 +48,7 @@ export class OverviewCard implements Component {
             y_align: Clutter.ActorAlign.CENTER,
         });
         for (const child of [tile, text, chevron]) content.add_child(child);
-        this.actor = contentButton('frodo-overview', content, open, {
-            x_expand: true,
-            accessible_name: `Ver detalhes do ${PROVIDER_NAMES[provider]}`,
-        });
+        this.actor = contentButton('frodo-overview', content, open, {x_expand: true});
 
         this.#disposables.add(
             renderWhileMapped(
@@ -69,10 +69,10 @@ export class OverviewCard implements Component {
     #render(): void {
         const meters = this.#usage.meters(Date.now()).slice(0, VISIBLE_METERS);
         const remaining = this.#settings.claudeShowRemaining;
-        this.#summary.text =
-            meters.length === 0
-                ? this.#usage.empty()
-                : meters.map(meter => `${meter.short} ${String(Math.round(shownMeterPercent(meter.percent, remaining)))}%`).join(' · ');
+        const summary = meters.map(meter => `${meter.short} ${percentLabel(shownMeterPercent(meter.percent, remaining))}`).join(' · ');
+        this.#summary.text = summary || 'Sem dados de cota';
+        const detail = summary ? `${summary}${remaining ? ', restante' : ''}` : this.#usage.empty();
+        this.actor.accessible_name = `Ver detalhes do ${PROVIDER_NAMES[this.#provider]}: ${detail}`;
     }
 
     destroy(): void {

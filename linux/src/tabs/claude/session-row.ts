@@ -1,12 +1,13 @@
 import Clutter from 'gi://Clutter';
+import Pango from 'gi://Pango';
 import St from 'gi://St';
 import type {SessionStats} from '../../features/claude/claude-index.types.js';
-import {contextUsage, sessionMeta} from '../../features/claude/claude-sessions.js';
+import {contextUsage, sessionMeta, sessionStep, toolLabel} from '../../features/claude/claude-sessions.js';
 import type {DiffStat, PendingRequest, SessionState, SessionStatus} from '../../features/claude/claude-sessions.types.js';
 import {formatTokens, percentLabel} from '../../shared/format.js';
 import type {Disposer} from '../../shared/disposables.types.js';
-import {contentButton, textButton} from '../../shared/ui/buttons.js';
-import {column, grid, label, packGrid, row} from '../../shared/ui/layout.js';
+import {contentButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
+import {column, grid, label, packGrid, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {reveal, springEase} from '../../shared/ui/motion.js';
 import {SPRING} from '../../shared/spring.const.js';
@@ -16,7 +17,7 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {providerTile} from '../../shared/ui/provider-tile.js';
 import {AI_PROVIDERS, PROVIDER_NAMES} from '../../shared/ai-provider.const.js';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
-import {GRID_SPACING, STATUS_LABELS, FILL_TASKS, FILL_CONTEXT} from './session-row.const.js';
+import {GRID_SPACING, STATUS_LABELS, FILL_TASKS} from './session-row.const.js';
 import type {SessionRowActions, SessionRowView} from './session-row.types.js';
 
 class Gauge {
@@ -55,11 +56,14 @@ export class SessionRow implements Component {
     readonly actor = column('frodo-session');
     readonly #header: St.Button;
     readonly #dot = new St.Widget({style_class: 'frodo-session-dot', y_align: Clutter.ActorAlign.START});
-    readonly #repo = label('', 'frodo-session-repo frodo-mono');
+    readonly #repo = label('', 'frodo-session-repo');
     readonly #status = label('', 'frodo-session-status');
     readonly #meta = label('', 'frodo-session-meta');
     readonly #step = label('', 'frodo-session-step');
     readonly #caret = new St.Icon({gicon: frodoIcon('expand'), style_class: 'frodo-session-caret', y_align: Clutter.ActorAlign.START});
+    readonly #request = column('frodo-session-request');
+    readonly #requestTitle = wrappedLabel('', 'frodo-session-request-title');
+    readonly #requestDetail = wrappedLabel('', 'frodo-session-last frodo-mono', Pango.WrapMode.WORD_CHAR);
     readonly #body = column('frodo-session-body');
     readonly #tasks = new Gauge('Tarefas');
     readonly #context = new Gauge('Contexto');
@@ -68,21 +72,16 @@ export class SessionRow implements Component {
     readonly #tool = label('', 'frodo-session-field-value frodo-mono');
     readonly #added = label('', 'frodo-session-field-value frodo-mono frodo-diff-added');
     readonly #removed = label('', 'frodo-session-field-value frodo-mono frodo-diff-removed');
-    readonly #fileCount = label('', 'frodo-session-field-value frodo-mono');
+    readonly #fileCount = label('', 'frodo-session-field-value');
     readonly #gauges = grid(GRID_SPACING);
     readonly #facts = grid(GRID_SPACING);
     readonly #tokensField: St.BoxLayout;
     readonly #toolField: St.BoxLayout;
     readonly #filesField: St.BoxLayout;
-    readonly #last = label('', 'frodo-session-last frodo-mono');
-    readonly #buttons: readonly St.Button[];
+    readonly #last = wrappedLabel('', 'frodo-session-last frodo-mono', Pango.WrapMode.WORD_CHAR);
     readonly #open: St.Button;
-    readonly #deny: St.Button;
-    readonly #approve: St.Button;
     readonly #pullRequest: St.Button;
-    readonly #resume: St.Button;
     readonly #dismiss: St.Button;
-    readonly #actionsRow = row('frodo-session-actions');
     readonly #unpack: Disposer[] = [];
     readonly #tiles = new Map<AiProvider, St.Bin>();
     #pending: PendingRequest | null = null;
@@ -110,26 +109,32 @@ export class SessionRow implements Component {
 
         this.#header = contentButton('frodo-session-header', content, toggle, {x_expand: true});
 
-        this.#open = textButton('Abrir no terminal', focus, 'primary');
-        this.#deny = textButton(
+        const denyButton = textButton(
             'Negar',
             () => {
                 if (this.#pending) deny(this.#pending);
             },
-            'control',
+            'ghost',
         );
-        this.#approve = textButton(
+        denyButton.add_style_class_name('frodo-session-deny');
+        const approveButton = textButton(
             'Permitir uma vez',
             () => {
                 if (this.#pending) approve(this.#pending);
             },
-            'primary',
+            'allow',
         );
+        const decision = row('frodo-session-decision');
+        decision.add_child(denyButton);
+        decision.add_child(approveButton);
+        for (const child of [this.#requestTitle, this.#requestDetail, decision]) this.#request.add_child(child);
+        this.#request.visible = false;
+
         this.#pullRequest = textButton('Ver PR', openPullRequest, 'primary');
-        this.#resume = textButton('Retomar', focus, 'control');
-        this.#dismiss = textButton('Encerrar', dismiss, 'ghost');
-        this.#buttons = [this.#open, this.#deny, this.#approve, this.#pullRequest, this.#resume, this.#dismiss];
-        for (const button of this.#buttons) this.#actionsRow.add_child(button);
+        this.#open = textButton('Abrir no terminal', focus);
+        this.#dismiss = textButton('Tirar da lista', dismiss, 'ghost');
+        const actions = row('frodo-session-actions');
+        for (const button of [this.#pullRequest, this.#open, this.#dismiss]) actions.add_child(button);
 
         const diff = row('frodo-session-diff');
         diff.x_expand = false;
@@ -140,27 +145,35 @@ export class SessionRow implements Component {
 
         this.#unpack.push(packGrid(this.#gauges, [this.#tasks.actor, this.#context.actor], 2));
         this.#unpack.push(packGrid(this.#facts, [this.#tokensField, this.#filesField, this.#toolField], 2));
-        for (const child of [this.#gauges, this.#warning, this.#facts, this.#last, this.#actionsRow]) this.#body.add_child(child);
+        for (const child of [this.#gauges, this.#warning, this.#facts, this.#last, actions]) this.#body.add_child(child);
 
-        this.actor.add_child(this.#header);
-        this.actor.add_child(this.#body);
+        for (const child of [this.#header, this.#request, this.#body]) this.actor.add_child(child);
         this.#body.visible = false;
     }
 
-    update({state, status, stats, expanded, diff, pending, canOpenPullRequest, nowMs}: SessionRowView): void {
+    update({state, status, stats, expanded, diff, pending, canOpenPullRequest, canFocus, nowMs}: SessionRowView): void {
         this.#showStatus(status);
         this.#repo.text = state.repo;
         for (const [provider, tile] of this.#tiles) tile.visible = provider === state.provider;
         const meta = [PROVIDER_NAMES[state.provider], sessionMeta(state, stats, status, nowMs)].filter(Boolean).join(' · ');
         this.#meta.text = meta;
         this.#meta.visible = meta !== '';
-        this.#pending = pending;
-        const step = pending?.tool ?? state.step;
+        this.#showRequest(pending, state.provider);
+        const step = sessionStep(state.step, status, pending !== null);
         this.#step.text = step;
-        this.#step.visible = step !== '';
+        this.#step.visible = step !== '' && !expanded;
         this.#header.accessible_name = `${state.repo}, ${STATUS_LABELS[status]}`;
-        if (expanded) this.#updateBody(state, status, stats, diff, pending, canOpenPullRequest);
+        if (expanded) this.#updateBody(state, status, stats, diff, pending, canOpenPullRequest, canFocus);
         this.#showExpanded(expanded);
+    }
+
+    #showRequest(pending: PendingRequest | null, provider: AiProvider): void {
+        this.#pending = pending;
+        this.#request.visible = pending !== null;
+        if (!pending) return;
+        this.#requestTitle.text = `O ${PROVIDER_NAMES[provider]} quer usar ${toolLabel(pending.tool)}`;
+        this.#requestDetail.text = pending.detail ?? '';
+        this.#requestDetail.visible = pending.detail !== undefined;
     }
 
     #showStatus(status: SessionStatus): void {
@@ -189,6 +202,7 @@ export class SessionRow implements Component {
         diff: DiffStat | null,
         pending: PendingRequest | null,
         canOpenPullRequest: () => boolean,
+        canFocus: () => boolean,
     ): void {
         const todos = stats?.todos ?? null;
         this.#tasks.actor.visible = todos !== null && todos.total > 0;
@@ -198,11 +212,12 @@ export class SessionRow implements Component {
         this.#context.actor.visible = usage !== null;
         this.#gauges.visible = this.#tasks.actor.visible || this.#context.actor.visible;
         this.#warning.visible = usage?.warn ?? false;
+        const fill = `frodo-fill-${state.provider}`;
         if (usage)
             this.#context.show(
                 percentLabel(usage.fraction * 100),
                 usage.fraction,
-                usage.warn ? `${FILL_CONTEXT} ${levelClass('warn')}` : FILL_CONTEXT,
+                usage.warn ? `${fill} ${levelClass('warn')}` : fill,
                 usage.text,
             );
 
@@ -216,19 +231,15 @@ export class SessionRow implements Component {
         }
         this.#toolField.visible = state.tool !== null && state.tool !== '';
         this.#facts.visible = this.#tokensField.visible || this.#filesField.visible || this.#toolField.visible;
-        this.#tool.text = state.tool ?? '';
-        const step = pending?.tool ?? state.step;
-        this.#last.visible = step !== '';
-        this.#last.text = step;
+        this.#tool.text = toolLabel(state.tool ?? '');
+        this.#last.visible = state.step !== '' && pending === null;
+        this.#last.text = state.step;
 
-        const live = status === 'working' || status === 'waiting';
-        this.#open.visible = live;
-        this.#deny.visible = pending !== null;
-        this.#approve.visible = pending !== null;
+        const found = canFocus();
+        setButtonText(this.#open, found ? 'Abrir no terminal' : 'Janela não encontrada');
+        this.#open.set({reactive: found, can_focus: found});
         this.#pullRequest.visible = status === 'done' && canOpenPullRequest();
-        this.#resume.visible = status === 'idle';
         this.#dismiss.visible = status === 'idle';
-        this.#actionsRow.visible = this.#buttons.some(button => button.visible);
     }
 
     destroy(): void {

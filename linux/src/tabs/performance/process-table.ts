@@ -1,19 +1,20 @@
 import Shell from 'gi://Shell';
 import type St from 'gi://St';
-import {topBy} from '../../features/system/performance.js';
+import {hasUsage} from '../../features/system/performance.js';
 import type {PerformanceMonitor} from '../../features/system/performance-service.js';
 import type {PerformanceSnapshot, ProcessSample} from '../../features/system/performance-service.types.js';
 import {Disposables} from '../../shared/disposables.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {textButton} from '../../shared/ui/buttons.js';
-import {card} from '../../shared/ui/card.js';
+import {card, emptyState} from '../../shared/ui/card.js';
 import {column, dimLabel, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Segmented} from '../../shared/ui/segmented.js';
 import {Skeleton} from '../../shared/ui/skeleton.js';
 import {ProcessConfirm} from './process-confirm.js';
 import {ProcessRow} from './process-row.js';
-import {IDLE_FOOTER, MONITOR_APPS, SORT_VALUE, SORTS, TOP} from './process-table.const.js';
+import {topProcesses} from './process-ranking.js';
+import {GPU_IDLE, GPU_UNREADABLE, IDLE_FOOTER, MONITOR_APPS, SORT_VALUE, SORTS, TOP} from './process-table.const.js';
 import type {SortKey} from './process-table.types.js';
 
 export class ProcessTable implements Component {
@@ -24,6 +25,7 @@ export class ProcessTable implements Component {
     readonly #columns = new Map<SortKey, St.Label>();
     readonly #rows = column('frodo-perf-rows');
     readonly #loading = new Skeleton(TOP, 'frodo-perf-row');
+    readonly #empty = emptyState('');
     readonly #lines: ProcessRow[] = [];
     readonly #footer = dimLabel(IDLE_FOOTER);
     readonly #sorter: Segmented<SortKey>;
@@ -70,6 +72,8 @@ export class ProcessTable implements Component {
         this.actor.add_child(this.#headers);
 
         this.#rows.add_child(this.#loading.actor);
+        this.#empty.visible = false;
+        this.#rows.add_child(this.#empty);
         for (let index = 0; index < TOP; index++) {
             const line = new ProcessRow({
                 ask: process => {
@@ -111,13 +115,17 @@ export class ProcessTable implements Component {
     #paint(asking: number | null = null): void {
         this.#paintHeaders();
         const snapshot = this.#snapshot;
-        this.#loading.actor.visible = snapshot === null;
-        if (!snapshot) {
+        const ready = hasUsage(snapshot);
+        this.#loading.actor.visible = !ready;
+        if (!ready) {
+            this.#empty.visible = false;
             for (const line of this.#lines) line.actor.visible = false;
             return;
         }
         const value = SORT_VALUE[this.#sort];
-        const top = topBy(snapshot.processes, value, TOP);
+        const top = topProcesses(snapshot.processes, this.#sort);
+        this.#empty.visible = top.length === 0;
+        this.#empty.text = snapshot.gpu ? GPU_IDLE : GPU_UNREADABLE;
         const max = Math.max(1e-9, ...top.map(value));
         this.#lines.forEach((line, index) => {
             const process = top[index];

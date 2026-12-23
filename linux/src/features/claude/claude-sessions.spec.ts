@@ -11,9 +11,13 @@ import {
     parseHookEvent,
     parsePending,
     parseShortstat,
+    requestDetail,
     requestSummary,
     sessionMeta,
+    sessionStep,
+    sessionsHint,
     stepFor,
+    toolLabel,
 } from './claude-sessions.js';
 import type {SessionStats} from './claude-index.types.js';
 import type {HookEvent, PendingRequest, SessionState, SessionStatus} from './claude-sessions.types.js';
@@ -82,6 +86,12 @@ describe('sessões do Claude', () => {
         expect(nextState(done, event('Notification', {notification_type: 'idle_prompt'}), at + 60e3)?.updatedAt).toBe(at);
     });
 
+    it('sessão que parou sem usar ferramenta não fica com o passo Pensando', () => {
+        const thinking = nextState(null, event('UserPromptSubmit', {prompt: 'oi'}), at);
+        expect(nextState(thinking, event('Stop'), at)?.step).toBe('');
+        expect(nextState(thinking, event('Notification', {notification_type: 'idle_prompt'}), at)?.step).toBe('');
+    });
+
     it('since guarda o início do status e só muda quando o status muda', () => {
         const bash = {tool_name: 'Bash', tool_input: {command: 'npm test'}};
         const started = nextState(null, event('UserPromptSubmit', {prompt: 'oi'}), at);
@@ -108,6 +118,30 @@ describe('sessões do Claude', () => {
         expect(stepFor('Grep', {pattern: 'TODO'})).toBe('Grep TODO');
         expect(stepFor('Agent', {description: 'Revisar PR'})).toBe('Agent Revisar PR');
         expect(stepFor('Mystery', {})).toBe('Mystery');
+        expect(stepFor('mcp__github__create_issue', {})).toBe('create_issue (github)');
+        expect(stepFor('mcp__github__search', {query: 'ilha'})).toBe('search (github) ilha');
+    });
+
+    it('nome da ferramenta MCP começa pela ação e mostra o servidor', () => {
+        expect(toolLabel('mcp__claude_ai_Google_Calendar__create_event')).toBe('create_event (claude_ai_Google_Calendar)');
+        expect(toolLabel('mcp__api__get__all')).toBe('get__all (api)');
+        expect(toolLabel('Bash')).toBe('Bash');
+        expect(toolLabel('mcp__api')).toBe('mcp__api');
+    });
+
+    it('sessão que espera sem pedido na ilha manda responder no terminal', () => {
+        expect(sessionStep('Bash git push', 'waiting', false)).toBe('Responda no terminal · Bash git push');
+        expect(sessionStep('', 'waiting', false)).toBe('Responda no terminal');
+        expect(sessionStep('Bash git push', 'waiting', true)).toBe('');
+        expect(sessionStep('Bash npm test', 'working', false)).toBe('Bash npm test');
+    });
+
+    it('sem sessões, a dica depende do provedor e do hook', () => {
+        const install = 'Instale o hook em Configurações › IA para ver as sessões aqui.';
+        expect(sessionsHint(null, false)).toBe(install);
+        expect(sessionsHint('codex', false)).toBe(install);
+        expect(sessionsHint('codex', true)).toBe('Abra o Codex no terminal e a sessão aparece aqui.');
+        expect(sessionsHint(null, true)).toBe('Abra no terminal um assistente com o hook instalado e a sessão aparece aqui.');
     });
 
     it('lê o provedor e traduz os eventos do Gemini', () => {
@@ -207,6 +241,19 @@ describe('pedidos de permissão pendentes', () => {
     it('cai no nome da ferramenta sem entrada ou com entrada inválida', () => {
         expect(parsePending('s1.r1.json', JSON.stringify({pid: 10, tool: 'Bash', since: 1}))?.summary).toBe('Bash');
         expect(requestSummary('lixo', 'WebFetch')).toBe('WebFetch');
+        expect(requestSummary({tool_input: {url: 'https://gnome.org/a', prompt: 'resuma'}}, 'WebFetch')).toBe('https://gnome.org/a');
+    });
+
+    it('resume ferramenta MCP pela ação, mesmo com caminho ou comando na entrada', () => {
+        expect(requestSummary({tool_input: {}}, 'mcp__github__create_issue')).toBe('create_issue (github)');
+        expect(requestSummary({tool_input: {path: '/p/a.ts', command: 'ls'}}, 'mcp__fs__delete_file')).toBe('delete_file (fs)');
+        const long = requestSummary({tool_input: {}}, 'mcp__1a59c906-04da-521d-bda7-7f71b9f9e01c__update');
+        expect(long).toBe('update (1a59c906-04da-521d-bda7-7f71b9f…');
+        expect(long.length).toBe(40);
+    });
+
+    it('comando que começa com quebra de linha não deixa espaço na frente', () => {
+        expect(requestSummary({tool_input: {command: '\n  npm test'}}, 'Bash')).toBe('npm test');
     });
 
     it('junta quebras de linha e corta comando longo', () => {
@@ -214,6 +261,33 @@ describe('pedidos de permissão pendentes', () => {
         expect(summary).not.toContain('\n');
         expect(summary.length).toBe(40);
         expect(summary.endsWith('…')).toBeTrue();
+    });
+
+    it('guarda o comando inteiro, com as quebras de linha', () => {
+        const command = `echo "a" # nota\n${'x'.repeat(80)}`;
+        expect(parsePending('s1.r1.json', JSON.stringify({pid: 10, tool: 'Bash', since: 1, input: {tool_input: {command}}}))?.detail).toBe(
+            command,
+        );
+    });
+
+    it('guarda o caminho completo, o endereço ou nada', () => {
+        expect(requestDetail({tool_input: {command: ['bash', '-lc', 'ls']}})).toBe('bash -lc ls');
+        expect(requestDetail({tool_input: {file_path: '/home/eu/p/src/main.ts', content: 'x'}})).toBe('/home/eu/p/src/main.ts');
+        expect(requestDetail({tool_input: {path: '/home/eu/p'}})).toBe('/home/eu/p');
+        expect(requestDetail({tool_input: {url: 'https://exemplo.dev', prompt: 'x'}})).toBe('https://exemplo.dev');
+        expect(requestDetail('lixo')).toBeNull();
+    });
+
+    it('detalhe do pedido não troca o conteúdo pela descrição escrita pela IA', () => {
+        const input = {description: 'lista usuários', sql: 'DELETE FROM users'};
+        expect(requestDetail({tool_input: input})).toBe('{"description":"lista usuários","sql":"DELETE FROM users"}');
+        expect(requestDetail({tool_input: {command: 'rm -rf x', description: 'limpa'}})).toBe('rm -rf x');
+    });
+
+    it('ferramenta MCP mostra a entrada inteira', () => {
+        const input = {url: 'https://exemplo.dev', body: 'segredo'};
+        expect(requestDetail({tool_input: input}, 'mcp__api__post')).toBe('{"url":"https://exemplo.dev","body":"segredo"}');
+        expect(requestDetail({tool_input: {}}, 'mcp__api__post')).toBeNull();
     });
 
     it('rejeita nome fora do formato', () => {

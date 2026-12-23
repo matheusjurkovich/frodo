@@ -5,7 +5,6 @@ export type FrodoIconName =
     | 'bell-off'
     | 'calendar'
     | 'gear'
-    | 'back'
     | 'forward'
     | 'power'
     | 'suspend'

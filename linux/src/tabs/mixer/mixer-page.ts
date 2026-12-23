@@ -65,6 +65,8 @@ export class MixerPage implements Component {
         const note = wrappedLabel('Um app aparece aqui enquanto tem som aberto. O volume escolhido vale até ele fechar.', 'frodo-dim');
         for (const child of [head, this.#apps, note]) apps.add_child(child);
 
+        const recordersTitle = cardTitle('Usando o microfone agora');
+        recordersTitle.add_style_class_name('frodo-mixer-recorders-title');
         const outputNote = wrappedLabel('O volume geral limita todos os apps ao mesmo tempo.', 'frodo-dim');
         for (const child of [cardHeading('Saída'), this.#outputDevice.actor, this.#output.actor, outputNote])
             this.#outputCard.add_child(child);
@@ -72,7 +74,7 @@ export class MixerPage implements Component {
             cardHeading('Microfone'),
             this.#inputDevice.actor,
             this.#input.actor,
-            cardTitle('Usando o microfone agora'),
+            recordersTitle,
             this.#recorders,
             this.#noRecorders,
         ])
@@ -127,6 +129,7 @@ export class MixerPage implements Component {
             () => new RecorderRow(mixer),
         );
         for (const stream of recorders) this.#recorderRows.get(stream.id)?.update(stream);
+        this.#recorders.visible = recorders.length > 0;
         this.#noRecorders.visible = recorders.length === 0;
 
         this.#syncDevice(mixer.output, this.#output, this.#outputDevice, this.#outputCard);

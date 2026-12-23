@@ -7,7 +7,7 @@ import type {Component} from '../shared/ui/lifecycle.types.js';
 
 export class PeekView implements Component {
     readonly actor = column('frodo-pill-peek');
-    readonly #clock = label('', 'frodo-pill-peek-clock');
+    readonly #clock = label('', 'frodo-clock');
     readonly #bar = new St.Widget({style_class: 'frodo-pill-peek-bar', x_expand: true});
     #waiting = 0;
 

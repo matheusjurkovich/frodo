@@ -38,10 +38,10 @@ export class NowPlayingCard implements Component {
     readonly #cover = cover('frodo-spotify-cover-large');
     readonly #title = label('', 'frodo-spotify-now-title');
     readonly #subtitle = label('', 'frodo-spotify-row-subtitle');
-    readonly #from = label('', 'frodo-spotify-row-subtitle');
+    readonly #waking = label(STARTING_PLAYER, 'frodo-spotify-row-subtitle');
     readonly #empty = label(NOTHING_PLAYING, 'frodo-spotify-row-subtitle');
-    readonly #elapsed = label('', 'frodo-media-time frodo-mono');
-    readonly #total = label('', 'frodo-media-time frodo-mono');
+    readonly #elapsed = label('', 'frodo-media-time');
+    readonly #total = label('', 'frodo-media-time');
     readonly #bar = new SegmentBar();
     readonly #progress = row('frodo-media-progress');
     readonly #shuffle: St.Button;
@@ -50,7 +50,7 @@ export class NowPlayingCard implements Component {
     readonly #controls = row('frodo-spotify-controls');
     readonly #volumeRow = row('frodo-spotify-volume');
     readonly #slider = new Slider(0);
-    readonly #volumeValue = label('', 'frodo-mixer-value frodo-mono');
+    readonly #volumeValue = label('', 'frodo-mixer-value');
     readonly #sliderId: number;
     #progressMs: number | null = null;
     #syncedAt = 0;
@@ -62,7 +62,7 @@ export class NowPlayingCard implements Component {
         const text = column('frodo-spotify-row-text');
         text.x_expand = true;
         text.y_align = Clutter.ActorAlign.CENTER;
-        for (const item of [this.#title, this.#subtitle, this.#from, this.#empty]) {
+        for (const item of [this.#title, this.#subtitle, this.#waking, this.#empty]) {
             item.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             text.add_child(item);
         }
@@ -79,7 +79,7 @@ export class NowPlayingCard implements Component {
                 void spotify.setShuffle(!(spotify.player?.shuffle ?? false));
             },
             'ghost',
-            36,
+            40,
         );
         const previous = iconButton(
             frodoIcon('previous'),
@@ -116,7 +116,7 @@ export class NowPlayingCard implements Component {
                 void spotify.setRepeat(NEXT_REPEAT[spotify.player?.repeat ?? 'off']);
             },
             'ghost',
-            36,
+            40,
         );
         this.#controls.x_align = Clutter.ActorAlign.CENTER;
         for (const child of [this.#shuffle, previous, this.#playPause, next, this.#repeat]) this.#controls.add_child(child);
@@ -157,8 +157,7 @@ export class NowPlayingCard implements Component {
         this.#title.visible = item !== null;
         this.#subtitle.text = item?.subtitle ?? '';
         this.#subtitle.visible = item !== null && item.subtitle !== '';
-        this.#from.text = starting ? STARTING_PLAYER : (player?.device?.name ?? '');
-        this.#from.visible = starting || (item !== null && this.#from.text !== '');
+        this.#waking.visible = starting;
         this.#empty.visible = item === null && !starting;
         setCover(this.#cover, item?.imageUrl ?? null);
 

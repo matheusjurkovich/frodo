@@ -4,8 +4,10 @@ import {
     cpuUsage,
     engineBusy,
     formatBytes,
+    formatDisk,
     formatPercent,
     formatRate,
+    hasUsage,
     isProtected,
     mergeEngines,
     monogram,
@@ -109,6 +111,12 @@ describe('desempenho', () => {
         expect(sumEngines([{gfx: 0.2, video: 0.1}, {gfx: 0.3}, {}])).toEqual({gfx: 0.5, video: 0.1});
     });
 
+    it('só mostra uso a partir da segunda amostra, quando há com o que comparar', () => {
+        expect(hasUsage(null)).toBeFalse();
+        expect(hasUsage({cpuHistory: []})).toBeFalse();
+        expect(hasUsage({cpuHistory: [0]})).toBeTrue();
+    });
+
     it('mantém o histórico no tamanho pedido', () => {
         expect(pushHistory([1, 2, 3], 4, 3)).toEqual([2, 3, 4]);
     });
@@ -122,5 +130,9 @@ describe('desempenho', () => {
         expect(formatPercent(0.184)).toBe('18,4%');
         expect(monogram('firefox')).toBe('Fi');
         expect(monogram('VS Code')).toBe('Vs');
+    });
+
+    it('conta o disco em base 1000, como Arquivos e Discos do GNOME', () => {
+        expect(formatDisk(501_809_635_328)).toBe('502 GB');
     });
 });

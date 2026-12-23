@@ -112,7 +112,7 @@ export function parsePage(body: string, reviewRequested: boolean): GitHubPage {
     if (!isRecord(data) || !isRecord(data.search)) {
         const errors = field(parsed, 'errors');
         const message = Array.isArray(errors) ? optionalString(field(errors[0], 'message')) : null;
-        throw new GitHubResponseError(message ?? 'Resposta inesperada do GitHub');
+        throw new GitHubResponseError(message ?? 'resposta inesperada');
     }
     const pulls = nodes(data.search)
         .map(item => parsePull(item, reviewRequested))
@@ -148,7 +148,7 @@ export function classifyAll(pulls: readonly PullRequest[], previous: readonly Cl
     return result.sort((a, b) => PR_KINDS.indexOf(a.kind) - PR_KINDS.indexOf(b.kind) || b.updatedAt - a.updatedAt);
 }
 
-function plural(n: number, one: string, many: string): string {
+export function plural(n: number, one: string, many: string): string {
     return `${String(n)} ${n === 1 ? one : many}`;
 }
 
@@ -189,7 +189,10 @@ export function prDetail(pr: ClassifiedPr): PrDetail {
         case 'ready':
             return {
                 title: `Aprovado por @${pr.approvedBy ?? 'ghost'}`,
-                body: 'Todos os checks passaram e não há conflitos.',
+                body:
+                    pr.rollup === null
+                        ? 'Não há conflitos. Este repositório não tem checks.'
+                        : 'Todos os checks passaram e não há conflitos.',
                 command: null,
             };
     }
@@ -204,6 +207,7 @@ export function primaryAction(pr: ClassifiedPr): PrAction {
         case 'review':
             return {label: 'Revisar agora', url: `${pr.url}/files`};
         case 'conflict':
+            return {label: 'Ver conflitos no GitHub', url: pr.url};
         case 'ready':
             return {label: 'Abrir no GitHub', url: pr.url};
     }
@@ -269,8 +273,12 @@ function ago(thenMs: number, nowMs: number): string {
     return text === 'agora' ? text : `há ${text}`;
 }
 
+export function prLines(pr: PullRequest): string {
+    return `+${String(pr.additions)} −${String(pr.deletions)}`;
+}
+
 export function prMeta(pr: PullRequest, muted: boolean, nowMs: number): string {
-    const parts = [`+${String(pr.additions)} −${String(pr.deletions)}`, plural(pr.files, 'arquivo', 'arquivos')];
+    const parts = [plural(pr.files, 'arquivo', 'arquivos')];
     if (pr.comments > 0) parts.push(plural(pr.comments, 'comentário', 'comentários'));
     parts.push(ago(pr.updatedAt, nowMs));
     if (muted) parts.push('alertas silenciados');
@@ -281,6 +289,12 @@ export function updatedText(updatedAt: number | null, offline: boolean, nowMs: n
     if (updatedAt === null) return offline ? 'Sem conexão' : '';
     const when = ago(updatedAt, nowMs);
     return offline ? `Sem conexão · atualizado ${when}` : `Atualizado ${when}`;
+}
+
+export function errorText(message: string, stale: boolean): string {
+    return stale
+        ? `O GitHub recusou a última atualização (${message}). A lista abaixo é a anterior; tento de novo sozinho.`
+        : `O GitHub recusou a consulta (${message}). Tento de novo sozinho.`;
 }
 
 export function initials(login: string): string {

@@ -1,3 +1,4 @@
+import type {SpotifyStatus} from '../../features/spotify/spotify-service.types.js';
 import type {SpotifyKind} from '../../features/spotify/spotify.types.js';
 
 export const KIND_OPTIONS: readonly {id: SpotifyKind; label: string}[] = [
@@ -13,10 +14,6 @@ export const PLAY_PREFIX: Record<SpotifyKind, string> = {
     album: 'Tocar o álbum',
     playlist: 'Tocar a playlist',
 };
-
-export const SEARCH_DELAY_MS = 400;
-
-export const MIN_QUERY = 2;
 
 export const GATE = {
     signedOut: {
@@ -36,6 +33,18 @@ export const GATE = {
     },
 };
 
+export const ACCOUNT_TEXT: Record<SpotifyStatus, string> = {
+    'no-client-id': 'Não conectado',
+    'signed-out': 'Não conectado',
+    connecting: 'Esperando o login no navegador',
+    ready: 'Conectado ao Spotify',
+    error: 'Sem conexão com o Spotify',
+};
+
+export const ACCOUNT_TONE: Partial<Record<SpotifyStatus, string>> = {ready: 'frodo-status-ok', error: 'frodo-status-danger'};
+
+export const RECONNECT_TEXT = 'Reconecte para ver as curtidas';
+
 export const LOGIN_EXPIRES = 'O pedido de login expira em 5 min.';
 
 export const PLAYLISTS_HINT =
@@ -46,6 +55,10 @@ export const MORE_RESULTS = 'Mais resultados';
 export const LOADING_MORE = 'Carregando mais 10…';
 
 export const SEARCH_FAILED = 'A pesquisa falhou.';
+
+export const SEARCHING = 'Pesquisando…';
+
+export const LOADING_TRACKS = 'Carregando as faixas…';
 
 export const PLAY_FAILED = 'Não deu para tocar';
 
@@ -89,5 +102,6 @@ export const VOLUME_DELAY_MS = 300;
 
 export const SAVED_TITLE = 'Músicas curtidas';
 
-export const SAVED_RECONNECT = 'Desconecte e conecte de novo em Configurações › Spotify para ver';
+export const SAVED_RECONNECT = 'Toque em Reconectar em Configurações › Spotify para ver';
+
 export const SKELETON_ROWS = 5;

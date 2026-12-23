@@ -53,7 +53,8 @@ export class HoverIntent {
     syncPanel(): void {
         const dependencies = this.#dependencies;
         if (!dependencies.isOpen()) return;
-        if (dependencies.panelHovered() || this.#holds > 0) this.#closeTimer.stop();
+        const typing = dependencies.openedBy() !== 'hover' && dependencies.keyboardInside();
+        if (dependencies.panelHovered() || this.#holds > 0 || typing) this.#closeTimer.stop();
         else if (dependencies.openedBy() === 'hover')
             this.#closeTimer.once(CLOSE_DELAY_MS, () => {
                 dependencies.close();

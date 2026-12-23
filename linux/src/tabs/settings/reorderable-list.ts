@@ -7,7 +7,7 @@ import {grip} from './settings-rows.js';
 import type {ReorderableRender} from './reorderable-list.types.js';
 
 export function orderCells(handle: St.Button, index: number, text: string, textClass: string): St.Widget[] {
-    const cells = [handle, label(String(index + 1), 'frodo-pill-item-number frodo-mono'), label(text, textClass)];
+    const cells = [handle, label(String(index + 1), 'frodo-pill-item-number'), label(text, textClass)];
     for (const cell of cells) cell.y_align = Clutter.ActorAlign.CENTER;
     return cells;
 }

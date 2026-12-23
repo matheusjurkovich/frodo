@@ -33,6 +33,7 @@ export interface PendingRequest {
     readonly pid: number;
     readonly tool: string;
     readonly summary: string;
+    readonly detail?: string;
     readonly since: number;
 }
 

@@ -1,9 +1,10 @@
-import {percentLabel} from '../../shared/format.js';
+import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import Pango from 'gi://Pango';
 import type St from 'gi://St';
 import {QuickSlider} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
+import {volumeLabel} from '../../features/system/mixer.js';
 import type {Mixer} from '../../features/system/mixer-service.js';
 import {Disposables} from '../../shared/disposables.js';
 import {card} from '../../shared/ui/card.js';
@@ -18,6 +19,7 @@ function group(slots: SliderSlots, title: string, device: St.Label, value: St.La
     device.x_expand = true;
     for (const child of [label(title, 'frodo-sound-title'), device, value]) header.add_child(child);
     const body = column('frodo-sound-body');
+    body.y_align = Clutter.ActorAlign.CENTER;
     body.add_child(header);
     body.add_child(slots.slider);
     const line = row('frodo-sound-group');
@@ -32,12 +34,17 @@ function deviceLabel(): St.Label {
     return device;
 }
 
+function setMuted(icon: St.Bin, muted: boolean): void {
+    if (muted) icon.add_style_class_name('frodo-sound-muted');
+    else icon.remove_style_class_name('frodo-sound-muted');
+}
+
 export class SoundCard implements Component {
     readonly actor = card('frodo-sound');
     readonly #mixer: Mixer;
-    readonly #volume = label('', 'frodo-sound-value frodo-mono');
-    readonly #microphone = label('', 'frodo-sound-value frodo-mono');
-    readonly #brightness = label('', 'frodo-sound-value frodo-mono');
+    readonly #volume = label('', 'frodo-sound-value');
+    readonly #microphone = label('', 'frodo-sound-value');
+    readonly #brightness = label('', 'frodo-sound-value');
     readonly #sink = deviceLabel();
     readonly #source = deviceLabel();
     readonly #disposables = new Disposables();
@@ -51,17 +58,17 @@ export class SoundCard implements Component {
 
         this.#disposables.add(
             this.#mixer.on('changed', () => {
-                this.#syncDevices();
+                this.#syncDevices(controls);
             }),
         );
-        this.#syncDevices();
+        this.#syncDevices(controls);
         this.#disposables.add(
             whileMapped(
                 this.actor,
                 () => {
-                    this.#follow(controls.output.slider, this.#volume);
-                    this.#follow(controls.input.slider, this.#microphone);
-                    this.#follow(controls.brightness.slider, this.#brightness);
+                    this.#follow(controls.output.slider, this.#volume, () => this.#mixer.output?.muted ?? false);
+                    this.#follow(controls.input.slider, this.#microphone, () => this.#mixer.input?.muted ?? false);
+                    this.#follow(controls.brightness.slider, this.#brightness, () => false);
                 },
                 () => {
                     this.#values.dispose();
@@ -70,12 +77,15 @@ export class SoundCard implements Component {
         );
     }
 
-    #syncDevices(): void {
-        this.#sink.text = this.#mixer.output?.name ?? '';
-        this.#source.text = this.#mixer.input?.name ?? '';
+    #syncDevices(controls: NativeControls): void {
+        const {output, input} = this.#mixer;
+        this.#sink.text = output?.name ?? '';
+        this.#source.text = input?.name ?? '';
+        setMuted(controls.output.icon, output?.muted ?? false);
+        setMuted(controls.input.icon, input?.muted ?? false);
     }
 
-    #follow(bin: St.Bin, value: St.Label): void {
+    #follow(bin: St.Bin, value: St.Label, muted: () => boolean): void {
         let gone = false;
         let slider: Disposables | null = null;
         const release = (): void => {
@@ -93,7 +103,7 @@ export class SoundCard implements Component {
             }
             const target = item.slider;
             const sync = (): void => {
-                value.text = percentLabel(target.value * 100);
+                value.text = volumeLabel({level: target.value, muted: muted()});
             };
             const id = target.connect('notify::value', sync);
             const destroyId = target.connect('destroy', () => {
@@ -124,6 +134,7 @@ export class SoundCard implements Component {
             value.disconnect(valueId);
             for (const id of binIds) bin.disconnect(id);
         });
+        this.#values.add(this.#mixer.on('changed', attach));
         attach();
     }
 

@@ -79,7 +79,7 @@ export class WorkspacesPage implements Component {
         const cells: St.Widget[] = [...this.#cards.map(card => card.actor), this.#newCard];
         for (const spacer of this.#spacers) spacer.destroy();
         this.#spacers = [];
-        while (cells.length < COLUMNS) {
+        while (cells.length % COLUMNS !== 0) {
             const spacer = new St.Widget({x_expand: true});
             this.#spacers.push(spacer);
             cells.push(spacer);

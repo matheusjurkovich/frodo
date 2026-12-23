@@ -39,7 +39,7 @@ export class AppButton implements Component {
                 runBusy(this.#close, close);
             },
             'control',
-            32,
+            24,
         );
         this.#close.add_style_class_name('frodo-app-close');
         this.#close.set({

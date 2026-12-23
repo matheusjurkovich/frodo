@@ -22,7 +22,7 @@ export class ProviderMeters implements Component {
         this.actor.add_child(this.#estimated);
     }
 
-    show(meters: readonly Meter[], emptyText: string, remaining: boolean, short: boolean): void {
+    show(meters: readonly Meter[], emptyText: string, remaining: boolean): void {
         this.#empty.text = emptyText;
         this.#empty.visible = meters.length === 0;
         this.#estimated.visible = this.#provider === 'gemini' && meters.length > 0;
@@ -36,7 +36,7 @@ export class ProviderMeters implements Component {
         meters.forEach((meter, index) => {
             const shown = shownMeterPercent(meter.percent, remaining);
             this.#rows[index]?.show({
-                name: short ? meter.short : meter.label,
+                name: `${meter.label}${remaining ? ' · restante' : ''}`,
                 percent: shown,
                 fillClass: meter.level === 'ok' ? fill : `${fill} ${levelClass(meter.level)}`,
                 note: meter.note,
