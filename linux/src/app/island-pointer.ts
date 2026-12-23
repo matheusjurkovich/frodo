@@ -31,6 +31,10 @@ export class IslandPointer {
                 openOnHover: () => settings.openOnHover,
                 autoClose: () => settings.autoClose,
                 panelHovered: () => panel.hover,
+                keyboardInside: () => {
+                    const focus = global.stage.key_focus;
+                    return focus !== null && focus !== panel && panel.contains(focus);
+                },
                 open: reason => {
                     dependencies.open(reason);
                 },
@@ -81,6 +85,12 @@ export class IslandPointer {
         this.#disposables.signal(
             panel,
             panel.connect('notify::hover', () => {
+                this.syncPanel();
+            }),
+        );
+        this.#disposables.signal(
+            global.stage,
+            global.stage.connect('notify::key-focus', () => {
                 this.syncPanel();
             }),
         );

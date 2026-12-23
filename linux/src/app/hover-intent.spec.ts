@@ -14,6 +14,7 @@ describe('HoverIntent', () => {
         openOnHover: boolean;
         autoClose: boolean;
         panelHovered: boolean;
+        keyboardInside: boolean;
     };
     let events: string[];
     let intent: HoverIntent;
@@ -29,7 +30,16 @@ describe('HoverIntent', () => {
 
     beforeEach(() => {
         timers = fakeTimers();
-        state = {open: false, openedBy: null, covered: false, hasAction: false, openOnHover: true, autoClose: false, panelHovered: false};
+        state = {
+            open: false,
+            openedBy: null,
+            covered: false,
+            hasAction: false,
+            openOnHover: true,
+            autoClose: false,
+            panelHovered: false,
+            keyboardInside: false,
+        };
         events = [];
         const dependencies: HoverIntentDependencies = {
             isOpen: () => state.open,
@@ -39,6 +49,7 @@ describe('HoverIntent', () => {
             openOnHover: () => state.openOnHover,
             autoClose: () => state.autoClose,
             panelHovered: () => state.panelHovered,
+            keyboardInside: () => state.keyboardInside,
             open: reason => {
                 events.push(`open ${reason}`);
                 opened(reason);
@@ -193,6 +204,24 @@ describe('HoverIntent', () => {
             expect(armedMs()).toEqual([5000]);
             timers.fire(5000);
             expect(events).toEqual(['close']);
+        });
+
+        it('foco do teclado num controle segura a ilha aberta por atalho e volta a contar quando sai', () => {
+            opened('key');
+            state.autoClose = true;
+            state.keyboardInside = true;
+            intent.syncPanel();
+            expect(timers.armed.size).toBe(0);
+            state.keyboardInside = false;
+            intent.syncPanel();
+            expect(armedMs()).toEqual([5000]);
+        });
+
+        it('foco do teclado não segura a ilha aberta por hover', () => {
+            opened('hover');
+            state.keyboardInside = true;
+            intent.syncPanel();
+            expect(armedMs()).toEqual([300]);
         });
 
         it('menu aberto segura a ilha e soltar volta a contar', () => {

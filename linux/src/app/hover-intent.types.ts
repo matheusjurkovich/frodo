@@ -8,6 +8,7 @@ export interface HoverIntentDependencies {
     openOnHover(): boolean;
     autoClose(): boolean;
     panelHovered(): boolean;
+    keyboardInside(): boolean;
     open(reason: OpenReason): void;
     close(): void;
 }
