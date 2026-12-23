@@ -2,11 +2,11 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import type {SessionStats} from '../../features/claude/claude-index.types.js';
-import {contextUsage, sessionMeta} from '../../features/claude/claude-sessions.js';
+import {contextUsage, sessionMeta, sessionStep, toolLabel} from '../../features/claude/claude-sessions.js';
 import type {DiffStat, PendingRequest, SessionState, SessionStatus} from '../../features/claude/claude-sessions.types.js';
 import {formatTokens, percentLabel} from '../../shared/format.js';
 import type {Disposer} from '../../shared/disposables.types.js';
-import {contentButton, textButton} from '../../shared/ui/buttons.js';
+import {contentButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
 import {column, grid, label, packGrid, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {reveal, springEase} from '../../shared/ui/motion.js';
@@ -81,7 +81,6 @@ export class SessionRow implements Component {
     readonly #last = wrappedLabel('', 'frodo-session-last frodo-mono', Pango.WrapMode.WORD_CHAR);
     readonly #open: St.Button;
     readonly #pullRequest: St.Button;
-    readonly #resume: St.Button;
     readonly #dismiss: St.Button;
     readonly #unpack: Disposer[] = [];
     readonly #tiles = new Map<AiProvider, St.Bin>();
@@ -133,10 +132,9 @@ export class SessionRow implements Component {
 
         this.#pullRequest = textButton('Ver PR', openPullRequest, 'primary');
         this.#open = textButton('Abrir no terminal', focus);
-        this.#resume = textButton('Retomar', focus);
         this.#dismiss = textButton('Tirar da lista', dismiss, 'ghost');
         const actions = row('frodo-session-actions');
-        for (const button of [this.#pullRequest, this.#open, this.#resume, this.#dismiss]) actions.add_child(button);
+        for (const button of [this.#pullRequest, this.#open, this.#dismiss]) actions.add_child(button);
 
         const diff = row('frodo-session-diff');
         diff.x_expand = false;
@@ -153,7 +151,7 @@ export class SessionRow implements Component {
         this.#body.visible = false;
     }
 
-    update({state, status, stats, expanded, diff, pending, canOpenPullRequest, nowMs}: SessionRowView): void {
+    update({state, status, stats, expanded, diff, pending, canOpenPullRequest, canFocus, nowMs}: SessionRowView): void {
         this.#showStatus(status);
         this.#repo.text = state.repo;
         for (const [provider, tile] of this.#tiles) tile.visible = provider === state.provider;
@@ -161,10 +159,11 @@ export class SessionRow implements Component {
         this.#meta.text = meta;
         this.#meta.visible = meta !== '';
         this.#showRequest(pending, state.provider);
-        this.#step.text = state.step;
-        this.#step.visible = state.step !== '' && !expanded && pending === null;
+        const step = sessionStep(state.step, status, pending !== null);
+        this.#step.text = step;
+        this.#step.visible = step !== '' && !expanded;
         this.#header.accessible_name = `${state.repo}, ${STATUS_LABELS[status]}`;
-        if (expanded) this.#updateBody(state, status, stats, diff, pending, canOpenPullRequest);
+        if (expanded) this.#updateBody(state, status, stats, diff, pending, canOpenPullRequest, canFocus);
         this.#showExpanded(expanded);
     }
 
@@ -172,7 +171,7 @@ export class SessionRow implements Component {
         this.#pending = pending;
         this.#request.visible = pending !== null;
         if (!pending) return;
-        this.#requestTitle.text = `O ${PROVIDER_NAMES[provider]} quer usar ${pending.tool}`;
+        this.#requestTitle.text = `O ${PROVIDER_NAMES[provider]} quer usar ${toolLabel(pending.tool)}`;
         this.#requestDetail.text = pending.detail ?? '';
         this.#requestDetail.visible = pending.detail !== undefined;
     }
@@ -203,6 +202,7 @@ export class SessionRow implements Component {
         diff: DiffStat | null,
         pending: PendingRequest | null,
         canOpenPullRequest: () => boolean,
+        canFocus: () => boolean,
     ): void {
         const todos = stats?.todos ?? null;
         this.#tasks.actor.visible = todos !== null && todos.total > 0;
@@ -231,13 +231,14 @@ export class SessionRow implements Component {
         }
         this.#toolField.visible = state.tool !== null && state.tool !== '';
         this.#facts.visible = this.#tokensField.visible || this.#filesField.visible || this.#toolField.visible;
-        this.#tool.text = state.tool ?? '';
+        this.#tool.text = toolLabel(state.tool ?? '');
         this.#last.visible = state.step !== '' && pending === null;
         this.#last.text = state.step;
 
-        this.#open.visible = status !== 'idle';
+        const found = canFocus();
+        setButtonText(this.#open, found ? 'Abrir no terminal' : 'Janela não encontrada');
+        this.#open.set({reactive: found, can_focus: found});
         this.#pullRequest.visible = status === 'done' && canOpenPullRequest();
-        this.#resume.visible = status === 'idle';
         this.#dismiss.visible = status === 'idle';
     }
 

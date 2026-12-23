@@ -18,5 +18,6 @@ export interface SessionRowView {
     readonly diff: DiffStat | null;
     readonly pending: PendingRequest | null;
     readonly canOpenPullRequest: () => boolean;
+    readonly canFocus: () => boolean;
     readonly nowMs: number;
 }
