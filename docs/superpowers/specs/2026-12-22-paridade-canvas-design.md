@@ -13,7 +13,7 @@ shell headless, com os mesmos dados nos dois lados. Continua `2026-11-27-paridad
 ## Decisões
 
 - **Pílula:** a borda, o círculo e a segunda linha seguem a família do estado (perigo, aviso, info, ok). Ação tem 36px, a confirmação
-  cabe numa linha e Mono fica só no comando do pedido de permissão. Itens de repouso em 12px, hora e data em 14px.
+  cabe numa linha e Mono fica só no comando do pedido de permissão e na confirmação dele. Itens de repouso em 12px, hora e data em 14px.
 - **Contadores das abas:** âmbar na IA (sessões esperando), vermelho no GitHub, cinza nas Notificações.
 - **Pedido de permissão na aba IA:** aparece na linha da sessão, mesmo fechada, com o comando inteiro. Ferramenta MCP ou sem campo
   conhecido mostra a entrada em JSON, nunca a descrição escrita pela IA. Permitir e Negar ficam travados por 600 ms sempre que a lista
