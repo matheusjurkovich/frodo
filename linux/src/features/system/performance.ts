@@ -154,6 +154,10 @@ export function formatBytes(bytes: number): string {
     return `${Math.round(bytes / 1024 ** 2)} MB`;
 }
 
+export function formatDisk(bytes: number): string {
+    return `${Math.round(bytes / 1e9)} GB`;
+}
+
 export function formatRate(bytesPerSecond: number): string {
     if (bytesPerSecond >= 1024 ** 2) return `${Math.round(bytesPerSecond / 1024 ** 2)} MB/s`;
     return `${Math.round(bytesPerSecond / 1024)} kB/s`;

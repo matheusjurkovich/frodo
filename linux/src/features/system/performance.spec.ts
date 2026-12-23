@@ -4,6 +4,7 @@ import {
     cpuUsage,
     engineBusy,
     formatBytes,
+    formatDisk,
     formatPercent,
     formatRate,
     hasUsage,
@@ -129,5 +130,9 @@ describe('desempenho', () => {
         expect(formatPercent(0.184)).toBe('18,4%');
         expect(monogram('firefox')).toBe('Fi');
         expect(monogram('VS Code')).toBe('Vs');
+    });
+
+    it('conta o disco em base 1000, como Arquivos e Discos do GNOME', () => {
+        expect(formatDisk(501_809_635_328)).toBe('502 GB');
     });
 });

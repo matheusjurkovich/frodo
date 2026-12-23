@@ -333,8 +333,11 @@ export class NativeControls {
             const id = menu.connect('open-state-changed', (_menu, open) => {
                 this.#transition.push(menu, open);
             });
+            const {actor} = menu;
+            const keys = actor.connect('key-press-event', (_actor, event) => global.focus_manager.navigate_from_event(event));
             this.#loan.add(() => {
                 menu.disconnect(id);
+                actor.disconnect(keys);
             });
         }
     }

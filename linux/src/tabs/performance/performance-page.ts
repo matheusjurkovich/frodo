@@ -1,14 +1,13 @@
-import {formatBytes, formatRate, hasUsage} from '../../features/system/performance.js';
+import {formatBytes, formatDisk, formatRate, hasUsage} from '../../features/system/performance.js';
 import type {PerformanceMonitor} from '../../features/system/performance-service.js';
 import type {PerformanceSnapshot} from '../../features/system/performance-service.types.js';
 import {fixedDecimal, percentLabel} from '../../shared/format.js';
 import {Disposables} from '../../shared/disposables.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
-import {column, grid, packGrid} from '../../shared/ui/layout.js';
+import {column, row} from '../../shared/ui/layout.js';
 import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {MetricCard} from './metric-card.js';
-import {SPACING} from './performance-page.const.js';
 import {ProcessTable} from './process-table.js';
 
 export class PerformancePage implements Component {
@@ -21,8 +20,9 @@ export class PerformancePage implements Component {
     readonly #table: ProcessTable;
 
     constructor(monitor: PerformanceMonitor, island: IslandHandle) {
-        const metrics = grid(SPACING);
-        this.#disposables.add(packGrid(metrics, [this.#cpu.actor, this.#memory.actor, this.#gpu.actor, this.#disk.actor], 4));
+        const metrics = row('frodo-cols');
+        metrics.layout_manager.homogeneous = true;
+        for (const card of [this.#cpu, this.#memory, this.#gpu, this.#disk]) metrics.add_child(card.actor);
         this.actor.add_child(metrics);
         this.#table = new ProcessTable(monitor, island);
         this.actor.add_child(this.#table.actor);
@@ -75,18 +75,16 @@ export class PerformancePage implements Component {
                 : '';
 
         const gpu = measured?.gpu;
-        const source = gpu ? 'Soma dos processos' : 'Sem leitura de uso nesta GPU';
+        if (snapshot) this.#gpu.actor.visible = snapshot.gpu !== null;
         this.#gpu.tag.text = gpu?.driver ?? '';
         this.#gpu.value.text = gpu ? percentLabel(gpu.usage * 100) : '—';
         this.#gpu.spark.values = snapshot?.gpuHistory ?? [];
-        this.#gpu.spark.actor.opacity = gpu ? 255 : 0;
-        this.#gpu.first.text = measured ? source : '';
-        this.#gpu.second.text = '';
+        this.#gpu.first.text = gpu ? 'Soma dos processos' : '';
 
         const disk = snapshot?.disk;
         this.#disk.tag.text = '/';
-        this.#disk.value.text = disk ? formatBytes(disk.usedBytes) : '—';
-        this.#disk.unit.text = disk ? `de ${formatBytes(disk.totalBytes)}` : '';
+        this.#disk.value.text = disk ? formatDisk(disk.usedBytes) : '—';
+        this.#disk.unit.text = disk ? `de ${formatDisk(disk.totalBytes)}` : '';
         this.#disk.fill(disk ? disk.usedBytes / Math.max(1, disk.totalBytes) : 0);
         this.#disk.first.text = measured?.disk ? `Leitura ${formatRate(measured.disk.readBps)}` : '';
         this.#disk.second.text = measured?.disk ? `Escrita ${formatRate(measured.disk.writeBps)}` : '';

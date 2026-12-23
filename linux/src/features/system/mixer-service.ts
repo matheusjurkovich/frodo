@@ -7,10 +7,6 @@ import type {AudioStream} from './mixer.types.js';
 import {CONTROL_SIGNALS, STREAM_SIGNALS} from './mixer-service.const.js';
 import type {AudioDevice} from './mixer-service.types.js';
 
-function deviceName(stream: Gvc.MixerStream): string {
-    return stream.get_description() || stream.get_name();
-}
-
 export class Mixer extends Emitter<{changed: []}> {
     readonly #control = getMixerControl();
     readonly #disposables = new Disposables();
@@ -49,20 +45,20 @@ export class Mixer extends Emitter<{changed: []}> {
 
     get output(): AudioStream | null {
         const sink = this.#control.get_default_sink() as Gvc.MixerStream | null;
-        return sink ? {...this.#describe(sink), name: deviceName(sink)} : null;
+        return sink ? {...this.#describe(sink), name: this.#deviceName(sink)} : null;
     }
 
     get input(): AudioStream | null {
         const source = this.#control.get_default_source() as Gvc.MixerStream | null;
-        return source ? {...this.#describe(source), name: deviceName(source)} : null;
+        return source ? {...this.#describe(source), name: this.#deviceName(source)} : null;
     }
 
     get outputs(): AudioDevice[] {
-        return this.#control.get_sinks().map(sink => ({id: sink.get_id(), name: deviceName(sink)}));
+        return this.#control.get_sinks().map(sink => ({id: sink.get_id(), name: this.#deviceName(sink)}));
     }
 
     get inputs(): AudioDevice[] {
-        return this.#control.get_sources().map(source => ({id: source.get_id(), name: deviceName(source)}));
+        return this.#control.get_sources().map(source => ({id: source.get_id(), name: this.#deviceName(source)}));
     }
 
     setLevel(id: number, level: number): void {
@@ -91,6 +87,12 @@ export class Mixer extends Emitter<{changed: []}> {
     #stream(id: number): Gvc.MixerStream | null {
         const stream: Gvc.MixerStream | null = this.#control.lookup_stream_id(id);
         return stream;
+    }
+
+    #deviceName(stream: Gvc.MixerStream): string {
+        const device = this.#control.lookup_device_from_stream(stream) as Gvc.MixerUIDevice | null;
+        if (!device?.description) return stream.get_description() || stream.get_name();
+        return device.origin ? `${device.description} – ${device.origin}` : device.description;
     }
 
     #describe(stream: Gvc.MixerStream): AudioStream {

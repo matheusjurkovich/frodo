@@ -9,7 +9,7 @@ import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {powerActions} from '../../shared/shell-internals.js';
 import {Disposables} from '../../shared/disposables.js';
 import {CollapsibleCard} from './collapsible-card.js';
-import {contentButton} from '../../shared/ui/buttons.js';
+import {contentButton, setButtonText} from '../../shared/ui/buttons.js';
 import {column, grid, label, packGrid} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
@@ -47,6 +47,7 @@ export class ShortcutsCard implements Component {
     readonly #mixer: Mixer;
     readonly #microphone: St.Button;
     readonly #disposables = new Disposables();
+    #shownMuted: boolean | null = null;
 
     constructor(island: IslandHandle, settings: FrodoSettings, mixer: Mixer) {
         this.#mixer = mixer;
@@ -70,7 +71,7 @@ export class ShortcutsCard implements Component {
                 actions.activateLockScreen();
             }),
         );
-        this.#microphone = shortcutButton('mic-off', 'Silenciar microfone', () => {
+        this.#microphone = shortcutButton('mic', 'Silenciar microfone', () => {
             const source = this.#mixer.input;
             if (source) this.#mixer.setMuted(source.id, !source.muted);
         });
@@ -122,7 +123,14 @@ export class ShortcutsCard implements Component {
     }
 
     #syncMuted(): void {
-        this.#microphone.checked = this.#mixer.input?.muted ?? false;
+        const muted = this.#mixer.input?.muted ?? false;
+        if (this.#shownMuted === muted) return;
+        this.#shownMuted = muted;
+        const icon = this.#microphone.child.get_first_child();
+        if (icon instanceof St.Icon) icon.gicon = frodoIcon(muted ? 'mic-off' : 'mic');
+        setButtonText(this.#microphone, muted ? 'Microfone mudo' : 'Silenciar microfone');
+        if (muted) this.#microphone.add_style_class_name('frodo-mixer-muted');
+        else this.#microphone.remove_style_class_name('frodo-mixer-muted');
     }
 
     destroy(): void {
