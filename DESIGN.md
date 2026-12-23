@@ -339,7 +339,7 @@ secundário é contorno. O destaque laranja não entra em fundo vermelho ou âmb
 `clear`, e nos dois os blocos e controles de dentro viram `clear-card` e `clear-control` (hover e selecionado, `overlay-*`).
 O Fosco desfoca mais (raio 40, brilho 0,6); o Translúcido desfoca menos e escurece mais (raio 20, brilho 0,32), para o texto
 secundário manter 4,5:1 sobre papel de parede branco. Estado ligado (tile, botão, ícone ativo) continua com o destaque. Com
-alto contraste do sistema ligado, vale o Sólido. Não invente outra opacidade; `tools/glass.test.js` recusa fundo opaco sem
+alto contraste do sistema ligado, vale o Sólido. Não invente outra opacidade; `linux/tools/glass.test.js` recusa fundo opaco sem
 versão de vidro.
 
 ## Typography
@@ -349,6 +349,10 @@ versão de vidro.
 
 **Caráter:** a fonte do próprio sistema, sem disfarce. A hierarquia vem de tamanho e de peso 500, nunca de cor sozinha. Peso 700 só em
 monograma, selo de número e no dia de hoje.
+
+**A regra do corte mais fino.** Os pesos deste arquivo são os do canvas, que usa a Ubuntu do Google Fonts. A Ubuntu variável do
+sistema é desenhada mais fina: o 500 dela tem a tinta e a largura do 400 do Google. Por isso o `stylesheet.css` sobe um degrau: 400
+vira 500 e 500 vira 600 (700 continua 700). Mono não muda: Ubuntu Mono é sempre 400.
 
 ### Hierarquia
 
@@ -381,6 +385,7 @@ hierarquia da tela, não a escala.
 - Linhas clicáveis têm no mínimo 36px de altura; itens de menu, 44px; linhas de configuração, 56px (filho fixo de 36px mais
   10px em cima e embaixo, nunca `min-height` no St) e crescem com a dica.
 - Mais espaço acima de um título de grupo do que abaixo dele.
+- A ilha não mostra barra de rolagem. Página mais alta que ela esmaece nos últimos 24px, e o esmaecer some no fim da rolagem.
 - A pílula fechada tem 40px de altura por fora (38px de conteúdo mais 1px de borda em cima e embaixo); com botão de ação, 48px; a
   notificação cresce e usa `pill-tall`.
 
@@ -431,8 +436,10 @@ sobre ícone de app, 40px e 48px nos controles de mídia.
 - **danger**: fundo `danger-bg`, texto `danger-text`. Ação que interrompe algo em andamento (Parar gravação).
 - **danger-confirm**: `danger-fill`, texto branco. Só dentro da confirmação, no botão que executa.
 
-Estados: hover um degrau acima, foco com anel interno de 2px do destaque (`inset 0 0 0 2px`; branco sobre fundo no destaque),
-desabilitado com texto `text-off`.
+Estados: hover um degrau acima, pressionado mais um (`overlay-strong` em `control` e `ghost`), foco com anel interno de 2px do
+destaque (`inset 0 0 0 2px`; branco sobre fundo no destaque ou âmbar), desabilitado com texto `text-off`. O St não desenha sombra
+interna sobre fundo transparente: controle sem fundo (aba, `ghost`, linha, slider) ganha `overlay-hairline` no foco, e
+`linux/tools/focus.test.js` recusa anel sem fundo.
 
 ### Abas (`.frodo-tab`)
 
@@ -453,7 +460,9 @@ em Caption com a cor do estado. Expande no lugar (caret), sem abrir nova tela.
 ### Linha de configuração
 
 Dentro de card, separadas por linha de 1px `control`. Rótulo em Body, dica em Caption meta, controle à direita (interruptor,
-segmentado, `kbd` + Alterar). Grupos com título em Label acima do card.
+segmentado, `kbd` + Alterar). Grupos com título em Label acima do card, que diz o que há dentro e não repete a seção.
+Campo recusado ganha borda `danger-strong` e, logo abaixo, a frase do que corrigir em Caption `danger-text`; os dois somem ao
+digitar.
 
 ### Interruptor (`.frodo-switch`)
 
@@ -496,10 +505,20 @@ check do destaque. No Linux a lista e o rodapé são os do menu nativo do GNOME:
 a borda é a da família do estado: gravação, falha grave, conflito e CI em perigo; permissão, espera, alterações pedidas e falha leve
 em aviso; reunião e PR para revisar em info; permitido em ok. Ação dentro dela tem 36px e usa contorno da família (Negar com borda
 de perigo, Permitir uma vez com borda de aviso). O ícone do estado vem num círculo de 32px (28px na IA trabalhando, 36px na mídia).
-Confirmação cabe numa linha. Fila mostra `+N` em `chip-neutral` com texto `text-soft`, para manter 4,5:1 no vidro. Valores de
-repouso (cota, RAM, contagens) ficam em Caption `text-secondary`; hora e data, em 14px.
+O pedido de permissão quebra o comando, em Mono, em até quatro linhas de 320px (120 caracteres; o resto vira reticências) e usa
+`pill-tall`; com uma linha continua com 48px. A segunda linha diz a ferramenta e o repositório.
+Confirmação cabe numa linha, com o comando em Mono e o repositório ao lado. Fila mostra `+N` em `chip-neutral` com texto
+`text-soft`, para manter 4,5:1 no vidro. Valores de repouso (cota, RAM, contagens) ficam em Caption `text-secondary`; hora e data,
+em 14px. Cota em aviso ou crítica pinta também o número (`warn-text`, `danger-text`), um peso acima. No Rotativo, o texto tem
+largura mínima de 68px, que cobre bateria, RAM e cota de sessão sem mexer o relógio; cota semanal e a do Gemini ainda alargam.
 Item com ícone (RAM, notificações, GitHub) usa ícone de 16px a 4px do valor. Mídia tocando: capa de 22px com raio `kbd`
 (sem capa, nota musical sobre `ok-fill`) e a legenda em `text-secondary`, cortada com reticências.
+
+### Tela de conexão (`.frodo-gate`, `gate`)
+
+Quando a aba não tem conta ou dados (GitHub e Spotify), um bloco centralizado no card explica o que falta: ícone de 28px num bloco
+de 56px (`control`, raio `item`), título em Title, uma ou duas frases em Body `text-secondary` e os botões. Só um é `primary`, o que
+resolve ali mesmo; o outro é `control`. Padding 48px 24px 56px e 12px entre filhos. Sem conexão não tem botão.
 
 ### Esqueleto (`.frodo-skeleton`, `Skeleton`)
 
