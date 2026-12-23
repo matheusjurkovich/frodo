@@ -35,6 +35,8 @@ export class SettingsPage implements Component {
     readonly #sections = new Map<SectionId, SettingsSection>();
     readonly #content = column('frodo-settings-content');
     readonly #builders: Record<SectionId, () => SettingsSection>;
+    readonly #scroll: St.Adjustment;
+    readonly #body = row('frodo-settings-body');
     #section: SectionId = 'general';
 
     constructor(
@@ -46,8 +48,9 @@ export class SettingsPage implements Component {
         preview: Clutter.Actor,
         actions: SettingsActions,
     ) {
-        const grabKeyboard = (focus: Clutter.Actor): void => {
-            actions.grabKeyboard(focus);
+        this.#scroll = actions.scroll;
+        const grabKeyboard: SettingsActions['grabKeyboard'] = (focus, onEscape) => {
+            actions.grabKeyboard(focus, onEscape);
         };
         const interfaceSettings = this.#interface;
         this.#builders = {
@@ -63,7 +66,7 @@ export class SettingsPage implements Component {
 
         const header = backHeader('Configurações', actions.back);
         this.actor.add_child(header);
-        const body = row('frodo-settings-body');
+        const body = this.#body;
         const nav = column('frodo-settings-nav');
         nav.x_expand = false;
         nav.y_align = Clutter.ActorAlign.START;
@@ -116,8 +119,20 @@ export class SettingsPage implements Component {
         const apply = (): void => {
             for (const [other, section] of this.#sections) section.actor.visible = other === id;
         };
-        if (changed) swap(this.#content, direction, apply, 'y');
-        else apply();
+        if (!changed) {
+            apply();
+            return;
+        }
+        this.#scroll.value = 0;
+        swap(this.#content, direction, apply, 'y');
+    }
+
+    pins(actor: Clutter.Actor): boolean {
+        return this.actor.contains(actor) && !this.#body.contains(actor);
+    }
+
+    get pinnedHeight(): number {
+        return this.#body.allocation.y1;
     }
 
     destroy(): void {

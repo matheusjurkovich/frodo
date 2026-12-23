@@ -19,6 +19,7 @@ export class TabsSection implements SettingsSection {
     readonly #disposables = new Disposables();
     readonly #list = card('frodo-settings-group-card');
     readonly #order: ReorderableList<TabId>;
+    readonly #toggles = new Map<TabId, Switch>();
 
     constructor(deps: TabsSectionDependencies) {
         this.#settings = deps.settings;
@@ -28,14 +29,19 @@ export class TabsSection implements SettingsSection {
         section.add_child(this.#list);
         section.add_child(
             wrappedLabel(
-                'Arraste para mudar a ordem das abas na ilha. Pelo teclado, foque a alça e use ↑ ↓. Uma aba escondida continua abrindo pelo atalho dela.',
+                'Arraste para mudar a ordem das abas na ilha. Pelo teclado, foque a alça e use ↑ ↓. Com a aba IA escondida, o atalho dela abre a primeira aba visível.',
                 'frodo-settings-hint',
             ),
         );
         this.actor.add_child(section);
         this.#disposables.add(
-            deps.settings.onChanged(['hidden-tabs', 'tab-order'], () => {
+            deps.settings.onChanged('tab-order', () => {
                 this.#render();
+            }),
+        );
+        this.#disposables.add(
+            deps.settings.onChanged('hidden-tabs', () => {
+                this.#syncVisible();
             }),
         );
         this.#render();
@@ -46,21 +52,18 @@ export class TabsSection implements SettingsSection {
         const list = this.#list;
         this.#order.clear();
         list.destroy_all_children();
+        this.#toggles.clear();
         const order = settings.tabOrder;
-        const visible = visibleTabs(settings.hiddenTabs, order);
         this.#order.render({
             ids: order,
             handleName: id => `Reordenar a aba ${TAB_LABELS[id]}: arraste ou use as setas`,
             item: (id, index, handle) => {
                 const toggle = this.#order.own(new Switch(`Mostrar a aba ${TAB_LABELS[id]}`));
-                toggle.checked = visible.includes(id);
-                const locked = visible.length === 1 && visible.includes(id);
-                toggle.actor.reactive = !locked;
-                toggle.actor.can_focus = !locked;
+                this.#toggles.set(id, toggle);
                 toggle.on('toggled', checked => {
-                    const shown = visibleTabs(settings.hiddenTabs, settings.tabOrder).filter(tab => tab !== id);
-                    if (checked) shown.push(id);
-                    settings.hiddenTabs = TAB_IDS.filter(tab => !shown.includes(tab));
+                    const visible = this.#visible();
+                    if (checked === visible.includes(id)) return;
+                    settings.hiddenTabs = TAB_IDS.filter(tab => (tab === id ? !checked : !visible.includes(tab)));
                 });
                 const title = row('frodo-tab-order-title');
                 for (const cell of orderCells(handle, index, TAB_LABELS[id], 'frodo-settings-text')) title.add_child(cell);
@@ -79,6 +82,20 @@ export class TabsSection implements SettingsSection {
                 settings.tabOrder = moveTo(order, id, to);
             },
         });
+        this.#syncVisible();
+    }
+
+    #visible(): TabId[] {
+        return visibleTabs(this.#settings.hiddenTabs, this.#settings.tabOrder);
+    }
+
+    #syncVisible(): void {
+        const visible = this.#visible();
+        for (const [id, toggle] of this.#toggles) {
+            toggle.checked = visible.includes(id);
+            const locked = visible.length === 1 && toggle.checked;
+            toggle.actor.set({reactive: !locked, can_focus: !locked});
+        }
     }
 
     destroy(): void {

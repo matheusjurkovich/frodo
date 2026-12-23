@@ -31,7 +31,7 @@ import {
 } from './spotify-section.const.js';
 import {nextStep} from './spotify-section-step.js';
 import type {SpotifySectionDependencies} from './spotify-section.types.js';
-import {Bindings, group, line} from './settings-rows.js';
+import {Bindings, group, line, named} from './settings-rows.js';
 import type {SettingsSection} from './settings-rows.types.js';
 
 function setPrimary(button: St.Button, primary: boolean): void {
@@ -55,12 +55,15 @@ export class SpotifySection implements SettingsSection {
     readonly #progress = new SegmentBar('frodo-spotify-install');
     readonly #removeAsk: St.BoxLayout;
     readonly #keyBox = column('frodo-spotify-client');
-    readonly #key = new St.Entry({
-        style_class: 'frodo-entry frodo-mono frodo-entry-phrase',
-        hint_text: KEY_PLACEHOLDER.empty,
-        can_focus: true,
-        x_expand: true,
-    });
+    readonly #key = named(
+        new St.Entry({
+            style_class: 'frodo-entry frodo-mono frodo-entry-phrase',
+            hint_text: KEY_PLACEHOLDER.empty,
+            can_focus: true,
+            x_expand: true,
+        }),
+        'Chave do Soloist',
+    );
     readonly #saveKey: St.Button;
     readonly #keyHint = wrappedLabel('', 'frodo-settings-subtitle');
     readonly #pairHint = wrappedLabel(PAIR_HINT, 'frodo-spotify-pair');
@@ -69,12 +72,15 @@ export class SpotifySection implements SettingsSection {
     readonly #appGroup: St.BoxLayout;
     readonly #idleRow: St.BoxLayout;
     readonly #copy: St.Button;
-    readonly #clientId = new St.Entry({
-        style_class: 'frodo-entry frodo-mono frodo-entry-phrase',
-        hint_text: '32 letras e números',
-        can_focus: true,
-        x_expand: true,
-    });
+    readonly #clientId = named(
+        new St.Entry({
+            style_class: 'frodo-entry frodo-mono frodo-entry-phrase',
+            hint_text: '32 letras e números',
+            can_focus: true,
+            x_expand: true,
+        }),
+        'Client ID do Spotify',
+    );
     readonly #saveClientId: St.Button;
     readonly #clientHint = wrappedLabel('', 'frodo-settings-subtitle');
     #triedInvalid = false;

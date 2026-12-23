@@ -34,9 +34,9 @@ export class AgendaSection implements SettingsSection {
             }),
             0,
         );
+        this.actor.add_child(group('Conta', [google]));
         this.actor.add_child(
-            group('Google Agenda', [
-                google,
+            group('Reuniões', [
                 line(
                     'Avisar na pílula antes da reunião',
                     'Mostra o título e o botão Entrar',

@@ -6,7 +6,7 @@ export type SectionId = 'general' | 'screen' | 'pill' | 'tabs' | 'ai' | 'github'
 export interface SettingsActions {
     readonly back: () => void;
     readonly close: () => void;
-    readonly grabKeyboard: (focus: Clutter.Actor) => void;
+    readonly grabKeyboard: (focus: Clutter.Actor, onEscape?: () => boolean) => void;
     readonly overlay: St.Widget;
     readonly scroll: St.Adjustment;
 }

@@ -47,12 +47,12 @@ export class GeneralSection implements SettingsSection {
         return group('Comportamento', [
             bindings.toggleLine(
                 'Abrir ao passar o mouse',
-                'Só abre com o mouse parado 300 ms sobre a pílula, para não abrir quando você mira as abas do navegador.',
+                'Espera um instante sobre a pílula, para não abrir quando o mouse só está de passagem.',
                 'openOnHover',
             ),
             bindings.toggleLine(
                 'Recolher sozinha quando o mouse sai',
-                'Espera 5 s depois que o mouse sai. Nunca recolhe com o foco do teclado dentro da ilha.',
+                'Espera 5 s e não recolhe com o teclado em uso. Aberta ao passar o mouse, recolhe logo.',
                 'autoClose',
             ),
             bindings.toggleLine('Mostrar segundos no relógio', null, {settings: this.#deps.interfaceSettings, key: SHOW_SECONDS_KEY}),
@@ -78,6 +78,7 @@ export class GeneralSection implements SettingsSection {
         const change = textButton('Alterar', () => {
             this.#startCapture(change, kbd, key);
         });
+        change.accessible_name = `Alterar o atalho: ${text}`;
         this.#kbds.set(key, kbd);
         this.#bindings.add(() => {
             this.#showShortcut(key);
@@ -115,21 +116,22 @@ export class GeneralSection implements SettingsSection {
         this.#cancelCapture();
         this.#notice.stop();
         showKbd(kbd, '', 'Pressione o atalho…');
-        this.#deps.grabKeyboard(button);
+        this.#deps.grabKeyboard(button, () => {
+            if (!this.#capture) return false;
+            this.#cancelCapture();
+            return true;
+        });
         const id = button.connect('key-press-event', (_actor, event) => {
             const symbol = event.get_key_symbol();
             if (MODIFIER_KEYS.includes(symbol)) return Clutter.EVENT_STOP;
             this.#stopCapture();
             const state = event.get_state();
-            const shortcut =
-                symbol === Clutter.KEY_Escape
-                    ? null
-                    : accelerator(Clutter.keyval_name(symbol) ?? '', {
-                          super: (state & (Clutter.ModifierType.SUPER_MASK | Clutter.ModifierType.MOD4_MASK)) !== 0,
-                          control: (state & Clutter.ModifierType.CONTROL_MASK) !== 0,
-                          alt: (state & Clutter.ModifierType.MOD1_MASK) !== 0,
-                          shift: (state & Clutter.ModifierType.SHIFT_MASK) !== 0,
-                      });
+            const shortcut = accelerator(Clutter.keyval_name(symbol) ?? '', {
+                super: (state & (Clutter.ModifierType.SUPER_MASK | Clutter.ModifierType.MOD4_MASK)) !== 0,
+                control: (state & Clutter.ModifierType.CONTROL_MASK) !== 0,
+                alt: (state & Clutter.ModifierType.MOD1_MASK) !== 0,
+                shift: (state & Clutter.ModifierType.SHIFT_MASK) !== 0,
+            });
             const others = [...this.#kbds.keys()].filter(other => other !== key).map(other => this.#shortcut(other));
             const claim = shortcut === null ? 'unchanged' : claimShortcut(shortcut, this.#shortcut(key), others);
             if (claim === 'free' && shortcut !== null) {
