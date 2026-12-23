@@ -27,6 +27,7 @@ export class NotificationsPage implements Component {
         child: this.#list,
     });
     readonly #empty = column('frodo-notifications-empty');
+    readonly #emptyHint = label('', 'frodo-dim');
     readonly #doNotDisturb: St.Button;
     readonly #clear: St.Button;
     readonly #disposables = new Disposables();
@@ -55,7 +56,7 @@ export class NotificationsPage implements Component {
         for (const child of [title, this.#doNotDisturb, this.#clear]) header.add_child(child);
         this.#empty.add_child(new St.Icon({gicon: frodoIcon('bell'), style_class: 'frodo-empty-icon'}));
         this.#empty.add_child(label('Tudo em dia', 'frodo-empty-title'));
-        this.#empty.add_child(label('Novas notificações aparecem aqui e na ilha recolhida.', 'frodo-dim'));
+        this.#empty.add_child(this.#emptyHint);
         for (const child of this.#empty.get_children()) child.x_align = Clutter.ActorAlign.CENTER;
         this.actor.add_child(header);
         this.actor.add_child(this.#scroll);
@@ -123,7 +124,11 @@ export class NotificationsPage implements Component {
     }
 
     #syncEmpty(): void {
-        this.#doNotDisturb.checked = this.#bridge.doNotDisturb;
+        const quiet = this.#bridge.doNotDisturb;
+        this.#doNotDisturb.checked = quiet;
+        this.#emptyHint.text = quiet
+            ? 'Não perturbe ligado: as novas só aparecem aqui.'
+            : 'Novas notificações aparecem aqui e na ilha recolhida.';
         if (this.#leaving > 0) return;
         const any = this.#rows.size > 0;
         this.#scroll.visible = any;

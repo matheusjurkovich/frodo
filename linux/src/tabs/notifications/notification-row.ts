@@ -50,7 +50,7 @@ export class NotificationRow implements Component {
         this.#title.text = title;
         this.#body.visible = body !== '';
         this.#body.clutter_text.set_markup(fixMarkup(body, notification.useBodyMarkup));
-        this.actor.accessible_name = title;
+        this.actor.accessible_name = [title, body === '' ? '' : this.#body.text, meta].filter(Boolean).join(', ');
     }
 
     destroy(): void {
