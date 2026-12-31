@@ -431,7 +431,7 @@ export const es: Catalog = {
         },
         quotaLevels: {ok: '', warn: ', nivel alto', crit: ', nivel crítico'},
         quotaLeft: (name, percent, period) => `${name}: queda ${percent} de la cuota ${period}`,
-        quotaUsed: (name, percent, period) => `${name}: ${percent} de la cuota ${period} usado`,
+        quotaUsed: (name, percent, period) => `${name}: ${percent} usado de la cuota ${period}`,
         noReading: name => `${name}: sin lectura`,
         inLine: (n, names) => `${n} más en espera: ${names}`,
         queue: {
