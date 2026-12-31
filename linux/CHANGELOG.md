@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.8.1](https://github.com/matheusjurkovich/frodo/compare/linux-v1.8.0...linux-v1.8.1) (2026-12-31)
+
+
+### Correções
+
+* hook do claude instalado não aparece como ausente na primeira ativação ([6a666c7](https://github.com/matheusjurkovich/frodo/commit/6a666c7691413202307e4850fd387ddd21503346))
+* pílula não volta com o passo antigo do claude depois de uma permissão ([d7fe948](https://github.com/matheusjurkovich/frodo/commit/d7fe948d4c37a5c6f8ade21e4e873affa302116c))
+* pílula volta a mostrar o trabalho do claude depois de abrir a ilha ([48bd537](https://github.com/matheusjurkovich/frodo/commit/48bd537a4de02bccffcf11053b68edf3981eb7ee))
+
 ## [1.8.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.7.0...linux-v1.8.0) (2026-12-23)
 
 
