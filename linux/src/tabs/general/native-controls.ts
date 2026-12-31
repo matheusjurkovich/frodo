@@ -6,6 +6,7 @@ import type {QuickSlider, QuickToggleMenu} from 'resource:///org/gnome/shell/ui/
 import type {WifiFailure} from '../../features/system/wifi-failure-service.js';
 import {
     closeQuickSettingsMenu,
+    holdsOutsideName,
     interceptCloseQuickSettings,
     keepMicrophoneSliderVisible,
     quickSettingsItemMenu,
@@ -31,6 +32,8 @@ import {TILE_SPACING, TILE_COLUMNS, OVERLAY_BINDINGS} from './native-controls.co
 import {MenuTransition} from './menu-transition.js';
 import type {SliderSlots, Toggle} from './native-controls.types.js';
 import {t} from '../../shared/i18n/i18n.js';
+import {nativeTranslation, relabel} from '../../shared/ui/native-labels.js';
+import type {NativeTranslate} from '../../shared/native-texts.types.js';
 
 function sliderSlots(): SliderSlots {
     return {
@@ -78,6 +81,7 @@ export class NativeControls {
     readonly #disposables = new Disposables();
     readonly #loan = new Disposables();
     #pending: TabTarget | null = null;
+    #native: NativeTranslate | null = null;
 
     constructor(
         island: IslandHandle,
@@ -126,6 +130,7 @@ export class NativeControls {
 
     #borrow(): void {
         this.#loan.dispose();
+        this.#native = nativeTranslation();
         closeQuickSettingsMenu();
         const parts = quickSettingsParts();
         if (!parts) return;
@@ -155,6 +160,7 @@ export class NativeControls {
         this.#watchMore(secondary as Toggle[]);
 
         this.#lendOverlay(parts.overlay);
+        for (const item of [...tiles, ...sliders]) this.#relabel(item);
         const menus = [...tiles, ...sliders].map(quickSettingsItemMenu).filter(item => item !== null);
         this.#loan.add(() => {
             this.#transition.restore(menus);
@@ -162,6 +168,7 @@ export class NativeControls {
         this.#loan.add(() => {
             parts.closeActiveMenu();
         });
+        for (const menu of menus) this.#relabel(menu.box);
         this.#watchMenus(menus);
         const wireless = wirelessToggle();
         const wirelessMenu = wireless && tiles.includes(wireless) ? quickSettingsItemMenu(wireless) : null;
@@ -173,6 +180,16 @@ export class NativeControls {
             }),
         );
         this.#openPending();
+    }
+
+    #relabel(root: Clutter.Actor): void {
+        const native = this.#native;
+        if (native) this.#loan.add(relabel(root, (shown, actor) => (holdsOutsideName(actor) ? null : native(shown))));
+    }
+
+    #titleOf(toggle: Toggle): string {
+        const title = toggle.title ?? '';
+        return this.#native?.(title) ?? title;
     }
 
     openMenu(target: TabTarget): void {
@@ -196,9 +213,9 @@ export class NativeControls {
         const sync = (): void => {
             const shown = toggles.filter(toggle => toggle.visible);
             this.#more.visible = shown.length > 0;
-            const on = shown.filter(toggle => toggle.checked).map(toggle => toggle.title ?? '');
+            const on = shown.filter(toggle => toggle.checked).map(toggle => this.#titleOf(toggle));
             this.#moreSummary.text =
-                on.length > 0 ? t.general.turnedOn(on.join(' · ')) : shown.map(toggle => toggle.title ?? '').join(' · ');
+                on.length > 0 ? t.general.turnedOn(on.join(' · ')) : shown.map(toggle => this.#titleOf(toggle)).join(' · ');
         };
         const ids = toggles.map(
             toggle =>

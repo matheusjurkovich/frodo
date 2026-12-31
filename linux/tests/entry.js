@@ -36,7 +36,7 @@ await build({
     platform: 'neutral',
     mainFields: ['module', 'main'],
     alias: {'jasmine-boot': './node_modules/jasmine-core/lib/jasmine-core/jasmine.js'},
-    external: ['gi://*', 'system'],
+    external: ['gi://*', 'gettext', 'system'],
     outfile: '.build/tests.js',
     logLevel: 'warning',
     logOverride: {'import-is-undefined': 'silent'},

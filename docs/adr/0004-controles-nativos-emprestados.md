@@ -7,3 +7,5 @@ A exceção é o Mixer, que fala direto com o `Gvc` porque o shell não tem cont
 ## Consequences
 
 O tema do usuário restiliza o widget nativo, então todo widget emprestado precisa de toda propriedade visual no CSS do Frodo. Mexer nesses atores depende de API privada do shell (ADR-0003).
+
+Quando o idioma do Frodo é diferente do idioma do computador, o texto fixo do controle é trocado pelo do catálogo enquanto está emprestado e volta ao original na devolução (`shared/ui/native-labels.ts`). A lista de frases conhecidas acompanha a versão do shell.

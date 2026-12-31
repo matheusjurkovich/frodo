@@ -26,4 +26,8 @@ export const SYSTEM_INDICATOR_FIELDS: Record<SystemIndicatorName, string> = {
 
 export const OWN_INDICATOR_FIELDS: readonly string[] = [...Object.values(SYSTEM_INDICATOR_FIELDS), '_network'];
 export const WEEK = 7;
+export const HEADING_CLASS = 'calendar-day-heading';
+export const SHELL_DOMAIN = 'gnome-shell';
+export const DEVICE_ACTION_CLASS = 'device-subtitle';
+export const OUTSIDE_NAME_CLASSES = ['nm-network-item', 'bt-device-item'];
 export const MONTH_HEADER = '%OB %Y';

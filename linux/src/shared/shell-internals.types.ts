@@ -109,7 +109,7 @@ export interface CalendarEventSource {
     disconnect(id: number): void;
 }
 
-export interface CalendarInternals {
+export interface CalendarInternals extends Clutter.Actor {
     _headerFormat: string;
     _headerFormatWithoutYear: string;
     readonly _topBox: St.BoxLayout;
@@ -117,8 +117,24 @@ export interface CalendarInternals {
     readonly _backButton: St.Button;
     readonly _buttons: readonly (St.Button & {readonly _date: Date})[];
     readonly _selectedDate: Date;
+    readonly _weekStart: number;
     _rebuildCalendar(): void;
     _update(): void;
+}
+
+export interface EventsInternals {
+    readonly _title: St.Label;
+    readonly _startDate: Date;
+}
+
+export interface CalendarLabels {
+    readonly month: St.Label;
+    readonly selected: Date;
+    readonly weekStart: number;
+    readonly headings: ReadonlyMap<Clutter.Actor, number>;
+    readonly rtl: boolean;
+    readonly day: St.Label;
+    readonly date: Date;
 }
 
 export interface DateMenuInternals {
