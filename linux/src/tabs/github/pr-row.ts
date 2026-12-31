@@ -8,7 +8,7 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Wrap} from '../../shared/ui/wrap.js';
-import {CHECK_ICONS, CHECK_LABELS, COPIED_MS} from './pr-row.const.js';
+import {CHECK_ICONS, COPIED_MS} from './pr-row.const.js';
 import type {PrRowOptions} from './pr-row.types.js';
 import {t} from '../../shared/i18n/i18n.js';
 
@@ -75,11 +75,11 @@ export class PrRow implements Component {
             code.x_expand = true;
             code.clutter_text.ellipsize = Pango.EllipsizeMode.END;
             line.add_child(code);
-            const copy = textButton('Copiar', () => {
+            const copy = textButton(t.common.copy, () => {
                 actions.copy(command);
-                setButtonText(copy, 'Copiado');
+                setButtonText(copy, t.common.copied);
                 this.#copied.once(COPIED_MS, () => {
-                    setButtonText(copy, 'Copiar');
+                    setButtonText(copy, t.common.copy);
                 });
             });
             line.add_child(copy);
@@ -90,11 +90,11 @@ export class PrRow implements Component {
         body.add_child(box);
         if (pr.checks.length > 0) {
             this.#wrap = new Wrap('frodo-github-checks', [
-                label('Checks', 'frodo-dim frodo-github-checks-title'),
+                label(t.github.checks, 'frodo-dim frodo-github-checks-title'),
                 ...pr.checks.map(check => {
                     const item = row(`frodo-github-check frodo-github-check-${check.state}`);
                     item.x_expand = false;
-                    item.accessible_name = `${check.name}, ${CHECK_LABELS[check.state]}`;
+                    item.accessible_name = `${check.name}, ${t.github.checkStates[check.state]}`;
                     item.add_child(
                         new St.Icon({
                             gicon: frodoIcon(CHECK_ICONS[check.state]),
@@ -121,7 +121,7 @@ export class PrRow implements Component {
         );
         buttons.add_child(
             textButton(
-                muted ? 'Reativar alertas deste PR' : 'Silenciar alertas deste PR',
+                muted ? t.github.unmutePr : t.github.mutePr,
                 () => {
                     actions.toggleMute(pr.key);
                 },

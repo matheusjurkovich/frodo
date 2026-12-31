@@ -9,6 +9,7 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {islandMenu} from '../../shared/ui/island-menu.js';
 import {column, dimLabel, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class DevicePicker implements Component {
     readonly actor: St.BoxLayout = column('frodo-mixer-device');
@@ -42,14 +43,14 @@ export class DevicePicker implements Component {
             },
             {x_expand: true},
         );
-        this.actor.add_child(dimLabel('Dispositivo'));
+        this.actor.add_child(dimLabel(t.mixer.device));
         this.actor.add_child(this.#button);
         this.#menu = islandMenu(island, this.#button, 1, this.#disposables, ['frodo-power-menu', 'frodo-mixer-device-menu']);
     }
 
     set device(name: string) {
         this.#text.text = name;
-        this.#button.accessible_name = `Dispositivo: ${name}`;
+        this.#button.accessible_name = t.mixer.deviceNamed(name);
     }
 
     destroy(): void {

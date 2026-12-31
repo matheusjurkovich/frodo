@@ -12,7 +12,7 @@ import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Skeleton} from '../../shared/ui/skeleton.js';
 import type {PlaylistListDependencies} from './playlist-list.types.js';
 import {ResultRow} from './result-row.js';
-import {LOADING_TRACKS, NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE, SKELETON_ROWS} from './spotify-page.const.js';
+import {SKELETON_ROWS} from './spotify-page.const.js';
 import {t} from '../../shared/i18n/i18n.js';
 import {formatNumber} from '../../shared/format.js';
 
@@ -21,7 +21,7 @@ export class PlaylistList implements Component {
     readonly #deps: PlaylistListDependencies;
     readonly #count = label('', 'frodo-settings-subtitle');
     readonly #list = column('frodo-spotify-list');
-    readonly #empty = emptyState(NO_PLAYLISTS);
+    readonly #empty = emptyState(t.spotify.noPlaylists);
     readonly #error = wrappedLabel('', 'frodo-github-error');
     readonly #skeleton = new Skeleton(SKELETON_ROWS, 'frodo-spotify-row frodo-spotify-skeleton');
     readonly #cancellable = new Gio.Cancellable();
@@ -33,7 +33,7 @@ export class PlaylistList implements Component {
     constructor(deps: PlaylistListDependencies) {
         this.#deps = deps;
         const head = row('frodo-spotify-head');
-        const title = label('Suas playlists', 'frodo-card-title');
+        const title = label(t.spotify.yourPlaylists, 'frodo-card-title');
         title.x_expand = true;
         head.add_child(title);
         head.add_child(this.#count);
@@ -46,7 +46,7 @@ export class PlaylistList implements Component {
             this.#skeleton.actor,
             this.#list,
             this.#empty,
-            wrappedLabel(PLAYLISTS_HINT, 'frodo-settings-hint'),
+            wrappedLabel(t.spotify.playlistsHint, 'frodo-settings-hint'),
         ])
             this.actor.add_child(child);
     }
@@ -97,12 +97,12 @@ export class PlaylistList implements Component {
         const uris = saved?.tracks.map(track => track.uri) ?? [];
         const item = new ResultRow(
             {
-                title: SAVED_TITLE,
-                subtitle: saved === null ? SAVED_RECONNECT : savedSubtitle(saved.total),
+                title: t.spotify.liked,
+                subtitle: saved === null ? t.spotify.likedReconnect : savedSubtitle(saved.total),
                 meta: '',
                 imageUrl: null,
                 round: false,
-                accessibleName: `Tocar ${SAVED_TITLE}`,
+                accessibleName: t.spotify.playNamed(t.spotify.liked),
             },
             () => this.#deps.play({kind: 'tracks', uris}),
         );
@@ -111,9 +111,9 @@ export class PlaylistList implements Component {
         const box = column('frodo-spotify-tracks');
         box.visible = false;
         if (saved !== null && saved.tracks.length > 0) {
-            const toggle = this.#toggleButton(SAVED_TITLE, box, () => {
+            const toggle = this.#toggleButton(t.spotify.liked, box, () => {
                 if (box.get_n_children() > 0) return;
-                this.#fillTracks(box, saved.tracks, track => ({kind: 'tracks', uris, offsetUri: track.uri}), SAVED_TITLE);
+                this.#fillTracks(box, saved.tracks, track => ({kind: 'tracks', uris, offsetUri: track.uri}), t.spotify.liked);
             });
             line.add_child(toggle);
         }
@@ -126,13 +126,13 @@ export class PlaylistList implements Component {
     #toggleButton(title: string, box: St.BoxLayout, onOpen: () => void): St.Button {
         const toggle = iconButton(
             frodoIcon('expand'),
-            `Mostrar as faixas de ${title}`,
+            t.spotify.showTracksOf(title),
             () => {
                 const opening = !box.visible;
                 box.visible = opening;
                 const icon = toggle.child;
                 if (icon instanceof St.Icon) icon.gicon = frodoIcon(opening ? 'collapse' : 'expand');
-                toggle.accessible_name = `${opening ? 'Esconder' : 'Mostrar'} as faixas de ${title}`;
+                toggle.accessible_name = opening ? t.spotify.hideTracksOf(title) : t.spotify.showTracksOf(title);
                 if (opening) onOpen();
             },
             'ghost',
@@ -157,7 +157,7 @@ export class PlaylistList implements Component {
                 () => {
                     runBusy(button, () => this.#deps.play(target(track)));
                 },
-                {x_expand: true, accessible_name: `Tocar ${track.title} de ${from}`},
+                {x_expand: true, accessible_name: t.spotify.playTrackOf(track.title, from)},
             );
             box.add_child(button);
         });
@@ -178,7 +178,7 @@ export class PlaylistList implements Component {
                     meta: '',
                     imageUrl: playlist.imageUrl,
                     round: false,
-                    accessibleName: `Tocar a playlist ${playlist.title}`,
+                    accessibleName: t.spotify.playItem.playlist(playlist.title),
                 },
                 () => this.#deps.play({kind: 'context', uri: playlist.uri}),
             );
@@ -205,7 +205,7 @@ export class PlaylistList implements Component {
             box.add_child(wrappedLabel(text, 'frodo-spotify-row-subtitle frodo-spotify-tracks-note'));
         };
         const gone = (): boolean => !this.#rows.some(entry => entry.playlist === playlist);
-        note(LOADING_TRACKS);
+        note(t.spotify.loadingTracks);
         void this.#deps.spotify.playlistItems(playlist).then(
             tracks => {
                 if (gone()) return;
@@ -219,7 +219,7 @@ export class PlaylistList implements Component {
                 box.destroy_all_children();
                 const failed = column('frodo-spotify-tracks-note');
                 failed.add_child(wrappedLabel(error instanceof Error ? error.message : String(error), 'frodo-github-error'));
-                const retry = textButton('Tentar de novo', () => {
+                const retry = textButton(t.common.retry, () => {
                     if (retry.has_key_focus()) toggle.grab_key_focus();
                     box.destroy_all_children();
                     this.#loadItems(playlist, box, toggle);

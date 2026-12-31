@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {githubGate} from './github-gate.js';
 
 describe('githubGate', () => {
@@ -36,5 +37,18 @@ describe('githubGate', () => {
 
     it('carregando, conectado e token recusado têm outra tela', () => {
         for (const status of ['loading', 'ok', 'bad-token'] as const) expect(githubGate(status, true, '')).toBeNull();
+    });
+});
+
+describe('github gate per language', () => {
+    it('explains what is missing in the current language', () => {
+        expect(inLanguage('en', () => githubGate('no-repos', true, ''))).toEqual({
+            title: 'No repository chosen',
+            body: 'Add a repository or change Follow to “All mine”.',
+            primary: 'settings',
+        });
+        expect(inLanguage('en', () => githubGate('error', true, 'HTTP 403')?.body)).toBe(
+            'GitHub refused the request (HTTP 403). It will be tried again on its own.',
+        );
     });
 });

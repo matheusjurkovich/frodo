@@ -3,7 +3,6 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {errorText, initials, updatedText} from '../../features/github/github.js';
-import {plural} from '../../shared/i18n/plural.js';
 import type {GitHubService} from '../../features/github/github-service.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
@@ -20,11 +19,11 @@ import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Segmented} from '../../shared/ui/segmented.js';
 import {Skeleton} from '../../shared/ui/skeleton.js';
-import {LOGIN_LABEL, SETTINGS_LABEL} from './github-gate.const.js';
 import {githubGate} from './github-gate.js';
 import {FILTERS, TICK_SECONDS} from './github-page.const.js';
 import type {GitHubFilter, GitHubPageDependencies} from './github-page.types.js';
 import {PrRow} from './pr-row.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class GitHubPage implements Component {
     readonly actor = column('frodo-section frodo-github');
@@ -34,7 +33,12 @@ export class GitHubPage implements Component {
     readonly #openSettings: () => void;
     readonly #banner = new FaultBanner();
     readonly #updated = dimLabel();
-    readonly #filters = new Segmented<GitHubFilter>(FILTERS, 'all', 'frodo-filters', true);
+    readonly #filters = new Segmented<GitHubFilter>(
+        FILTERS.map(id => ({id, label: t.github.filters[id]})),
+        'all',
+        'frodo-filters',
+        true,
+    );
     readonly #error = wrappedLabel('', 'frodo-github-error');
     readonly #list = column('frodo-github-list');
     readonly #empty = emptyState('');
@@ -74,7 +78,7 @@ export class GitHubPage implements Component {
         head.add_child(this.#updated);
         const refresh = iconButton(
             frodoIcon('refresh'),
-            'Atualizar agora',
+            t.github.refreshNow,
             () => {
                 runBusy(refresh, () => github.refresh());
             },
@@ -89,13 +93,13 @@ export class GitHubPage implements Component {
             }),
         );
         this.#gatePrimary = textButton(
-            LOGIN_LABEL,
+            t.github.signInByTerminal,
             () => {
                 this.#onGate();
             },
             'primary',
         );
-        this.#gateSettings = textButton(SETTINGS_LABEL, this.#openSettings);
+        this.#gateSettings = textButton(t.github.openSettings, this.#openSettings);
         this.#gate = gate(new St.Icon({gicon: frodoIcon('github')}), this.#gateTitle, this.#gateBody, [
             this.#gatePrimary,
             this.#gateSettings,
@@ -123,7 +127,7 @@ export class GitHubPage implements Component {
         accountRow.add_child(
             iconButton(
                 frodoIcon('gear'),
-                'Configurações do GitHub',
+                t.github.settings,
                 () => {
                     actions.openSettings();
                 },
@@ -192,14 +196,14 @@ export class GitHubPage implements Component {
         this.#syncUpdated();
         this.#syncBanner();
         const loading = status === 'loading';
-        const message = github.errorMessage ?? 'resposta inesperada';
+        const message = github.errorMessage ?? t.github.unexpectedResponse;
         const shownGate = hasData ? null : githubGate(status, this.#canLogin(), message);
         this.#loading.actor.visible = loading;
         this.#account.visible = !loading;
         this.#gate.visible = shownGate !== null;
         this.#gateTitle.text = shownGate?.title ?? '';
         this.#gateBody.text = shownGate?.body ?? '';
-        setButtonText(this.#gatePrimary, shownGate?.primary === 'login' ? LOGIN_LABEL : SETTINGS_LABEL);
+        setButtonText(this.#gatePrimary, shownGate?.primary === 'login' ? t.github.signInByTerminal : t.github.openSettings);
         this.#gatePrimary.visible = shownGate !== null && shownGate.primary !== null;
         this.#gateSettings.visible = shownGate?.primary === 'login';
         this.#error.visible = hasData && status === 'error';
@@ -244,19 +248,17 @@ export class GitHubPage implements Component {
         this.#list.visible = shown.length > 0;
         if (focused !== null) this.#rows.find(item => item.key === focused)?.focus();
         this.#empty.visible = hasData && shown.length === 0;
-        this.#empty.text = this.#filter === 'all' ? 'Nenhum pull request precisa de você agora.' : 'Nenhum pull request neste filtro.';
+        this.#empty.text = this.#filter === 'all' ? t.github.noneNeedsYou : t.github.noneInFilter;
 
         this.#login.text = github.login ?? 'GitHub';
         this.#avatar.text = initials(github.login ?? '');
         const scope =
-            this.#settings.githubScope === 'list'
-                ? plural(this.#settings.githubRepos.length, 'repositório', 'repositórios')
-                : 'todos os repositórios';
+            this.#settings.githubScope === 'list' ? t.github.repositories(this.#settings.githubRepos.length) : t.github.allRepositories;
         this.#accountSub.text = hasData
-            ? `${plural(github.alertCount, 'alerta', 'alertas')} · ${scope}`
+            ? `${t.github.alertCount(github.alertCount)} · ${scope}`
             : status === 'offline' || status === 'error'
               ? scope
-              : 'Não conectado';
+              : t.github.notConnected;
     }
 
     #syncBanner(): void {
@@ -265,23 +267,20 @@ export class GitHubPage implements Component {
             this.#faulted = true;
             this.#banner.show({
                 tone: 'danger',
-                title: 'O token do GitHub expirou',
-                body:
-                    updatedAt === null
-                        ? 'A lista parou de atualizar.'
-                        : `A lista parou de atualizar às ${formatClock(new Date(updatedAt))}. Os PRs abaixo são da última sincronização.`,
+                title: t.github.tokenExpired,
+                body: updatedAt === null ? t.github.stopped : t.github.stoppedAt(formatClock(new Date(updatedAt))),
                 primary: {
-                    label: 'Reconectar conta',
+                    label: t.github.reconnect,
                     run: () => {
                         this.#reconnect();
                     },
                 },
-                secondary: {label: SETTINGS_LABEL, run: this.#openSettings},
+                secondary: {label: t.github.openSettings, run: this.#openSettings},
             });
             return;
         }
         if (status === 'loading') return;
-        if (this.#faulted && status === 'ok') this.#banner.done('Conta reconectada. A lista voltou a atualizar.');
+        if (this.#faulted && status === 'ok') this.#banner.done(t.github.reconnected);
         else this.#banner.show(null);
         this.#faulted = false;
     }

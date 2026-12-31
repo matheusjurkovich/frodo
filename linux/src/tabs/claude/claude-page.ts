@@ -18,6 +18,7 @@ import {SessionsCard} from './sessions-card.js';
 import {VIEWS} from './claude-page.const.js';
 import type {View, ClaudePageDependencies} from './claude-page.types.js';
 import type {ClaudeTabActions} from './limits-card.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class ClaudePage implements Component {
     readonly actor = column('frodo-section frodo-ai');
@@ -101,12 +102,10 @@ export class ClaudePage implements Component {
             this.#faulted = true;
             this.#banner.show({
                 tone: 'warn',
-                title: 'O hook do Claude Code não está instalado',
-                body: this.#installFailed
-                    ? 'Não deu para mesclar ~/.claude/settings.json. Confira se o arquivo é JSON válido e tente de novo.'
-                    : 'Sem ele, sessões novas e pedidos de permissão não chegam aqui. O Frodo adiciona uma entrada em ~/.claude/settings.json.',
+                title: t.ai.hookMissing,
+                body: this.#installFailed ? t.ai.hookMergeFailed : t.ai.hookMissingBody,
                 primary: {
-                    label: 'Instalar hook',
+                    label: t.common.installHook,
                     run: () => {
                         void sessions.installAgentHooks('claude').then(ok => {
                             if (ok || this.#cancellable.is_cancelled()) return;
@@ -115,11 +114,11 @@ export class ClaudePage implements Component {
                         });
                     },
                 },
-                secondary: {label: 'Abrir configurações de IA', run: this.#actions.openSettings},
+                secondary: {label: t.ai.openSettings, run: this.#actions.openSettings},
             });
             return;
         }
-        if (this.#faulted && sessions.hooksInstalled()) this.#banner.done('Hook instalado. Sessões novas do Claude Code aparecem aqui.');
+        if (this.#faulted && sessions.hooksInstalled()) this.#banner.done(t.ai.hookInstalled);
         else this.#banner.show(null);
         this.#faulted = false;
         this.#installFailed = false;
@@ -129,7 +128,7 @@ export class ClaudePage implements Component {
         const enabled = this.#settings.enabledProviders;
         this.#segmented?.destroy();
         this.#selector.destroy_all_children();
-        const options: {id: View; label: string; dot?: string}[] = [{id: 'all', label: 'Todos'}];
+        const options: {id: View; label: string; dot?: string}[] = [{id: 'all', label: t.common.all}];
         for (const provider of enabled) options.push({id: provider, label: PROVIDER_NAMES[provider], dot: `frodo-fill-${provider}`});
         const view: View = this.#view === 'all' || enabled.includes(this.#view) ? this.#view : 'all';
         this.#segmented = new Segmented(options, view, 'frodo-ai-providers');

@@ -22,6 +22,7 @@ import {MeterRow} from './meter-row.js';
 import type {MeterView} from './meter-row.types.js';
 import {renderWhileMapped} from './render-while-mapped.js';
 import type {ClaudeTabActions} from './limits-card.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function meter(view: MeterView): St.BoxLayout {
     const result = new MeterRow();
@@ -46,7 +47,7 @@ export class LimitsCard implements Component {
         this.#actions = actions;
         this.#refresh = iconButton(
             frodoIcon('refresh'),
-            'Atualizar',
+            t.common.refresh,
             () => {
                 runBusy(this.#refresh, () => this.#service.refresh(true));
             },
@@ -77,7 +78,7 @@ export class LimitsCard implements Component {
     }
 
     #header(): St.BoxLayout {
-        const title = cardHeading('Limites de uso');
+        const title = cardHeading(t.ai.usageLimits);
         title.x_expand = true;
         const header = row('frodo-limits-header');
         header.add_child(providerTile('claude', 28));
@@ -86,7 +87,7 @@ export class LimitsCard implements Component {
         header.add_child(
             iconButton(
                 frodoIcon('external'),
-                'Página de uso',
+                t.ai.usagePage,
                 () => {
                     this.#actions.close();
                     Gio.AppInfo.launch_default_for_uri(USAGE_PAGE, null);
@@ -104,13 +105,13 @@ export class LimitsCard implements Component {
         const profiles = this.#service.profiles;
         const now = Date.now();
         for (const usage of profiles) this.#profiles.add_child(this.#profileBlock(usage, profiles.length > 1, now));
-        if (profiles.length === 0) this.#profiles.add_child(dimLabel('Procurando perfis do Claude Code…'));
+        if (profiles.length === 0) this.#profiles.add_child(dimLabel(t.ai.lookingForProfiles));
 
-        this.#refresh.accessible_name = profiles.length > 1 ? 'Atualizar todos' : 'Atualizar';
+        this.#refresh.accessible_name = profiles.length > 1 ? t.ai.refreshAll : t.common.refresh;
         const last = this.#service.lastRefresh;
-        if (this.#service.lastFailed) this.#updated.text = 'Falha ao atualizar';
-        else if (last > 0) this.#updated.text = `Atualizado às ${formatClock(new Date(last))}`;
-        else this.#updated.text = 'Carregando…';
+        if (this.#service.lastFailed) this.#updated.text = t.ai.refreshFailed;
+        else if (last > 0) this.#updated.text = t.ai.updatedAt(formatClock(new Date(last)));
+        else this.#updated.text = `${t.common.loading}…`;
     }
 
     #profileBlock(usage: ProfileUsage, multiple: boolean, now: number): St.BoxLayout {
@@ -118,7 +119,7 @@ export class LimitsCard implements Component {
         const header = row('frodo-claude-header');
         if (multiple) header.add_child(label(usage.profile.label, 'frodo-claude-name'));
         if (multiple) header.add_child(chip(profileChip(usage.profile.label)));
-        if (multiple && usage.active) header.add_child(chip('ativo', 'accent'));
+        if (multiple && usage.active) header.add_child(chip(t.ai.active, 'accent'));
         header.add_child(spacer());
         if (usage.tier) {
             const icon = tierIcon(usage.tier);
@@ -132,7 +133,7 @@ export class LimitsCard implements Component {
         const remaining = this.#settings.claudeShowRemaining;
         for (const window of usage.windows) block.add_child(this.#windowMeter(window, remaining, now));
         if (usage.spend) block.add_child(this.#spendMeter(usage.spend, remaining));
-        if (usage.status === 'loading' && usage.windows.length === 0) block.add_child(dimLabel('Carregando…'));
+        if (usage.status === 'loading' && usage.windows.length === 0) block.add_child(dimLabel(`${t.common.loading}…`));
         if (usage.error) block.add_child(label(usage.error, 'frodo-claude-error'));
         return block;
     }
@@ -140,7 +141,7 @@ export class LimitsCard implements Component {
     #windowMeter(window: UsageWindow, remaining: boolean, now: number): St.BoxLayout {
         const pace = shownPace(pacePercent(window.resetsAt, window.totalSeconds, now), remaining);
         return meter({
-            name: `${window.label}${remaining ? ' · restante' : ''}`,
+            name: remaining ? t.meters.left(window.label) : window.label,
             percent: shownMeterPercent(window.utilization, remaining),
             fillClass: `frodo-fill-claude ${levelClass(displayLevel(window, now))}`,
             marker: pace === null ? null : pace / 100,
@@ -152,7 +153,7 @@ export class LimitsCard implements Component {
 
     #spendMeter(spend: Spend, remaining: boolean): St.BoxLayout {
         return meter({
-            name: 'Uso extra',
+            name: t.ai.extraUsage,
             percent: spend.percent === null ? null : shownMeterPercent(spend.percent, remaining),
             fillClass: `frodo-fill-claude ${levelClass(spend.level)}`,
             note: [spend.used, spend.limit].filter((value): value is string => value !== null).join(' / '),

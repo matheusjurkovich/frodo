@@ -1,34 +1,34 @@
 import type {GitHubStatus} from '../../features/github/github-service.types.js';
 import {errorText} from '../../features/github/github.js';
-import {GATE_FAILED, GATE_TITLE} from './github-gate.const.js';
 import type {GitHubGate} from './github-gate.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export function githubGate(status: GitHubStatus, canLogin: boolean, error: string): GitHubGate | null {
     switch (status) {
         case 'signed-out':
             return canLogin
                 ? {
-                      title: GATE_TITLE,
-                      body: 'O frodo usa o login do GitHub CLI. Entre pelo terminal ou cole um token pessoal nas configurações.',
+                      title: t.github.gate.connect,
+                      body: t.github.gate.cliLogin,
                       primary: 'login',
                   }
                 : {
-                      title: GATE_TITLE,
-                      body: 'Cole um token pessoal nas configurações. Ele só precisa ler pull requests e checks.',
+                      title: t.github.gate.connect,
+                      body: t.github.gate.pasteToken,
                       primary: 'settings',
                   };
         case 'disabled':
-            return {title: GATE_TITLE, body: 'O GitHub está desligado. Conecte em Configurações › GitHub.', primary: 'settings'};
+            return {title: t.github.gate.connect, body: t.github.gate.disabled, primary: 'settings'};
         case 'no-repos':
             return {
-                title: 'Nenhum repositório escolhido',
-                body: 'Adicione um repositório ou troque Acompanhar para “Todos os meus”.',
+                title: t.github.gate.noRepos,
+                body: t.github.gate.noReposBody,
                 primary: 'settings',
             };
         case 'offline':
-            return {title: GATE_FAILED, body: 'Sem conexão com o GitHub. Tento de novo em alguns minutos.', primary: null};
+            return {title: t.github.gate.failed, body: t.github.gate.offline, primary: null};
         case 'error':
-            return {title: GATE_FAILED, body: errorText(error, false), primary: 'settings'};
+            return {title: t.github.gate.failed, body: errorText(error, false), primary: 'settings'};
         case 'loading':
         case 'ok':
         case 'bad-token':

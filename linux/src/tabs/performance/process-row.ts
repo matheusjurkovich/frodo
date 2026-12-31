@@ -11,6 +11,7 @@ import {SegmentBar} from '../../shared/ui/segment-bar.js';
 import {usesGpu} from './process-ranking.js';
 import {SORTS} from './process-table.const.js';
 import type {ProcessRowActions, SortKey} from './process-table.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class ProcessRow implements Component {
     readonly actor = row('frodo-perf-row');
@@ -44,10 +45,10 @@ export class ProcessRow implements Component {
             this.#cells.set(id, cell);
             this.actor.add_child(cell);
         }
-        this.#lock.accessible_name = 'Processo do sistema ou de outro usuário: não dá para encerrar aqui';
+        this.#lock.accessible_name = t.performance.protectedProcess;
         this.#ask = iconButton(
             frodoIcon('close'),
-            'Encerrar',
+            t.performance.end,
             () => {
                 if (this.#process) actions.ask(this.#process);
             },
@@ -79,7 +80,7 @@ export class ProcessRow implements Component {
         }
         const control = process.protected ? this.#lock : this.#ask;
         if (this.#action.child !== control) this.#action.child = control;
-        this.#ask.accessible_name = `Encerrar ${app.name}`;
+        this.#ask.accessible_name = t.performance.endNamed(app.name);
         this.#toggleActive(this.#ask, asking, 'frodo-perf-asking');
     }
 

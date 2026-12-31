@@ -11,6 +11,7 @@ import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {isSymbolicIcon} from '../../shared/ui/symbolic-icon.js';
 import type {NotificationRowActions} from './notification-row.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 const oneLine = (text: string): string => text.replace(/\n/g, ' ');
 
@@ -26,7 +27,7 @@ export class NotificationRow implements Component {
         this.#body.x_expand = true;
         const text = column('frodo-notification-text');
         for (const child of [this.#meta, this.#title, this.#body]) text.add_child(child);
-        const close = iconButton(frodoIcon('close'), 'Dispensar notificação', dismiss, 'ghost', 32);
+        const close = iconButton(frodoIcon('close'), t.notifications.dismiss, dismiss, 'ghost', 32);
         close.y_align = Clutter.ActorAlign.START;
         const content = row('frodo-notification-content');
         for (const child of [this.#icon, text, close]) content.add_child(child);

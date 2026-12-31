@@ -9,6 +9,7 @@ import {column, row} from '../../shared/ui/layout.js';
 import {whileShown} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class CalendarPage implements Component {
     readonly actor = column('frodo-section');
@@ -34,20 +35,20 @@ export class CalendarPage implements Component {
                 this.#faulted = true;
                 this.#banner.show({
                     tone: 'warn',
-                    title: 'A Agenda não sincroniza',
-                    body: `O ${attention.provider} pediu para você entrar de novo. Os eventos abaixo podem estar desatualizados.`,
+                    title: t.calendar.notSyncing,
+                    body: t.calendar.signInAgain(attention.provider),
                     primary: {
-                        label: 'Entrar de novo',
+                        label: t.calendar.signIn,
                         run: () => {
                             spawn(['gnome-control-center', 'online-accounts']);
                             island.close();
                         },
                     },
-                    secondary: {label: 'Abrir configurações da Agenda', run: openSettings},
+                    secondary: {label: t.calendar.openSettings, run: openSettings},
                 });
                 return;
             }
-            if (this.#faulted) this.#banner.done('Agenda sincronizada agora.');
+            if (this.#faulted) this.#banner.done(t.calendar.synced);
             this.#faulted = false;
         };
         this.#disposables.add(calendar.on('changed', syncBanner));

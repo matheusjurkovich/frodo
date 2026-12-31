@@ -10,6 +10,7 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import type {Icons} from './mixer-page.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class VolumeControl implements Component {
     readonly actor = row('frodo-mixer-control');
@@ -25,7 +26,7 @@ export class VolumeControl implements Component {
         this.#gicons = {on: frodoIcon(icons.on), off: frodoIcon(icons.off)};
         this.#mute = iconButton(
             this.#gicons.on,
-            'Silenciar',
+            t.mixer.mute,
             () => {
                 if (this.#stream) mixer.setMuted(this.#stream.id, !this.#stream.muted);
             },
@@ -45,10 +46,10 @@ export class VolumeControl implements Component {
         this.#slider.block_signal_handler(this.#sliderId);
         this.#slider.value = stream.muted ? 0 : stream.level;
         this.#slider.unblock_signal_handler(this.#sliderId);
-        this.#slider.accessible_name = `Volume de ${name}`;
+        this.#slider.accessible_name = t.mixer.volumeOf(name);
         this.#slider.opacity = stream.muted ? 102 : 255;
         this.#value.text = volumeLabel(stream);
-        this.#mute.accessible_name = stream.muted ? `Ativar o som de ${name}` : `Silenciar ${name}`;
+        this.#mute.accessible_name = stream.muted ? t.mixer.unmuteApp(name) : t.mixer.muteApp(name);
         if (this.#shownMuted === stream.muted) return;
         this.#shownMuted = stream.muted;
         const icon = this.#mute.child;

@@ -13,6 +13,7 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {fadeIn, reveal, slideOut} from '../../shared/ui/motion.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {NotificationRow} from './notification-row.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class NotificationsPage implements Component {
     readonly actor = card('frodo-notifications');
@@ -39,23 +40,23 @@ export class NotificationsPage implements Component {
         this.#bridge = bridge;
         this.#island = island;
         this.#doNotDisturb = textButton(
-            'Não perturbe',
+            t.common.doNotDisturb,
             () => {
                 bridge.doNotDisturb = !bridge.doNotDisturb;
             },
             'control',
             frodoIcon('bell-off'),
         );
-        this.#clear = textButton('Limpar tudo', () => {
+        this.#clear = textButton(t.notifications.clearAll, () => {
             bridge.clear();
         });
 
-        const title = label('Notificações', 'frodo-notifications-title');
+        const title = label(t.tabs.notifications, 'frodo-notifications-title');
         title.x_expand = true;
         const header = row('frodo-notifications-header');
         for (const child of [title, this.#doNotDisturb, this.#clear]) header.add_child(child);
         this.#empty.add_child(new St.Icon({gicon: frodoIcon('bell'), style_class: 'frodo-empty-icon'}));
-        this.#empty.add_child(label('Tudo em dia', 'frodo-empty-title'));
+        this.#empty.add_child(label(t.notifications.allClear, 'frodo-empty-title'));
         this.#empty.add_child(this.#emptyHint);
         for (const child of this.#empty.get_children()) child.x_align = Clutter.ActorAlign.CENTER;
         this.actor.add_child(header);
@@ -126,9 +127,7 @@ export class NotificationsPage implements Component {
     #syncEmpty(): void {
         const quiet = this.#bridge.doNotDisturb;
         this.#doNotDisturb.checked = quiet;
-        this.#emptyHint.text = quiet
-            ? 'Não perturbe ligado: as novas só aparecem aqui.'
-            : 'Novas notificações aparecem aqui e na ilha recolhida.';
+        this.#emptyHint.text = quiet ? t.notifications.silenced : t.notifications.hint;
         if (this.#leaving > 0) return;
         const any = this.#rows.size > 0;
         this.#scroll.visible = any;

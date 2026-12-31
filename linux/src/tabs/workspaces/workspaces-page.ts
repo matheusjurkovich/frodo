@@ -9,6 +9,7 @@ import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {newWorkspaceCard, WorkspaceCard} from './workspace-card.js';
 import {SCREEN_HEIGHT, SCREEN_WIDTH} from './workspace-card.const.js';
 import {REFRESH_SECONDS, SPACING, COLUMNS} from './workspaces-page.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class WorkspacesPage implements Component {
     readonly actor = column('frodo-workspaces');
@@ -28,7 +29,7 @@ export class WorkspacesPage implements Component {
 
         const hint = row('frodo-workspaces-hint');
         hint.add_child(label('Super + Page Up/Down', 'frodo-kbd frodo-mono'));
-        hint.add_child(dimLabel('alterna entre áreas.'));
+        hint.add_child(dimLabel(t.workspaces.switchHint));
         this.actor.add_child(this.#grid);
         this.actor.add_child(hint);
 

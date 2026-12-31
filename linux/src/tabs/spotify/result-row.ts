@@ -6,11 +6,12 @@ import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {cover, setCover} from './cover.js';
 import type {ResultRowData} from './result-row.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class ResultRow implements Component {
     readonly actor: St.Button;
     readonly #title: St.Label;
-    readonly #playing = chip('Tocando', 'accent');
+    readonly #playing = chip(t.spotify.playing, 'accent');
 
     constructor(data: ResultRowData, onPlay: () => Promise<unknown>) {
         const content = row('frodo-spotify-row-content');
