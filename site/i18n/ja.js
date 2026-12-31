@@ -15,7 +15,7 @@ export default {
     },
     ask: {
         moment: 'リクエスト',
-        before: 'Claude が<wbr>実行したいのは',
+        before: 'Claude&nbsp;が<wbr>実行したいのは',
         after: 'あとは<wbr>あなたの<wbr>返事だけ。',
         label: 'git push。{{app.deny}}ボタンと{{app.allowOnce}}ボタン',
     },
@@ -29,7 +29,7 @@ export default {
     },
     conflict: {
         moment: '競合',
-        before: 'PR が<wbr>競合？',
+        before: 'PR&nbsp;が<wbr>競合？',
         after: '知らせは<wbr>向こうから<wbr>届きます。',
         label: '{{app.prConflict}}。{{app.view}}ボタン',
     },
@@ -63,7 +63,7 @@ export default {
         title: '開けば、<wbr>まるごと<wbr>ひとつの<wbr>アイランドに',
     },
     github: {
-        title: '競合も<wbr>レビューも<wbr>CI も、<wbr>ひとつの<wbr>リストに',
+        title: '競合も<wbr>レビューも<wbr>CI&nbsp;も、<wbr>ひとつの<wbr>リストに',
         note: 'このタブは Linux 版だけです。macOS ではピルが知らせ、PR をブラウザーで開きます。',
         pr1: 'feat: アイランドに GitHub タブを追加',
         pr2: 'fix: ドラッグでカンバンの順序が崩れる',
