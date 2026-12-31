@@ -557,6 +557,10 @@ export const en = {
         decrease: (name: string) => `Decrease: ${name}`,
         increase: (name: string) => `Increase: ${name}`,
         general: {
+            language: 'Language',
+            frodoLanguage: 'Frodo language',
+            languageHint: 'Automatic uses the language of the computer, or English when Frodo does not speak it.',
+            automatic: 'Automatic',
             behavior: 'Behavior',
             openOnHover: 'Open on hover',
             openOnHoverHint: 'Waits a moment over the pill, so it does not open when the mouse is only passing by.',

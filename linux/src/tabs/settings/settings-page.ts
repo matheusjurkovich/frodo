@@ -27,6 +27,7 @@ import {SECTIONS} from './settings-page.const.js';
 import {INTERFACE_SCHEMA} from '../../shared/desktop-interface.const.js';
 import type {SectionId, SettingsActions} from './settings-page.types.js';
 import {t} from '../../shared/i18n/i18n.js';
+import type {IslandHandle} from '../../shared/island-handle.types.js';
 
 export class SettingsPage implements Component {
     readonly actor = column('frodo-section');
@@ -41,6 +42,7 @@ export class SettingsPage implements Component {
     #section: SectionId = 'general';
 
     constructor(
+        island: IslandHandle,
         settings: FrodoSettings,
         sessions: ClaudeSessions,
         github: GitHubService,
@@ -55,7 +57,7 @@ export class SettingsPage implements Component {
         };
         const interfaceSettings = this.#interface;
         this.#builders = {
-            general: () => new GeneralSection({settings, interfaceSettings, grabKeyboard}),
+            general: () => new GeneralSection({island, settings, interfaceSettings, grabKeyboard}),
             screen: () => new ScreenSection({settings}),
             pill: () => new PillSection({settings, interfaceSettings, preview, overlay: actions.overlay}),
             tabs: () => new TabsSection({settings, overlay: actions.overlay}),
@@ -127,6 +129,11 @@ export class SettingsPage implements Component {
         }
         this.#scroll.value = 0;
         swap(this.#content, direction, apply, 'y');
+    }
+
+    focusLanguage(): void {
+        const general = this.#sections.get('general');
+        if (general instanceof GeneralSection) general.focusLanguage();
     }
 
     pins(actor: Clutter.Actor): boolean {
