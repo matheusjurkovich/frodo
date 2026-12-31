@@ -78,4 +78,4 @@ O resto das diferenças está em [O que o macOS não deixa fazer](macos/README.m
 
 ## Licença e créditos
 
-[GPL-2.0](LICENSE). Os créditos da lógica da aba do Claude e dos ícones estão no [guia do Linux](linux/README.md#licença-e-créditos).
+[GPL-2.0-or-later](LICENSE): versão 2 da GPL ou, à sua escolha, qualquer versão posterior. Os créditos da lógica da aba do Claude e dos ícones estão no [guia do Linux](linux/README.md#licença-e-créditos).

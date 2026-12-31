@@ -40,7 +40,7 @@ Uma dynamic island no desktop: a pílula no topo mostra hora, bateria, RAM e cot
 
 ## Brand Commitments
 
-- Nome Frodo; licença GPL-2.0.
+- Nome Frodo; licença GPL-2.0-or-later.
 - Ilha preta, arredondada, sombra suave; animações com mola que seguem a Dynamic Island do iPhone (crescer a partir da pílula, fade cruzado).
 - Destaque segue o accent do sistema; cores fixas só para marca e estado (Claude, Codex, Gemini, modelos, ok, aviso, perigo).
 - Voz: frases curtas, verbos diretos nos botões ("Permitir uma vez", "Reconectar conta", "Entrar"), sem jargão.

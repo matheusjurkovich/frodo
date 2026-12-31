@@ -311,7 +311,7 @@ As trocas de estado seguem a Dynamic Island do iPhone. A pílula muda de tamanho
 
 ## Licença e créditos
 
-Frodo é distribuído sob a **GPL-2.0** (`LICENSE`).
+Frodo é distribuído sob a **GPL-2.0-or-later**: versão 2 da GPL (`LICENSE`) ou, à sua escolha, qualquer versão posterior. É a mesma licença do GNOME Shell.
 
 A lógica da aba do Claude (leitura das credenciais do Claude Code, renovação do token, janelas de uso, uso extra, ritmo e projeção, plano da assinatura e perfis) foi portada para TypeScript a partir do [Claude Code Usage Monitor](https://github.com/dvdstelt/ClaudeCodeUsage), de Dennis van der Stelt, GPL-2.0-or-later. O crédito vai no pacote em [`CREDITS.md`](CREDITS.md).
 

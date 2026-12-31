@@ -14,7 +14,7 @@ Guia do monorepo para o Claude Code. Cada plataforma tem o próprio guia; leia o
 | `GLOSSARY.md`        | Vocabulário do domínio e ambiguidades abertas                                 |
 | `docs/adr/`          | Decisões de arquitetura (ADRs)                                                |
 | `DESIGN.md`          | Design system: tokens (cor, fonte, raio, espaço) e componentes das telas      |
-| `LICENSE`            | GPL-2.0                                                                       |
+| `LICENSE`            | GPL-2.0-or-later                                                              |
 
 ## Regras do monorepo
 

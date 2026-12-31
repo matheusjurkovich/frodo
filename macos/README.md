@@ -106,4 +106,4 @@ sh scripts/bundle.sh             # dist/Frodo.app e dist/Frodo-<versão>.dmg (un
 
 ## Licença e créditos
 
-GPL-2.0. A lógica da aba do Claude (credenciais, janelas de uso, ritmo e projeção, plano, perfis) vem do [Claude Code Usage Monitor](https://github.com/dvdstelt/ClaudeCodeUsage), de Dennis van der Stelt, também GPL-2.0, via a versão Linux. Ícones: [Phosphor Icons](https://phosphoricons.com) (MIT) e logo do Claude do [Simple Icons](https://simpleicons.org) (CC0), em `../shared/icons/README.md`.
+GPL-2.0-or-later. A lógica da aba do Claude (credenciais, janelas de uso, ritmo e projeção, plano, perfis) vem do [Claude Code Usage Monitor](https://github.com/dvdstelt/ClaudeCodeUsage), de Dennis van der Stelt, também GPL-2.0-or-later, via a versão Linux. Ícones: [Phosphor Icons](https://phosphoricons.com) (MIT) e logo do Claude do [Simple Icons](https://simpleicons.org) (CC0), em `../shared/icons/README.md`.
