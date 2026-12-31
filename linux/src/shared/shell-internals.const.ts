@@ -29,5 +29,7 @@ export const WEEK = 7;
 export const HEADING_CLASS = 'calendar-day-heading';
 export const SHELL_DOMAIN = 'gnome-shell';
 export const DEVICE_ACTION_CLASS = 'device-subtitle';
+export const TILE_SUBTITLE_CLASS = 'quick-toggle-subtitle';
+export const EVENT_NAME_CLASS = 'event-summary';
 export const OUTSIDE_NAME_CLASSES = ['nm-network-item', 'bt-device-item'];
 export const MONTH_HEADER = '%OB %Y';

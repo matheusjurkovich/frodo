@@ -5,9 +5,10 @@ import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import type {QuickSlider, QuickToggleMenu} from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import type {WifiFailure} from '../../features/system/wifi-failure-service.js';
 import {
+    bluetoothToggle,
     closeQuickSettingsMenu,
-    holdsOutsideName,
     interceptCloseQuickSettings,
+    isTileSubtitle,
     keepMicrophoneSliderVisible,
     quickSettingsItemMenu,
     quickSettingsParts,
@@ -33,7 +34,7 @@ import {MenuTransition} from './menu-transition.js';
 import type {SliderSlots, Toggle} from './native-controls.types.js';
 import {t} from '../../shared/i18n/i18n.js';
 import {nativeTranslation, relabel} from '../../shared/ui/native-labels.js';
-import type {NativeTranslate} from '../../shared/native-texts.types.js';
+import type {NativeTextId, NativeTranslate} from '../../shared/native-texts.types.js';
 
 function sliderSlots(): SliderSlots {
     return {
@@ -160,7 +161,11 @@ export class NativeControls {
         this.#watchMore(secondary as Toggle[]);
 
         this.#lendOverlay(parts.overlay);
-        for (const item of [...tiles, ...sliders]) this.#relabel(item);
+        const counts = new Map<Clutter.Actor | null, NativeTextId>([
+            [wirelessToggle(), 'networksConnected'],
+            [bluetoothToggle(), 'devicesConnected'],
+        ]);
+        for (const item of [...tiles, ...sliders]) this.#relabel(item, counts.get(item));
         const menus = [...tiles, ...sliders].map(quickSettingsItemMenu).filter(item => item !== null);
         this.#loan.add(() => {
             this.#transition.restore(menus);
@@ -182,9 +187,11 @@ export class NativeControls {
         this.#openPending();
     }
 
-    #relabel(root: Clutter.Actor): void {
+    #relabel(root: Clutter.Actor, count?: NativeTextId): void {
         const native = this.#native;
-        if (native) this.#loan.add(relabel(root, (shown, actor) => (holdsOutsideName(actor) ? null : native(shown))));
+        if (!native) return;
+        const subtitle = (count && nativeTranslation([count])) ?? native;
+        this.#loan.add(relabel(root, (shown, actor) => (isTileSubtitle(actor) ? subtitle : native)(shown)));
     }
 
     #titleOf(toggle: Toggle): string {

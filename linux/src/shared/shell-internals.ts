@@ -24,7 +24,9 @@ import {
     SHELL_DOMAIN,
     HEADING_CLASS,
     DEVICE_ACTION_CLASS,
+    EVENT_NAME_CLASS,
     OUTSIDE_NAME_CLASSES,
+    TILE_SUBTITLE_CLASS,
     EDGE_PRESSURE,
     EDGE_TIMEOUT_MS,
 } from './shell-internals.const.js';
@@ -172,14 +174,18 @@ export function wirelessToggle(): Clutter.Actor | null {
     return quickSettings()?._network?._wirelessToggle ?? null;
 }
 
+export function bluetoothToggle(): Clutter.Actor | null {
+    return quickSettings()?._bluetooth?.quickSettingsItems[0] ?? null;
+}
+
 export function closeQuickSettingsMenu(): void {
     quickSettings()?.menu.close(PopupAnimation.NONE);
 }
 
 export function nativeLookup(): NativeLookup {
     return {
-        text: (msgid, context) =>
-            context === undefined ? Gettext.dgettext(SHELL_DOMAIN, msgid) : Gettext.dpgettext(SHELL_DOMAIN, context, msgid),
+        text: (msgid, context, domain = SHELL_DOMAIN) =>
+            context === undefined ? Gettext.dgettext(domain, msgid) : Gettext.dpgettext(domain, context, msgid),
         plural: (one, many, n) => Gettext.dngettext(SHELL_DOMAIN, one, many, n),
     };
 }
@@ -189,12 +195,17 @@ function hasClass(actor: Clutter.Actor, name: string): boolean {
 }
 
 export function holdsOutsideName(actor: Clutter.Actor): boolean {
+    if (hasClass(actor, EVENT_NAME_CLASS)) return true;
     if (hasClass(actor, DEVICE_ACTION_CLASS)) return false;
     for (let parent = actor.get_parent(); parent; parent = parent.get_parent()) {
         const holder = parent;
         if (OUTSIDE_NAME_CLASSES.some(name => hasClass(holder, name))) return true;
     }
     return false;
+}
+
+export function isTileSubtitle(actor: Clutter.Actor): boolean {
+    return hasClass(actor, TILE_SUBTITLE_CLASS);
 }
 
 export function closeDateMenu(): void {
@@ -331,12 +342,13 @@ export function watchTopEdge(span: EdgeSpan, onPush: () => void): Disposer {
     };
 }
 
-function headingColumns(calendar: CalendarInternals): Map<Clutter.Actor, number> {
+function headingColumn(calendar: CalendarInternals, actor: Clutter.Actor): number | null {
+    if (!hasClass(actor, HEADING_CLASS)) return null;
     const layout = calendar.layout_manager as Clutter.GridLayout;
+    const columnOf = (heading: Clutter.Actor): number =>
+        (layout.get_child_meta(calendar, heading) as unknown as {left_attach: number}).left_attach;
     const headings = calendar.get_children().filter(child => hasClass(child, HEADING_CLASS));
-    const columns = headings.map(heading => (layout.get_child_meta(calendar, heading) as unknown as {left_attach: number}).left_attach);
-    const first = Math.min(...columns);
-    return new Map(headings.map((heading, index) => [heading, (columns[index] ?? first) - first]));
+    return columnOf(actor) - Math.min(...headings.map(columnOf));
 }
 
 export function calendarLabels(): CalendarLabels | null {
@@ -348,7 +360,7 @@ export function calendarLabels(): CalendarLabels | null {
         month: calendar._monthLabel,
         selected: calendar._selectedDate,
         weekStart: calendar._weekStart,
-        headings: headingColumns(calendar),
+        headingColumn: actor => headingColumn(calendar, actor),
         rtl: calendar.get_text_direction() === Clutter.TextDirection.RTL,
         day: events._title,
         date: events._startDate,

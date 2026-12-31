@@ -5,12 +5,12 @@ import type {Disposer} from '../disposables.types.js';
 import {language, t} from '../i18n/i18n.js';
 import {systemLanguage} from '../i18n/language.js';
 import {NativeText, nativeTranslator} from '../native-texts.js';
-import type {NativeTranslate} from '../native-texts.types.js';
-import {nativeLookup} from '../shell-internals.js';
+import type {NativeTextId, NativeTranslate} from '../native-texts.types.js';
+import {holdsOutsideName, nativeLookup} from '../shell-internals.js';
 import type {LabelTranslate} from './native-labels.types.js';
 
-export function nativeTranslation(): NativeTranslate | null {
-    return systemLanguage(GLib.get_language_names()) === language() ? null : nativeTranslator(nativeLookup(), t.native);
+export function nativeTranslation(ids?: readonly NativeTextId[]): NativeTranslate | null {
+    return systemLanguage(GLib.get_language_names()) === language() ? null : nativeTranslator(nativeLookup(), t.native, ids);
 }
 
 function follow(actor: St.Widget, signal: string, read: () => string, write: (text: string) => void, translate: NativeTranslate): Disposer {
@@ -53,7 +53,7 @@ export function relabel(root: Clutter.Actor, translate: LabelTranslate): Dispose
                     text => {
                         label.text = text;
                     },
-                    shown => translate(shown, label, 'text'),
+                    shown => (holdsOutsideName(label) ? null : translate(shown, label, 'text')),
                 ),
             );
         }
@@ -67,7 +67,7 @@ export function relabel(root: Clutter.Actor, translate: LabelTranslate): Dispose
                     name => {
                         widget.accessible_name = name;
                     },
-                    shown => translate(shown, widget, 'name'),
+                    shown => (holdsOutsideName(widget) ? null : translate(shown, widget, 'name')),
                 ),
             );
         }

@@ -2,6 +2,8 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Soup from 'gi://Soup?version=3.0';
+import St from 'gi://St';
+import {dgettext} from 'gettext';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 function find(test, actor = global.stage, mapped = true) {
@@ -67,6 +69,20 @@ export default class Probe {
             },
             speak: (id, language) => {
                 Main.extensionManager.lookup(id).stateObj.getSettings().set_string('language', language);
+            },
+            openTab: id => {
+                find(byClass(`frodo-tab-${id}`)).emit('clicked', 1);
+            },
+            shows: name => find(byClass(name)) !== null,
+            keepsEventName: () => {
+                const {_eventsList: list} = Main.panel.statusArea.dateMenu._eventsItem;
+                const [name, placeholder] = ['Today', 'No Events'].map(text => dgettext('gnome-shell', text));
+                const event = new St.Label({text: name, style_class: 'event-summary'});
+                const empty = new St.Label({text: placeholder, style_class: 'event-placeholder'});
+                for (const label of [event, empty]) list.add_child(label);
+                const kept = event.text === name && empty.text !== placeholder;
+                for (const label of [event, empty]) label.destroy();
+                return kept;
             },
             clearNotifications: () => {
                 for (const source of Main.messageTray.getSources()) source.destroy();
