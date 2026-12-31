@@ -9,6 +9,23 @@ def ago(minutes):
     return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
+def ahead(hours):
+    return (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+CLAUDE = {
+    '/api/oauth/usage': lambda: {
+        'five_hour': {'utilization': 38, 'resets_at': ahead(2.5)},
+        'seven_day': {'utilization': 24, 'resets_at': ahead(90)},
+    },
+    '/api/oauth/profile': lambda: {
+        'account': {'display_name': 'Demo', 'has_claude_max': True},
+        'application': {'name': 'Claude Code'},
+        'organization': {'organization_type': 'claude_max', 'rate_limit_tier': 'default_claude_max_5x', 'subscription_status': 'active'},
+    },
+}
+
+
 def check(name, conclusion):
     status = 'IN_PROGRESS' if conclusion is None else 'COMPLETED'
     return {'__typename': 'CheckRun', 'name': name, 'status': status, 'conclusion': conclusion}
@@ -50,6 +67,18 @@ REVIEW = [
 class Handler(BaseHTTPRequestHandler):
     mine_calls = 0
 
+    def reply(self, status, body):
+        payload = json.dumps(body).encode()
+        self.send_response(status)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_GET(self):
+        answer = CLAUDE.get(self.path)
+        self.reply(200 if answer else 404, answer() if answer else {})
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         query = body.get('variables', {}).get('q', '')
@@ -64,12 +93,7 @@ class Handler(BaseHTTPRequestHandler):
                     time.sleep(2)
                 nodes = MINE if Handler.mine_calls > 1 else MINE[1:]
             data = {'viewer': {'login': 'demo'}, 'search': {'pageInfo': {'hasNextPage': False, 'endCursor': None}, 'nodes': nodes}}
-        payload = json.dumps({'data': data}).encode()
-        self.send_response(200)
-        self.send_header('Content-Type', 'application/json')
-        self.send_header('Content-Length', str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
+        self.reply(200, {'data': data})
 
     def log_message(self, *args):
         pass
