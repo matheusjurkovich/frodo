@@ -1,3 +1,4 @@
+import {formatNumber} from '../../shared/format.js';
 import {count, isRecord, parseJson, text} from '../../shared/json.js';
 import {
     DEFAULT_RETRY_SECONDS,
@@ -293,7 +294,7 @@ export function formatDuration(ms: number | null): string {
 }
 
 export function countLabel(n: number, one: string, many: string): string {
-    return `${n.toLocaleString('pt-BR')} ${n === 1 ? one : many}`;
+    return `${formatNumber(n)} ${n === 1 ? one : many}`;
 }
 
 export function savedSubtitle(total: number): string {

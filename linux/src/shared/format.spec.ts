@@ -1,3 +1,4 @@
+import {inLanguage} from '../../tests/fixtures.js';
 import {
     capitalize,
     ellipsize,
@@ -5,6 +6,9 @@ import {
     formatAgo,
     formatClock,
     formatDate,
+    formatDayMonth,
+    formatHour,
+    formatNumber,
     formatSpan,
     formatTimer,
     formatTokens,
@@ -13,6 +17,7 @@ import {
     homeRelative,
     pad,
     secondsSince,
+    setHour12,
 } from './format.js';
 
 describe('format', () => {
@@ -117,5 +122,53 @@ describe('formatadores básicos', () => {
         expect(homeRelative('/home/eu', '/home/eu')).toBe('~');
         expect(homeRelative('/home/eugenio/x', '/home/eu')).toBe('/home/eugenio/x');
         expect(homeRelative('/srv/app', '/home/eu')).toBe('/srv/app');
+    });
+});
+
+describe('formats per language', () => {
+    const afternoon = new Date(2026, 11, 31, 15, 42, 7);
+
+    afterEach(() => {
+        setHour12(false);
+    });
+
+    it('writes dates the way each language does', () => {
+        expect(inLanguage('en', () => formatDate(afternoon))).toBe('Thu, Dec 31');
+        expect(inLanguage('es', () => formatDate(afternoon))).toBe('Jue, 31 dic');
+        expect(inLanguage('en', () => formatDayMonth(afternoon))).toBe('12/31');
+        expect(formatDayMonth(afternoon)).toBe('31/12');
+    });
+
+    it('shortens token counts per language with plain spaces', () => {
+        const counts = (): string[] => [182_000, 1_500_000, 2_100_000_000].map(formatTokens);
+        expect(inLanguage('en', counts)).toEqual(['182K', '1.5M', '2.1B']);
+        expect(inLanguage('es', counts)).toEqual(['182 mil', '1,5 M', '2100 M']);
+        expect(counts()).toEqual(['182 mil', '1,5 mi', '2,1 bi']);
+    });
+
+    it('follows the 12 hour clock whatever the language', () => {
+        setHour12(true);
+        expect(formatClock(afternoon)).toBe('3:42 PM');
+        expect(formatClock(afternoon, true)).toBe('3:42:07 PM');
+        expect(formatClock(new Date(2026, 0, 1, 0, 5))).toBe('12:05 AM');
+        expect(formatHour(14)).toBe('2 PM');
+        expect(inLanguage('es', () => formatClock(afternoon))).toBe('3:42 p. m.');
+        setHour12(false);
+        expect(inLanguage('en', () => formatClock(afternoon))).toBe('15:42');
+        expect(formatHour(9)).toBe('09h');
+    });
+
+    it('groups and splits numbers per language', () => {
+        expect(formatNumber(1500)).toBe('1.500');
+        expect(inLanguage('en', () => formatNumber(1500))).toBe('1,500');
+        expect(inLanguage('en', () => formatNumber(12.345, 2))).toBe('12.35');
+        expect(inLanguage('en', () => fixedDecimal(2))).toBe('2.0');
+    });
+
+    it('tells elapsed and remaining time in the current language', () => {
+        const now = afternoon.getTime();
+        expect(inLanguage('en', () => [formatAgo(now, now), formatAgo(now - 9 * 60e3, now)])).toEqual(['now', '9 min']);
+        expect(inLanguage('en', () => [formatUntil(now + 5 * 60e3, now), formatUntil(now, now)])).toEqual(['In 5 min', 'Now']);
+        expect(inLanguage('es', () => formatUntil(now, now))).toBe('Ahora');
     });
 });

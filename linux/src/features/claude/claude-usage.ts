@@ -1,4 +1,6 @@
 import {isObject, text} from '../../shared/json.js';
+import {formatMoney} from '../../shared/format.js';
+import {t} from '../../shared/i18n/i18n.js';
 import type {Level} from '../../shared/level.types.js';
 import {resetNote, shownMeterPercent} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
@@ -143,7 +145,7 @@ export function normalizeWindows(usage: unknown): UsageWindow[] {
 }
 
 function formatAmount(amount: number, exponent: number, currency: string | null): string {
-    return `${currency ? `${currency} ` : ''}${(amount / 10 ** exponent).toFixed(exponent).replace('.', ',')}`;
+    return formatMoney(amount / 10 ** exponent, exponent, currency);
 }
 
 function formatMinor(money: unknown): string | null {
@@ -264,12 +266,12 @@ export function displayLevel(window: LevelInput, now: number): Level {
 
 export function humanDuration(seconds: number): string {
     const total = Math.max(0, Math.floor(seconds));
-    if (total < 60) return `${total} s`;
+    if (total < 60) return t.format.seconds(total);
     const minutes = Math.round(total / 60);
-    if (minutes < 60) return `${minutes} min`;
+    if (minutes < 60) return t.format.minutes(minutes);
     const hours = Math.floor(minutes / 60);
-    if (hours < 24) return `${hours} h ${minutes % 60} min`;
-    return `${Math.floor(hours / 24)} d ${hours % 24} h`;
+    if (hours < 24) return t.format.hoursMinutes(hours, String(minutes % 60));
+    return t.format.daysHours(Math.floor(hours / 24), hours % 24);
 }
 
 export function projectionNote(window: LevelInput, remaining: boolean, now: number): string {

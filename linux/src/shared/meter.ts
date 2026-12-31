@@ -1,27 +1,26 @@
 import {clamp} from './geometry.js';
 import type {Level} from './level.types.js';
-import {CRIT_PERCENT, WARN_PERCENT, DAY_MS, WEEKDAYS, LEVEL_RANK} from './meter.const.js';
+import {CRIT_PERCENT, WARN_PERCENT, DAY_MS, LEVEL_RANK} from './meter.const.js';
 import type {QuotaReading, QuotaNotice} from './meter.types.js';
-import {pad, percentLabel} from './format.js';
+import {formatClock, percentLabel} from './format.js';
+import {t} from './i18n/i18n.js';
 
 export function meterLevel(percent: number): Level {
     if (percent >= CRIT_PERCENT) return 'crit';
     return percent >= WARN_PERCENT ? 'warn' : 'ok';
 }
 
-export function clockTime(ms: number): string {
-    const date = new Date(ms);
-    return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
 export function resetNote(resetsAt: number, nowMs: number): string {
     const left = resetsAt - nowMs;
-    if (left <= 0) return 'Reiniciada';
-    if (left >= DAY_MS) return `Reinicia ${WEEKDAYS[new Date(resetsAt).getDay()] ?? ''}, ${clockTime(resetsAt)}`;
+    if (left <= 0) return t.meters.wasReset;
+    if (left >= DAY_MS) {
+        const at = new Date(resetsAt);
+        return t.meters.resetsOn(t.format.weekdaysLong[at.getDay()] ?? '', formatClock(at));
+    }
     const minutes = Math.max(1, Math.ceil(left / 60e3));
     const hours = Math.floor(minutes / 60);
-    if (hours === 0) return `Reinicia em ${minutes} min`;
-    return minutes % 60 === 0 ? `Reinicia em ${hours} h` : `Reinicia em ${hours} h ${minutes % 60} min`;
+    if (hours === 0) return t.meters.resetsIn(t.format.minutes(minutes));
+    return t.meters.resetsIn(minutes % 60 === 0 ? t.format.hours(hours) : t.format.hoursMinutes(hours, String(minutes % 60)));
 }
 
 export function shownMeterPercent(percent: number, remaining: boolean): number {

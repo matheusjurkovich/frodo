@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {Emitter} from '../emitter.js';
+import {formatNumber} from '../format.js';
 import {contentButton} from './buttons.js';
 import {DISABLED_OPACITY} from './segmented.const.js';
 import {label} from './layout.js';
@@ -54,7 +55,7 @@ export class Segmented<T extends string> extends Emitter<{changed: [T]}> {
         for (const [id, {button, count, text}] of this.#items) {
             const value = counts[id];
             count.visible = typeof value === 'number';
-            count.text = typeof value === 'number' ? value.toLocaleString('pt-BR') : '';
+            count.text = typeof value === 'number' ? formatNumber(value) : '';
             button.accessible_name = typeof value === 'number' ? `${text}, ${count.text}` : text;
         }
         this.#wrap?.reflow();

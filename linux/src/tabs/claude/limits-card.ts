@@ -1,5 +1,4 @@
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 import {profileChip} from '../../features/claude/claude-profiles.js';
 import {displayLevel, pacePercent, projectionNote, shownPace, tierIcon, windowResetNote} from '../../features/claude/claude-usage.js';
@@ -8,6 +7,7 @@ import type {ClaudeService} from '../../features/claude/claude-service.js';
 import type {ProfileUsage} from '../../features/claude/claude-service.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
+import {formatClock} from '../../shared/format.js';
 import {shownMeterPercent} from '../../shared/meter.js';
 import {Timer} from '../../shared/timer.js';
 import {chip, iconButton, runBusy} from '../../shared/ui/buttons.js';
@@ -109,8 +109,7 @@ export class LimitsCard implements Component {
         this.#refresh.accessible_name = profiles.length > 1 ? 'Atualizar todos' : 'Atualizar';
         const last = this.#service.lastRefresh;
         if (this.#service.lastFailed) this.#updated.text = 'Falha ao atualizar';
-        else if (last > 0)
-            this.#updated.text = `Atualizado às ${GLib.DateTime.new_from_unix_local(Math.floor(last / 1000)).format('%H:%M') ?? ''}`;
+        else if (last > 0) this.#updated.text = `Atualizado às ${formatClock(new Date(last))}`;
         else this.#updated.text = 'Carregando…';
     }
 

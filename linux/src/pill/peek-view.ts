@@ -1,7 +1,7 @@
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import {formatClock} from '../shared/format.js';
 import {column, label} from '../shared/ui/layout.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
 
@@ -22,7 +22,7 @@ export class PeekView implements Component {
 
     start(seconds: number): void {
         this.stop();
-        this.#clock.text = GLib.DateTime.new_now_local().format('%H:%M') ?? '';
+        this.#clock.text = formatClock();
         this.#bar.scale_x = 1;
         this.actor.show();
         const run = (): void => {
