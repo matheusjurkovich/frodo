@@ -130,7 +130,6 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         this.#notification = null;
         this.#volume = null;
         this.#seen = this.#transient().filter(({kind}) => !KIND_POLICIES[kind].staysWhenOpening);
-        this.#held = null;
         this.#refresh();
     }
 
@@ -224,6 +223,7 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         const fault = candidates.find((candidate): candidate is Extract<PillActivity, {kind: 'fault'}> => candidate.kind === 'fault');
         const current = pickActivity(unseen) ?? (fault ? {...fault, resting: true} : null);
         this.#current = current;
+        if (current?.kind !== 'claude-working') this.#held = null;
         const waiting = queued(unseen, current);
         const queueChanged =
             waiting.length !== this.#waiting.length || waiting.some((item, index) => !sameActivity(item, this.#waiting[index] ?? null));
