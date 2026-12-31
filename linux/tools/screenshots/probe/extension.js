@@ -65,6 +65,9 @@ export default class Probe {
             showAllTabs: id => {
                 Main.extensionManager.lookup(id).stateObj.getSettings().set_strv('hidden-tabs', []);
             },
+            speak: (id, language) => {
+                Main.extensionManager.lookup(id).stateObj.getSettings().set_string('language', language);
+            },
             clearNotifications: () => {
                 for (const source of Main.messageTray.getSources()) source.destroy();
             },

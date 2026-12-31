@@ -27,6 +27,19 @@ const syntax = (files, ignores, ...rules) => ({
     rules: {'no-restricted-syntax': ['error', ...rules.map(([selector, message]) => ({selector, message}))]},
 });
 
+const letters = '[À-ÖØ-öø-ÿ\\u3040-\\u30ff\\u4e00-\\u9fff\\uac00-\\ud7af]';
+const looseText = 'Texto de UI mora nos catálogos de src/shared/i18n/.';
+const inCatalog = [
+    [`Literal[value=/${letters}/]`, looseText],
+    [`TemplateElement[value.raw=/${letters}/]`, looseText],
+];
+const constantHere = [constant, 'Constante do módulo vai para <módulo>.const.ts.'];
+const typeHere = [typeDeclaration, 'Tipo do módulo vai para <módulo>.types.ts.'];
+const constFile = [
+    [typeDeclaration, 'Tipo vai para <módulo>.types.ts.'],
+    [behavior, '<módulo>.const.ts só guarda constantes.'],
+];
+
 const noComments = {
     plugins: {
         frodo: {
@@ -90,17 +103,20 @@ export default tseslint.config(
     restrict(['src/tabs/**/*.ts'], [above('pill', 'app'), sibling('tabs', 'Aba não importa outra aba.')]),
     syntax(
         ['src/**/*.ts'],
-        ['src/**/*.const.ts', 'src/**/*.types.ts', 'src/**/*.spec.ts', 'src/**/*.d.ts'],
-        [constant, 'Constante do módulo vai para <módulo>.const.ts.'],
-        [typeDeclaration, 'Tipo do módulo vai para <módulo>.types.ts.'],
+        ['src/shared/i18n/**', 'src/**/*.const.ts', 'src/**/*.types.ts', 'src/**/*.spec.ts', 'src/**/*.d.ts'],
+        constantHere,
+        typeHere,
+        ...inCatalog,
     ),
+    syntax(['src/shared/i18n/*.ts'], ['src/**/*.const.ts', 'src/**/*.types.ts', 'src/**/*.spec.ts'], constantHere, typeHere),
     syntax(
         ['src/**/*.const.ts'],
-        [],
-        [typeDeclaration, 'Tipo vai para <módulo>.types.ts.'],
-        [behavior, '<módulo>.const.ts só guarda constantes.'],
+        ['src/shared/i18n/**'],
+        ...constFile,
         ['ImportDeclaration[source.value=/i18n\\u002Fi18n/]', 'Constante é avaliada antes do idioma; leia t onde o texto aparece.'],
+        ...inCatalog,
     ),
+    syntax(['src/shared/i18n/*.const.ts'], [], ...constFile),
     syntax(['src/**/*.types.ts'], [], [variable, '<módulo>.types.ts só guarda tipos.'], [behavior, '<módulo>.types.ts só guarda tipos.']),
     {files: ['**/*.ts'], ...noComments},
     prettier,
