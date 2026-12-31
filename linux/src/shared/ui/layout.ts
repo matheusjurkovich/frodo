@@ -47,7 +47,7 @@ export function grid(spacing: number): St.Widget {
 
 export function packGrid(container: St.Widget, children: readonly Clutter.Actor[], columns: number): Disposer {
     const layout = container.layout_manager;
-    if (!(layout instanceof Clutter.GridLayout)) throw new TypeError('packGrid exige um container com Clutter.GridLayout');
+    if (!(layout instanceof Clutter.GridLayout)) throw new TypeError('packGrid needs a container with Clutter.GridLayout');
 
     let packing = false;
     const pack = (): void => {

@@ -9,6 +9,7 @@ import type {BannerAction, FaultBannerContent} from './fault-banner.types.js';
 import {frodoIcon} from './icons.js';
 import {column, label, row, wrappedLabel} from './layout.js';
 import type {Component} from './lifecycle.types.js';
+import {t} from '../i18n/i18n.js';
 
 function bannerButton(styleClass: string, onClick: () => void): {button: St.Button; text: St.Label} {
     const text = new St.Label({y_align: Clutter.ActorAlign.CENTER});
@@ -59,7 +60,7 @@ export class FaultBanner implements Component {
         const cancel = bannerButton('frodo-fault-banner-confirm-no', () => {
             this.#ask(null);
         });
-        cancel.text.text = 'Cancelar';
+        cancel.text.text = t.common.cancel;
         const answers = row('frodo-fault-banner-confirm-actions');
         answers.x_align = Clutter.ActorAlign.END;
         answers.add_child(cancel.button);

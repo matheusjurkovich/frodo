@@ -1,3 +1,4 @@
+import {inLanguage} from '../../tests/fixtures.js';
 import {claudeMeters} from '../features/claude/claude-usage.js';
 import {codexMeters} from '../features/codex/codex-usage.js';
 import {geminiMeters} from '../features/gemini/gemini-usage.js';
@@ -122,5 +123,18 @@ describe('quotaValueClass', () => {
         expect(quotaValueClass('crit')).toBe('frodo-dim frodo-level-crit');
         expect(quotaValueClass('warn')).toBe('frodo-dim frodo-level-warn');
         expect(quotaValueClass(null)).toBe('frodo-dim');
+    });
+});
+
+describe('quota read aloud per language', () => {
+    it('is one whole sentence in each language', () => {
+        const reading = {percent: 42, level: 'warn', remaining: true} as const;
+        const aloud = (): string => quotaAccessibleName('claude-session', reading);
+        expect(aloud()).toBe('Sessão do Claude: 42% da cota de 5 h restante, nível alto');
+        expect(inLanguage('en', aloud)).toBe('Claude session: 42% of the 5 h quota left, high level');
+        expect(inLanguage('es', aloud)).toBe('Sesión de Claude: queda 42% de la cuota de 5 h, nivel alto');
+        expect(inLanguage('en', () => quotaAccessibleName('gemini-daily', {percent: 1, level: 'ok', remaining: false}))).toBe(
+            'Gemini: 1% of the daily quota used',
+        );
     });
 });

@@ -2,6 +2,7 @@ import type {PendingRequest, SessionState} from '../features/claude/claude-sessi
 import type {AiProvider} from '../shared/ai-provider.types.js';
 import type {PillActivity} from './activity-feed.types.js';
 import {queued, queueLabel} from './activity-queue.js';
+import {inLanguage} from '../../tests/fixtures.js';
 
 function session(provider: AiProvider): SessionState {
     return {
@@ -34,6 +35,12 @@ describe('fila da pílula', () => {
 
     it('nomeia os itens da fila', () => {
         expect(queueLabel([permission('claude'), meeting])).toBe('Mais 2 na fila: Claude aguardando você, reunião em breve');
+    });
+
+    it('describes the queue in the current language', () => {
+        expect(inLanguage('en', () => queueLabel([permission('claude'), meeting]))).toBe(
+            '2 more in line: Claude waiting on you, meeting soon',
+        );
     });
 
     it('usa o nome do provedor', () => {

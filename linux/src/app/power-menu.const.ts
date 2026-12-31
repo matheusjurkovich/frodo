@@ -2,7 +2,7 @@ import type {Entry} from './power-menu.types.js';
 
 export const ENTRIES: readonly Entry[] = [
     {
-        text: 'Suspender',
+        id: 'suspend',
         icon: 'suspend',
         danger: false,
         available: actions => actions.canSuspend,
@@ -11,7 +11,7 @@ export const ENTRIES: readonly Entry[] = [
         },
     },
     {
-        text: 'Encerrar sessão',
+        id: 'logout',
         icon: 'logout',
         danger: false,
         available: actions => actions.canLogout,
@@ -20,7 +20,7 @@ export const ENTRIES: readonly Entry[] = [
         },
     },
     {
-        text: 'Reiniciar',
+        id: 'restart',
         icon: 'restart',
         danger: false,
         available: actions => actions.canRestart,
@@ -29,7 +29,7 @@ export const ENTRIES: readonly Entry[] = [
         },
     },
     {
-        text: 'Desligar',
+        id: 'powerOff',
         icon: 'power',
         danger: true,
         available: actions => actions.canPowerOff,

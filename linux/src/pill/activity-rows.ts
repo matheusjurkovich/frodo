@@ -31,7 +31,7 @@ import {
 import type {ActivityRow} from './activity-rows.types.js';
 import type {ActivityServices, Of} from './activity-view.types.js';
 import {Avatar} from './avatar.js';
-import {FAULT_TABS, FAULT_TARGETS, FAULT_TEXTS} from './fault.const.js';
+import {FAULT_TABS, FAULT_TARGETS} from './fault.const.js';
 import {meetingPlatform} from './meeting-platform.js';
 import {requestOrigin, requestText} from './shown-request.js';
 import {volumeLevel} from './volume-level.js';
@@ -65,7 +65,7 @@ function row(children: Clutter.Actor[], extra: Partial<ActivityRow> = {}): Activ
 function recordingRow({startedAt}: Of<'recording'>, services: ActivityServices): ActivityRow {
     const elapsed = label('', 'frodo-pill-title frodo-pill-recording-time');
     const stop = textButton(
-        'Parar',
+        t.pill.stopRecording,
         () => {
             services.recording.stop();
         },
@@ -75,7 +75,7 @@ function recordingRow({startedAt}: Of<'recording'>, services: ActivityServices):
     return row(
         [
             new St.Widget({style_class: 'frodo-pill-dot', y_align: Clutter.ActorAlign.CENTER}),
-            label('Gravando', 'frodo-pill-title'),
+            label(t.pill.recording, 'frodo-pill-title'),
             elapsed,
             stop,
         ],
@@ -112,14 +112,14 @@ function permissionRow(activity: Of<'claude-permission'>, services: ActivityServ
             ),
             `frodo-pill-${decision}`,
         );
-    const deny = choice('Negar', 'deny');
+    const deny = choice(t.pill.deny, 'deny');
     deny.set({x_expand: true, x_align: Clutter.ActorAlign.END});
     return row(
         [
             circle(icon(frodoIcon(PROVIDER_ICONS[session.provider])), 'frodo-pill-circle-waiting'),
             text,
             deny,
-            choice('Permitir uma vez', 'allow'),
+            choice(t.pill.allowOnce, 'allow'),
         ],
         {
             hasAction: true,
@@ -137,7 +137,7 @@ function openSession(sessionId: string, services: ActivityServices): void {
 
 function decisionDetails({request, session, decision}: Of<'decision'>['decided']): Clutter.Actor[] {
     if (decision !== 'allow')
-        return [label(`${session ? `o ${PROVIDER_NAMES[session.provider]}` : 'a IA'} vai propor outro caminho`, 'frodo-pill-detail')];
+        return [label(session ? t.pill.assistantTriesAgain(PROVIDER_NAMES[session.provider]) : t.pill.aiTriesAgain, 'frodo-pill-detail')];
     const command = label(ellipsize(request.summary, SUMMARY_CHARS), 'frodo-pill-detail frodo-mono');
     return session ? [command, label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-detail')] : [command];
 }
@@ -147,7 +147,7 @@ function decisionRow({decided}: Of<'decision'>): ActivityRow {
     return row(
         [
             icon(frodoIcon(allowed ? 'check' : 'close'), 'frodo-pill-decision-icon'),
-            label(allowed ? 'Permitido uma vez' : 'Negado', 'frodo-pill-title'),
+            label(allowed ? t.pill.allowedOnce : t.pill.denied, 'frodo-pill-title'),
             ...decisionDetails(decided),
         ],
         {clickTab: 'claude'},
@@ -156,13 +156,14 @@ function decisionRow({decided}: Of<'decision'>): ActivityRow {
 
 function waitingRow({session}: Of<'claude-waiting'>, services: ActivityServices): ActivityRow {
     const first = label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-title frodo-pill-summary');
-    const status = session.step === '' ? 'Aguardando você' : `Aguardando você · ${ellipsize(stepLabel(session.step), SUMMARY_CHARS)}`;
+    const step = session.step === '' ? '' : ` · ${ellipsize(stepLabel(session.step), SUMMARY_CHARS)}`;
+    const status = `${t.pill.waitingOnYou}${step}`;
     return row(
         [
             circle(icon(frodoIcon(PROVIDER_ICONS[session.provider])), 'frodo-pill-circle-waiting'),
             twoLines(first, label(status, 'frodo-pill-detail frodo-pill-detail-waiting')),
             textButton(
-                'Abrir',
+                t.common.open,
                 () => {
                     openSession(session.sessionId, services);
                 },
@@ -185,14 +186,14 @@ function meetingRow({title, startsAt, url}: Of<'meeting'>, services: ActivitySer
     const join =
         url === null
             ? textButton(
-                  'Abrir',
+                  t.common.open,
                   () => {
                       services.actions.openTab('calendar');
                   },
                   'primary',
               )
             : textButton(
-                  'Entrar',
+                  t.pill.join,
                   () => {
                       Gio.AppInfo.launch_default_for_uri(url, null);
                   },
@@ -224,7 +225,7 @@ function faultRow({fault}: Of<'fault'>): ActivityRow {
         [
             new St.Widget({style_class: 'frodo-pill-fault-dot', y_align: Clutter.ActorAlign.CENTER}),
             clock,
-            label(FAULT_TEXTS[fault], 'frodo-pill-title frodo-pill-fault-text'),
+            label(t.pill.faults[fault], 'frodo-pill-title frodo-pill-fault-text'),
         ],
         {
             clickTab: FAULT_TABS[fault],
@@ -240,7 +241,7 @@ function faultRow({fault}: Of<'fault'>): ActivityRow {
 }
 
 function notificationRow({item}: Of<'notification'>, services: ActivityServices): ActivityRow {
-    const app = item.app === '' ? 'agora' : `${ellipsize(item.app, APP_CHARS)} · agora`;
+    const app = item.app === '' ? t.format.now : `${ellipsize(item.app, APP_CHARS)} · ${t.format.now}`;
     const body = item.body.replace(/\s+/g, ' ').trim();
     const text = column('frodo-pill-notification-text');
     text.set({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
@@ -249,7 +250,7 @@ function notificationRow({item}: Of<'notification'>, services: ActivityServices)
     if (body !== '') text.add_child(label(body, 'frodo-pill-notification-body'));
     const close = iconButton(
         frodoIcon('close'),
-        'Fechar notificação',
+        t.pill.closeNotification,
         () => {
             services.notifications.closeNotification();
         },
@@ -336,7 +337,7 @@ function mediaRow({track, source}: Of<'media'>, services: ActivityServices): Act
             styled(
                 iconButton(
                     frodoIcon('pause'),
-                    'Pausar',
+                    t.common.pause,
                     () => {
                         if (source === 'spotify') void services.spotify.pause();
                         else services.media.playPause();
@@ -353,10 +354,10 @@ function mediaRow({track, source}: Of<'media'>, services: ActivityServices): Act
 
 function githubRow({pr, more}: Of<'github'>, services: ActivityServices): ActivityRow {
     const files = t.github.filesChanged(pr.files);
-    const extra = more > 0 ? ` · mais ${String(more)} ${more === 1 ? 'PR' : 'PRs'}` : '';
+    const extra = more > 0 ? ` · ${t.pill.morePrs(more)}` : '';
     const branch = ellipsize(`${pr.head} → ${pr.base}`, BRANCH_CHARS);
     const open = textButton(
-        'Ver',
+        t.pill.view,
         () => {
             services.github.focus(pr.key);
             services.actions.openTab('github');

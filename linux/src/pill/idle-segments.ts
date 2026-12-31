@@ -17,12 +17,13 @@ import {frodoIcon} from '../shared/ui/icons.js';
 import {QUOTA_ITEMS} from './closed-items.const.js';
 import {mediaCaption, nowPlaying} from './media-item.js';
 import type {PillMedia} from './media-item.types.js';
-import {isQuotaItem, quotaItemShown} from './closed-items.js';
+import {isQuotaItem, quotaItemShown, quotaSuffix} from './closed-items.js';
 import type {QuotaItem, TextItem} from './closed-items.types.js';
 import type {Segment, SegmentContext} from './idle-view.types.js';
 import {quotaReading} from './quota-reading.js';
 import type {QuotaSources, UsageReading} from './quota-reading.types.js';
 import {UsageSegment} from './usage-segment.js';
+import {t} from '../shared/i18n/i18n.js';
 
 function present(actor: Clutter.Actor | null): Clutter.Actor[] {
     return actor ? [actor] : [];
@@ -43,14 +44,14 @@ export function itemText(item: TextItem, context: SegmentContext): string {
     switch (item) {
         case 'battery': {
             const {battery} = context.state;
-            return battery ? `Bat ${battery.percent}%` : 'Bat —';
+            return t.pill.battery(battery ? percentLabel(battery.percent) : '—');
         }
         case 'ram':
             return formatRam(context.state.memory, context.settings.ramPercent);
         default: {
-            const {name, suffix} = QUOTA_ITEMS[item];
+            const {name} = QUOTA_ITEMS[item];
             const current = reading(item, context);
-            return current ? `${name} ${percentLabel(current.percent)}${suffix}` : `${name} —`;
+            return current ? `${name} ${percentLabel(current.percent)}${quotaSuffix(item)}` : `${name} —`;
         }
     }
 }
@@ -155,7 +156,7 @@ function ramSegment(context: SegmentContext): Segment {
     const text = dimLabel();
     box.add_child(new St.Icon({gicon: frodoIcon('memory'), style_class: 'frodo-pill-status-icon', y_align: Clutter.ActorAlign.CENTER}));
     box.add_child(text);
-    box.accessible_name = 'Memória RAM';
+    box.accessible_name = t.pill.ram;
     return {
         actor: box,
         isVisible: () => true,

@@ -1,8 +1,7 @@
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {TAB_IDS} from '../../settings/schema-values.const.js';
 import type {TabId} from '../../settings/schema-values.types.js';
-import {visibleTabs} from '../../settings/tabs.js';
-import {TAB_LABELS} from '../../settings/tabs.const.js';
+import {tabLabel, visibleTabs} from '../../settings/tabs.js';
 import {Disposables} from '../../shared/disposables.js';
 import {moveTo} from '../../shared/reorder.js';
 import {card} from '../../shared/ui/card.js';
@@ -56,9 +55,9 @@ export class TabsSection implements SettingsSection {
         const order = settings.tabOrder;
         this.#order.render({
             ids: order,
-            handleName: id => `Reordenar a aba ${TAB_LABELS[id]}: arraste ou use as setas`,
+            handleName: id => `Reordenar a aba ${tabLabel(id)}: arraste ou use as setas`,
             item: (id, index, handle) => {
-                const toggle = this.#order.own(new Switch(`Mostrar a aba ${TAB_LABELS[id]}`));
+                const toggle = this.#order.own(new Switch(`Mostrar a aba ${tabLabel(id)}`));
                 this.#toggles.set(id, toggle);
                 toggle.on('toggled', checked => {
                     const visible = this.#visible();
@@ -66,7 +65,7 @@ export class TabsSection implements SettingsSection {
                     settings.hiddenTabs = TAB_IDS.filter(tab => (tab === id ? !checked : !visible.includes(tab)));
                 });
                 const title = row('frodo-tab-order-title');
-                for (const cell of orderCells(handle, index, TAB_LABELS[id], 'frodo-settings-text')) title.add_child(cell);
+                for (const cell of orderCells(handle, index, tabLabel(id), 'frodo-settings-text')) title.add_child(cell);
                 return line(title, null, toggle.actor);
             },
             mount: items => {

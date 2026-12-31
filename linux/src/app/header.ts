@@ -12,6 +12,7 @@ import {frodoIcon} from '../shared/ui/icons.js';
 import type {TabBar} from './tab-bar.js';
 import {INTERFACE_SCHEMA, SHOW_SECONDS_KEY} from '../shared/desktop-interface.const.js';
 import type {HeaderActions} from './header.types.js';
+import {t} from '../shared/i18n/i18n.js';
 
 export class Header implements Component {
     readonly actor = row('frodo-header');
@@ -31,9 +32,9 @@ export class Header implements Component {
         time.add_child(clock);
         time.add_child(date);
 
-        this.#gear = iconButton(frodoIcon('gear'), 'Configurações da ilha', actions.openSettings, 'ghost');
+        this.#gear = iconButton(frodoIcon('gear'), t.app.islandSettings, actions.openSettings, 'ghost');
         const stop = textButton(
-            'Parar gravação',
+            t.app.stopRecording,
             () => {
                 recording.stop();
             },
@@ -51,7 +52,7 @@ export class Header implements Component {
         this.actor.add_child(this.#gear);
         const power = iconButton(
             frodoIcon('power'),
-            'Opções de energia',
+            t.app.powerOptions,
             () => {
                 actions.openPower(power);
             },
@@ -59,7 +60,7 @@ export class Header implements Component {
         );
         power.add_style_class_name('frodo-header-power');
         this.actor.add_child(power);
-        this.actor.add_child(iconButton(frodoIcon('collapse'), 'Recolher ilha', actions.collapse, 'ghost'));
+        this.actor.add_child(iconButton(frodoIcon('collapse'), t.app.collapse, actions.collapse, 'ghost'));
 
         const sync = (): void => {
             const now = new Date();
