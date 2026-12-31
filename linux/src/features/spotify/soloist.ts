@@ -8,7 +8,6 @@ import {
     INITIAL_VOLUME,
     LOG_LINES,
     SOLOIST_BUILDS,
-    UPDATE_MARGIN_DAYS,
     WS_ADDRESS,
 } from './soloist.const.js';
 import type {ExitRecord, SoloistCommand, SoloistEvent} from './soloist.types.js';
@@ -33,10 +32,9 @@ export function buildDate(version: string): number | null {
     return Date.UTC(Number(year), Number(month) - 1, Number(day));
 }
 
-export function needsUpdate(version: string | null, now: number): boolean {
+export function isExpired(version: string | null, now: number): boolean {
     const built = version === null ? null : buildDate(version);
-    if (built === null) return false;
-    return now >= built + (BUILD_LIFETIME_DAYS - UPDATE_MARGIN_DAYS) * DAY_MS;
+    return built !== null && now >= built + BUILD_LIFETIME_DAYS * DAY_MS;
 }
 
 export function lineEvent(line: string): SoloistEvent | null {
