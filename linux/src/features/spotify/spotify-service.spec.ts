@@ -564,6 +564,17 @@ describe('SpotifyService', () => {
         expect(backend.paths()).toContain('/me/player/pause');
     });
 
+    it('conta que chega depois de desconectar é descartada', async () => {
+        backend.route = () => later(20, ok({id: 'eu'}));
+        const created = await ready();
+        created.ensureAccount();
+        await settle(1);
+        await created.disconnect();
+        await settle(40);
+        expect(created.account).toBeNull();
+        expect(created.status).toBe('signed-out');
+    });
+
     it('destroy descarta resposta que chega depois', async () => {
         backend.route = () => later(20, ok({id: 'eu'}));
         const created = await ready();

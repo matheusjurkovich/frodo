@@ -64,6 +64,7 @@ import type {
     SpotifyError,
     SpotifyPlaylist,
 } from './spotify.types.js';
+import {parseJson} from '../../shared/json.js';
 
 export class SpotifyApiError extends Error {
     constructor(readonly detail: SpotifyError) {
@@ -101,7 +102,6 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     #watchers = 0;
     #loadingAccount = false;
     readonly #sleeps = new Set<Timer>();
-    #destroyed = false;
 
     constructor({settings, backend, localPlayer, now, sleep}: SpotifyServiceDependencies) {
         super();
@@ -203,7 +203,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     #stale(session: number): boolean {
-        return this.#destroyed || session !== this.#session;
+        return session !== this.#session;
     }
 
     connect(): void {
@@ -257,7 +257,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             codeExchangeBody(this.#settings.spotifyClientId, result.code, this.#verifier),
         );
         if (this.#stale(session)) return;
-        const tokens = response.status === 200 ? parseTokenResponse(this.#json(response.body), this.#now()) : null;
+        const tokens = response.status === 200 ? parseTokenResponse(parseJson(response.body), this.#now()) : null;
         if (tokens === null) {
             this.#set(this.#baseStatus(), LOGIN_FAILED);
             return;
@@ -271,23 +271,14 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     async disconnect(): Promise<void> {
         this.#forget();
         await this.#backend.clearRefresh();
-        if (this.#destroyed) return;
         this.#set(this.#baseStatus());
-    }
-
-    #json(body: string): unknown {
-        try {
-            return JSON.parse(body) as unknown;
-        } catch {
-            return null;
-        }
     }
 
     async #refresh(refreshToken: string): Promise<TokenSet | null> {
         const session = this.#session;
         const response = await this.#backend.postForm(TOKEN_URL, refreshBody(this.#settings.spotifyClientId, refreshToken));
         if (this.#stale(session)) return null;
-        const json = this.#json(response.body);
+        const json = parseJson(response.body);
         const tokens = response.status === 200 ? parseTokenResponse(json, this.#now()) : null;
         if (tokens === null) {
             if (response.status === 0 || response.status >= 500) {
@@ -338,7 +329,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             if (token === null) throw new SpotifyApiError(classifyError(401, '', null));
             response = await this.#backend.request(method, full, token, body);
         }
-        if (response.status >= 200 && response.status < 300) return response.body === '' ? null : this.#json(response.body);
+        if (response.status >= 200 && response.status < 300) return response.body === '' ? null : parseJson(response.body);
         const error = classifyError(response.status, response.body, response.retryAfter);
         if (error.retryAfterSeconds !== null) this.#blockedUntil = this.#now() + error.retryAfterSeconds * 1000;
         if (error.kind === 'unauthorized') {
@@ -349,9 +340,10 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     async #loadAccount(): Promise<void> {
+        const session = this.#session;
         try {
             const account = parseAccount(await this.#api('GET', '/me'));
-            if (this.#destroyed) return;
+            if (this.#stale(session)) return;
             this.#account = account;
             this.#set('ready');
         } catch (error) {
@@ -398,9 +390,10 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     async refreshPlayer(): Promise<void> {
+        const session = this.#session;
         try {
             const [player, devices] = await Promise.all([this.#api('GET', '/me/player'), this.#api('GET', '/me/player/devices')]);
-            if (this.#destroyed) return;
+            if (this.#stale(session)) return;
             this.#reported = parsePlayer(player);
             this.#player = this.#patched(this.#reported);
             this.#playerAt = this.#now();
@@ -427,9 +420,10 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     async #until(done: (player: PlayerState | null) => boolean): Promise<void> {
+        const session = this.#session;
         for (let waited = 0; waited < CONFIRM_MS; waited += CONFIRM_POLL_MS) {
             await this.refreshPlayer();
-            if (this.#destroyed || done(this.#reported)) return;
+            if (this.#stale(session) || done(this.#reported)) return;
             await this.#sleep(CONFIRM_POLL_MS);
         }
     }
@@ -485,6 +479,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     async #waitForDevice(): Promise<SpotifyDevice | null> {
+        const session = this.#session;
         for (let waited = 0; waited <= DEVICE_WAIT_MS; waited += DEVICE_POLL_MS) {
             try {
                 this.#devices = parseDevices(await this.#api('GET', '/me/player/devices'));
@@ -494,7 +489,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             const local = findLocalDevice(this.#devices, this.#localNamesNow());
             if (local !== null) return local;
             await this.#sleep(DEVICE_POLL_MS);
-            if (this.#destroyed) return null;
+            if (this.#stale(session)) return null;
         }
         return null;
     }
@@ -644,7 +639,6 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
         this.#forget();
         this.#disposables.dispose();
         this.#backend.destroy();
