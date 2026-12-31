@@ -53,6 +53,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          notes="App macOS. Compilação universal (Apple Silicon e Intel), macOS 14 ou mais novo."
-          if [ -z "$APPLE_SIGN_IDENTITY" ]; then notes="$notes Esta versão não está notarizada: na primeira vez, abra com clique direito, Abrir."; fi
+          notes="macOS app. Universal build (Apple Silicon and Intel), macOS 14 or newer."
+          if [ -z "$APPLE_SIGN_IDENTITY" ]; then notes="$notes This version is not notarized, so macOS blocks the first launch. On macOS 14, right-click the app and choose Open. On macOS 15 or newer, try to open it, then allow it in System Settings › Privacy & Security."; fi
           gh release create "$GITHUB_REF_NAME" "dist/Frodo-$VERSION.dmg" --verify-tag --title "Frodo macOS $VERSION" --notes "$notes"
