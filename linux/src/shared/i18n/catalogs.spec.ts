@@ -18,6 +18,7 @@ const PROPER_NAMES: readonly string[] = [
     'settings.pill.items.github',
     'settings.github.authModes.gh',
     'native.wifi',
+    'native.wifiDevice',
     'native.bluetooth',
 ];
 

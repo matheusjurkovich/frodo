@@ -84,7 +84,7 @@ Quem precisa dele recebe pelo construtor.
 - Frase com número ou nome é função inteira por idioma. Tabela por tipo usa as mesmas chaves do tipo (`t.tabs[id]`).
 - Serviço não guarda frase pronta: guarda `Message` (`() => string`) ou o motivo, e o getter público devolve o texto. Objeto com getter de texto não pode ser copiado com `...`, que congela o idioma.
 - Hora, número, data e duração saem de `shared/format.ts`, que segue o idioma e o formato de 12 ou 24 h do GNOME.
-- Frase nova do GNOME num controle emprestado: acrescente em `native-texts.const.ts` (o msgid do shell) e em `t.native`.
+- Frase nova do GNOME num controle emprestado: acrescente em `native-texts.const.ts` (o msgid do shell) e em `t.native`. Rótulo que guarda nome de fora (rede, aparelho, evento) entra em `holdsOutsideName` (`shell-internals.ts`), que o `relabel` consulta.
 
 ## Armadilhas do St
 
@@ -181,7 +181,7 @@ npm ci               # também instala o hook commit-msg (husky)
 npm run check        # typecheck + lint + prettier + testes + testes de shell (hook, get.sh, tokens do DESIGN.md, vidro e foco)
 npm test             # só os testes (Jasmine no gjs)
 npm run build        # tools/build.sh: src/ -> dist/ (JS formatado, sem *.types.js) e logos em .build/logos/
-npm run smoke        # build + gnome-shell headless isolado: liga, troca de idioma, desliga e religa; falha se não ficar ACTIVE
+npm run smoke        # build + gnome-shell headless isolado: liga, troca de idioma com a ilha aberta e fechada, desliga e religa; falha se não ficar ACTIVE
 npm run format       # Prettier
 ./install.sh         # build e link de dist/ em ~/.local/share/gnome-shell/extensions/frodo@matheusjurkovich.github.io
 sh get.sh            # quem usa: baixa e instala a última release linux-v* (curl … | sh); teste: sh tools/get.test.sh

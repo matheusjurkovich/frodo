@@ -20,18 +20,18 @@ gnome-extensions enable frodo@matheusjurkovich.github.io
 
 ## Scripts
 
-| Comando                 | O que faz                                                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `npm run build`         | `tools/build.sh`: compila `src/` para `dist/`, formata o JS, copia o resto e separa as logos em `.build/logos/` |
-| `npm run typecheck`     | `tsc` em modo strict no código e nos testes                                                                     |
-| `npm run lint`          | ESLint (typescript-eslint strict + stylistic e fronteiras das camadas)                                          |
-| `npm run format`        | Prettier                                                                                                        |
-| `npm test`              | Jasmine rodando no `gjs`, com todo `*.spec.ts` de `src/` e `tests/`                                             |
-| `npm run check`         | Tudo acima, menos o build                                                                                       |
-| `npm run smoke`         | Build e gnome-shell headless isolado: liga, troca de idioma, desliga e religa a extensão                        |
-| `npm run devkit`        | Build e gnome-shell aninhado numa janela para conferir ao vivo                                                  |
-| `npm run screenshots`   | Build e gnome-shell headless com dados de exemplo; grava `docs/*.png` e `docs/demo.gif`                         |
-| `npm run pack -- X.Y.Z` | Build, `frodo-linux-X.Y.Z.zip` (release e extensions.gnome.org) e `frodo-logos.zip` (só release)                |
+| Comando                 | O que faz                                                                                                            |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`         | `tools/build.sh`: compila `src/` para `dist/`, formata o JS, copia o resto e separa as logos em `.build/logos/`      |
+| `npm run typecheck`     | `tsc` em modo strict no código e nos testes                                                                          |
+| `npm run lint`          | ESLint (typescript-eslint strict + stylistic e fronteiras das camadas)                                               |
+| `npm run format`        | Prettier                                                                                                             |
+| `npm test`              | Jasmine rodando no `gjs`, com todo `*.spec.ts` de `src/` e `tests/`                                                  |
+| `npm run check`         | Tudo acima, menos o build                                                                                            |
+| `npm run smoke`         | Build e gnome-shell headless isolado: liga, troca de idioma com a ilha aberta e fechada, desliga e religa a extensão |
+| `npm run devkit`        | Build e gnome-shell aninhado numa janela para conferir ao vivo                                                       |
+| `npm run screenshots`   | Build e gnome-shell headless com dados de exemplo; grava `docs/*.png` e `docs/demo.gif`                              |
+| `npm run pack -- X.Y.Z` | Build, `frodo-linux-X.Y.Z.zip` (release e extensions.gnome.org) e `frodo-logos.zip` (só release)                     |
 
 ## Traduções
 
@@ -100,7 +100,7 @@ src/
 tests/                    runner Jasmine (entry.js acha todo *.spec.ts), polyfills e fixtures
 tools/build.sh            build de dist/ e das logos em .build/logos/
 tools/pack.sh             zip da extensão e zip das logos, com as checagens do extensions.gnome.org
-tools/smoke.sh            gnome-shell headless isolado: liga, troca de idioma, desliga e religa a extensão
+tools/smoke.sh            gnome-shell headless isolado: liga, troca de idioma com a ilha aberta e fechada, desliga e religa a extensão
 tools/devkit.sh           gnome-shell aninhado numa janela, isolado, para conferir ao vivo
 tools/screenshots/        imagens da doc: run.sh (headless com dados de exemplo), probe, servidor falso, player MPRIS e GIF
 docs/                     imagens geradas por npm run screenshots

@@ -26,8 +26,8 @@ export function calendarText(actor: St.Widget, part: NativePart): string | null 
         return capitalize(t.calendar.monthTitle(t.format.monthsLong[selected.getMonth()] ?? '', selected.getFullYear()));
     }
     if (actor === labels.day && part === 'text') return dayTitle(labels.date, new Date());
-    const column = labels.headings.get(actor);
-    if (column === undefined) return null;
+    const column = labels.headingColumn(actor);
+    if (column === null) return null;
     const day = weekdayAt(column, labels.weekStart, labels.rtl);
     return (part === 'text' ? t.format.weekdayLetters[day] : t.format.weekdaysLong[day]) ?? null;
 }

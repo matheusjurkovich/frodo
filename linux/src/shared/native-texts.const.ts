@@ -1,15 +1,20 @@
 import type {NativeSource, NativeTextId} from './native-texts.types.js';
 
 export const PLURAL_SAMPLES: readonly number[] = [1, 2, 5];
+export const NETWORK_NAME = /^(.+), ([^,]+), ([^,]+)$/;
 
 export const NATIVE_SOURCES: Record<NativeTextId, NativeSource> = {
     wifi: {msgid: 'Wi–Fi'},
+    wifiDevice: {msgid: 'Wi-Fi', domain: 'NetworkManager'},
     allNetworks: {msgid: 'All Networks'},
     networksConnected: {msgid: '%d connected', plural: '%d connected'},
     connect: {msgid: 'Connect'},
     disconnect: {msgid: 'Disconnect'},
     connectTo: {msgid: 'Connect to %s'},
     disconnectFrom: {msgid: 'Disconnect %s'},
+    secure: {msgid: 'Secure'},
+    notSecure: {msgid: 'Not secure'},
+    signalStrength: {msgid: 'Signal strength %s%%'},
     turnOff: {msgid: 'Turn Off'},
     openWifi: {msgid: 'Open Wi–Fi menu'},
     bluetooth: {msgid: 'Bluetooth'},
@@ -41,8 +46,6 @@ export const NATIVE_SOURCES: Record<NativeTextId, NativeSource> = {
     unmute: {msgid: 'Unmute'},
     brightness: {msgid: 'Brightness'},
     openBrightness: {msgid: 'Open brightness menu'},
-    keyboard: {msgid: 'Keyboard'},
-    openKeyboardBrightness: {msgid: 'Open keyboard brightness menu'},
     today: {msgid: 'Today'},
     yesterday: {msgid: 'Yesterday'},
     tomorrow: {msgid: 'Tomorrow'},

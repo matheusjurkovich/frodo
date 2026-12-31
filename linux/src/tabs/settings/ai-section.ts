@@ -36,7 +36,12 @@ export class AiSection implements SettingsSection {
     readonly #profiles = column('frodo-settings-profiles');
     readonly #rows = new Map<string, {readonly remove: St.Button; readonly rename: (label: string) => void}>();
     readonly #newProfile = named(
-        new St.Entry({style_class: 'frodo-entry frodo-mono', hint_text: '~/.claude-trabalho', can_focus: true, x_expand: true}),
+        new St.Entry({
+            style_class: 'frodo-entry frodo-mono',
+            hint_text: t.settings.ai.otherProfileExample,
+            can_focus: true,
+            x_expand: true,
+        }),
         t.settings.ai.otherProfileFolder,
     );
     readonly #folderError = fieldError(this.#newProfile);

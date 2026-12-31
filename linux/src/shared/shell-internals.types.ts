@@ -131,7 +131,7 @@ export interface CalendarLabels {
     readonly month: St.Label;
     readonly selected: Date;
     readonly weekStart: number;
-    readonly headings: ReadonlyMap<Clutter.Actor, number>;
+    readonly headingColumn: (actor: Clutter.Actor) => number | null;
     readonly rtl: boolean;
     readonly day: St.Label;
     readonly date: Date;

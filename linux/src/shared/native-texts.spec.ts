@@ -6,11 +6,14 @@ const NATIVE: Partial<Record<string, string>> = {
     'Quick settings button title|Power Mode': 'Modo de energia',
     'Power profile|Balanced': 'Balanceado',
     'Connect to %s': 'Conectar a %s',
+    'NetworkManager|Wi-Fi': 'WLAN',
+    Secure: 'Seguro',
+    'Signal strength %s%%': 'Força do sinal %s%%',
 };
 
 const lookup: NativeLookup = {
-    text: (msgid, context) => NATIVE[context ? `${context}|${msgid}` : msgid] ?? msgid,
-    plural: (one, many, n) => (one === '%d Connected' ? (n === 1 ? '%d conectado' : '%d conectados') : n === 1 ? one : many),
+    text: (msgid, context, domain) => NATIVE[[domain, context, msgid].filter(Boolean).join('|')] ?? msgid,
+    plural: (_one, _many, n) => (n === 1 ? '%d conectado' : '%d conectados'),
 };
 
 const texts = {
@@ -18,7 +21,11 @@ const texts = {
     powerMode: 'Power mode',
     balanced: 'Balanced',
     connectTo: 'Connect to %s',
-    devicesConnected: '%d connected',
+    networksConnected: '%d networks connected',
+    devicesConnected: '%d devices connected',
+    wifiDevice: 'Wi-Fi',
+    secure: 'Secure',
+    signalStrength: 'Signal strength %s%',
 } as unknown as NativeTexts;
 
 describe('nativeTranslator', () => {
@@ -31,9 +38,25 @@ describe('nativeTranslator', () => {
     });
 
     it('keeps the number and the name in the middle of a text', () => {
-        expect(translate('1 conectado')).toBe('1 connected');
-        expect(translate('3 conectados')).toBe('3 connected');
+        const devices = nativeTranslator(lookup, texts, ['devicesConnected']);
+        expect(devices('1 conectado')).toBe('1 devices connected');
+        expect(devices('3 conectados')).toBe('3 devices connected');
         expect(translate('Conectar a Fone (preto)')).toBe('Connect to Fone (preto)');
+    });
+
+    it('tells apart texts gnome writes the same way by the ones asked for', () => {
+        expect(nativeTranslator(lookup, texts, ['networksConnected'])('3 conectados')).toBe('3 networks connected');
+        expect(nativeTranslator(lookup, texts, ['networksConnected'])('Balanceado')).toBeNull();
+    });
+
+    it('finds a text that comes from another program', () => {
+        expect(translate('WLAN')).toBe('Wi-Fi');
+    });
+
+    it('translates what gnome says about a network and keeps its name', () => {
+        expect(translate('Balanceado, Seguro, Força do sinal 80%')).toBe('Balanceado, Secure, Signal strength 80%');
+        expect(translate('Conectar a Casa, 2, Seguro, Força do sinal 7%')).toBe('Conectar a Casa, 2, Secure, Signal strength 7%');
+        expect(translate('Casa, Seguro, Teclado')).toBeNull();
     });
 
     it('leaves names from outside alone', () => {
