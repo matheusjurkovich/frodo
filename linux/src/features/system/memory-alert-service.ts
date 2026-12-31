@@ -1,6 +1,7 @@
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {formatGb, memoryAlarm, usedPercent} from './memory.js';
 import type {MemoryAlertSource} from './memory-alert-service.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class MemoryAlert {
     readonly #state: MemoryAlertSource;
@@ -20,7 +21,7 @@ export class MemoryAlert {
         const percent = usedPercent(memory);
         const alarmed = memoryAlarm(percent, this.#alarmed);
         if (alarmed && !this.#alarmed)
-            Main.notify('Memória alta', `${percent}% da RAM em uso (${formatGb(memory.usedKb)} de ${formatGb(memory.totalKb)})`);
+            Main.notify(t.system.highMemory, t.system.memoryInUse(percent, formatGb(memory.usedKb), formatGb(memory.totalKb)));
         this.#alarmed = alarmed;
     }
 

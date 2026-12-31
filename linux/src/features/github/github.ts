@@ -13,10 +13,11 @@ import {
     SEARCH_BASE,
 } from './github.const.js';
 import type {CheckState, ClassifiedPr, GitHubPage, PrAction, PrCheck, PrDetail, PrKind, PullRequest, SearchKind} from './github.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class GitHubResponseError extends Error {
-    constructor(message: string) {
-        super(message);
+    constructor(readonly detail: string | null) {
+        super(detail ?? 'Unexpected response');
         this.name = 'GitHubResponseError';
     }
 }
@@ -104,7 +105,7 @@ export function parsePage(body: string, reviewRequested: boolean): GitHubPage {
     if (!isRecord(data) || !isRecord(data.search)) {
         const errors = field(parsed, 'errors');
         const message = Array.isArray(errors) ? optionalString(field(errors[0], 'message')) : null;
-        throw new GitHubResponseError(message ?? 'resposta inesperada');
+        throw new GitHubResponseError(message);
     }
     const pulls = nodes(data.search)
         .map(item => parsePull(item, reviewRequested))
@@ -140,69 +141,54 @@ export function classifyAll(pulls: readonly PullRequest[], previous: readonly Cl
     return result.sort((a, b) => PR_KINDS.indexOf(a.kind) - PR_KINDS.indexOf(b.kind) || b.updatedAt - a.updatedAt);
 }
 
-export function plural(n: number, one: string, many: string): string {
-    return `${String(n)} ${n === 1 ? one : many}`;
-}
-
 function quoted(body: string): string {
     const clean = body.trim();
-    if (clean === '') return 'Sem comentário geral; veja os comentários no código.';
+    if (clean === '') return t.github.noGeneralComment;
     return `“${clean.length > CHANGES_BODY_MAX ? `${clean.slice(0, CHANGES_BODY_MAX)}…` : clean}”`;
 }
 
 export function prDetail(pr: ClassifiedPr): PrDetail {
     switch (pr.kind) {
         case 'conflict':
-            if (pr.base === '') return {title: 'Conflito com a base', body: '', command: null};
+            if (pr.base === '') return {title: t.github.conflictWithBase, body: '', command: null};
             return {
-                title: `Conflito com ${pr.base}`,
-                body:
-                    pr.behindBy === null
-                        ? ''
-                        : `A ${pr.base} recebeu ${plural(pr.behindBy, 'commit', 'commits')} depois que o PR foi aberto.`,
+                title: t.github.conflictWith(pr.base),
+                body: pr.behindBy === null ? '' : t.github.behind(pr.base, pr.behindBy),
                 command: `git fetch origin && git rebase origin/${pr.base}`,
             };
         case 'changes':
-            return {title: `@${pr.changesBy?.author ?? 'ghost'} pediu alterações`, body: quoted(pr.changesBy?.body ?? ''), command: null};
+            return {
+                title: t.github.askedForChanges(pr.changesBy?.author ?? 'ghost'),
+                body: quoted(pr.changesBy?.body ?? ''),
+                command: null,
+            };
         case 'ci': {
             const failed = pr.checks.filter(check => check.state === 'fail');
             const [first] = failed;
-            const title = failed.length > 1 ? `${String(failed.length)} checks falharam` : `O check ${first?.name ?? 'do CI'} falhou`;
-            return {title, body: 'Veja os logs do CI para os detalhes.', command: null};
+            const one = first ? t.github.checkFailed(first.name) : t.github.ciCheckFailed;
+            const title = failed.length > 1 ? t.github.checksFailed(failed.length) : one;
+            return {title, body: t.github.seeCiLogs, command: null};
         }
         case 'review': {
-            const files = plural(pr.files, 'arquivo alterado.', 'arquivos alterados.');
+            const files = `${t.github.filesChanged(pr.files)}.`;
             return {
-                title: `@${pr.author} pediu sua revisão`,
-                body: pr.rollup === 'SUCCESS' ? `${files} Os checks passaram.` : files,
+                title: t.github.askedForReview(pr.author),
+                body: pr.rollup === 'SUCCESS' ? `${files} ${t.github.checksPassed}` : files,
                 command: null,
             };
         }
         case 'ready':
             return {
-                title: `Aprovado por @${pr.approvedBy ?? 'ghost'}`,
-                body:
-                    pr.rollup === null
-                        ? 'Não há conflitos. Este repositório não tem checks.'
-                        : 'Todos os checks passaram e não há conflitos.',
+                title: t.github.approvedBy(pr.approvedBy ?? 'ghost'),
+                body: pr.rollup === null ? t.github.readyWithoutChecks : t.github.readyWithChecks,
                 command: null,
             };
     }
 }
 
-export function primaryAction(pr: ClassifiedPr): PrAction {
-    switch (pr.kind) {
-        case 'changes':
-            return {label: 'Ver alterações pedidas', url: pr.url};
-        case 'ci':
-            return {label: 'Ver logs do CI', url: `${pr.url}/checks`};
-        case 'review':
-            return {label: 'Revisar agora', url: `${pr.url}/files`};
-        case 'conflict':
-            return {label: 'Ver conflitos no GitHub', url: pr.url};
-        case 'ready':
-            return {label: 'Abrir no GitHub', url: pr.url};
-    }
+export function primaryAction({kind, url}: ClassifiedPr): PrAction {
+    const page = kind === 'ci' ? '/checks' : kind === 'review' ? '/files' : '';
+    return {label: t.github.actions[kind], url: `${url}${page}`};
 }
 
 export function shortRef(pr: PullRequest): string {
@@ -210,19 +196,7 @@ export function shortRef(pr: PullRequest): string {
 }
 
 export function alertTitle(pr: ClassifiedPr): string {
-    const ref = shortRef(pr);
-    switch (pr.kind) {
-        case 'conflict':
-            return `${ref} está com conflito`;
-        case 'changes':
-            return `${ref} tem alterações pedidas`;
-        case 'ci':
-            return `${ref} está com CI falhando`;
-        case 'review':
-            return `@${pr.author} pediu sua revisão em ${ref}`;
-        case 'ready':
-            return `${ref} está pronto para merge`;
-    }
+    return t.github.alerts[pr.kind](shortRef(pr), pr.author);
 }
 
 export function tokenFromHostsYaml(yaml: string): string | null {
@@ -264,7 +238,7 @@ export function parseCompare(body: string, prs: readonly ClassifiedPr[]): Map<st
 
 function ago(thenMs: number, nowMs: number): string {
     const text = formatAgo(thenMs, nowMs);
-    return text === 'agora' ? text : `há ${text}`;
+    return text === t.format.now ? text : t.github.ago(text);
 }
 
 export function prLines(pr: PullRequest): string {
@@ -272,23 +246,21 @@ export function prLines(pr: PullRequest): string {
 }
 
 export function prMeta(pr: PullRequest, muted: boolean, nowMs: number): string {
-    const parts = [plural(pr.files, 'arquivo', 'arquivos')];
-    if (pr.comments > 0) parts.push(plural(pr.comments, 'comentário', 'comentários'));
+    const parts = [t.github.files(pr.files)];
+    if (pr.comments > 0) parts.push(t.github.comments(pr.comments));
     parts.push(ago(pr.updatedAt, nowMs));
-    if (muted) parts.push('alertas silenciados');
+    if (muted) parts.push(t.github.alertsMuted);
     return parts.join(' · ');
 }
 
 export function updatedText(updatedAt: number | null, offline: boolean, nowMs: number): string {
-    if (updatedAt === null) return offline ? 'Sem conexão' : '';
+    if (updatedAt === null) return offline ? t.github.offline : '';
     const when = ago(updatedAt, nowMs);
-    return offline ? `Sem conexão · atualizado ${when}` : `Atualizado ${when}`;
+    return offline ? t.github.offlineUpdated(when) : t.github.updated(when);
 }
 
 export function errorText(message: string, stale: boolean): string {
-    return stale
-        ? `O GitHub recusou a última atualização (${message}). A lista abaixo é a anterior; tento de novo sozinho.`
-        : `O GitHub recusou a consulta (${message}). Tento de novo sozinho.`;
+    return stale ? t.github.refusedStale(message) : t.github.refused(message);
 }
 
 export function initials(login: string): string {

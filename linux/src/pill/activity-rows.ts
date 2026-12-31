@@ -12,7 +12,7 @@ import {SegmentBar} from '../shared/ui/segment-bar.js';
 import {PROVIDER_NAMES} from '../shared/ai-provider.const.js';
 import {stepLabel} from '../features/claude/claude-sessions.js';
 import type {Decision} from '../features/claude/claude-sessions.types.js';
-import {alertTitle, plural} from '../features/github/github.js';
+import {alertTitle} from '../features/github/github.js';
 import type {PillActivity} from './activity-feed.types.js';
 import {
     APP_CHARS,
@@ -35,6 +35,7 @@ import {FAULT_TABS, FAULT_TARGETS, FAULT_TEXTS} from './fault.const.js';
 import {meetingPlatform} from './meeting-platform.js';
 import {requestOrigin, requestText} from './shown-request.js';
 import {volumeLevel} from './volume-level.js';
+import {t} from '../shared/i18n/i18n.js';
 
 function icon(gicon: Gio.Icon, styleClass = ''): St.Icon {
     return new St.Icon({gicon, style_class: `frodo-pill-icon ${styleClass}`.trim(), y_align: Clutter.ActorAlign.CENTER});
@@ -351,7 +352,7 @@ function mediaRow({track, source}: Of<'media'>, services: ActivityServices): Act
 }
 
 function githubRow({pr, more}: Of<'github'>, services: ActivityServices): ActivityRow {
-    const files = plural(pr.files, 'arquivo alterado', 'arquivos alterados');
+    const files = t.github.filesChanged(pr.files);
     const extra = more > 0 ? ` · mais ${String(more)} ${more === 1 ? 'PR' : 'PRs'}` : '';
     const branch = ellipsize(`${pr.head} → ${pr.base}`, BRANCH_CHARS);
     const open = textButton(

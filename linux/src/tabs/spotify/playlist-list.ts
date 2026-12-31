@@ -2,7 +2,7 @@ import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
-import {countLabel, formatDuration, playlistNote, savedSubtitle} from '../../features/spotify/spotify.js';
+import {formatDuration, playlistNote, savedSubtitle} from '../../features/spotify/spotify.js';
 import type {PlaylistTrack, PlayTarget, SavedTracks, SpotifyPlaylist} from '../../features/spotify/spotify.types.js';
 import {contentButton, iconButton, runBusy, textButton} from '../../shared/ui/buttons.js';
 import {emptyState} from '../../shared/ui/card.js';
@@ -13,6 +13,8 @@ import {Skeleton} from '../../shared/ui/skeleton.js';
 import type {PlaylistListDependencies} from './playlist-list.types.js';
 import {ResultRow} from './result-row.js';
 import {LOADING_TRACKS, NO_PLAYLISTS, PLAYLISTS_HINT, SAVED_RECONNECT, SAVED_TITLE, SKELETON_ROWS} from './spotify-page.const.js';
+import {t} from '../../shared/i18n/i18n.js';
+import {formatNumber} from '../../shared/format.js';
 
 export class PlaylistList implements Component {
     readonly actor = column('frodo-spotify-playlists');
@@ -163,7 +165,7 @@ export class PlaylistList implements Component {
 
     #render(playlists: readonly SpotifyPlaylist[], saved: SavedTracks | null): void {
         this.#clear();
-        this.#count.text = countLabel(playlists.length, 'playlist', 'playlists');
+        this.#count.text = t.spotify.playlists(playlists.length, formatNumber(playlists.length));
         this.#empty.visible = playlists.length === 0;
         this.#renderSaved(saved);
         for (const playlist of playlists) {

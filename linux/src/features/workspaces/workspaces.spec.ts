@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {appsSummary, colorSlot, thumbnailRects, workspaceTitle} from './workspaces.js';
 
 describe('áreas de trabalho', () => {
@@ -35,5 +36,12 @@ describe('áreas de trabalho', () => {
         expect(colorSlot('firefox.desktop', 6)).toBe(colorSlot('firefox.desktop', 6));
         expect(colorSlot('x', 6)).toBeGreaterThanOrEqual(0);
         expect(colorSlot('x', 6)).toBeLessThan(6);
+    });
+});
+
+describe('workspace names per language', () => {
+    it('numbers a workspace without a name in the current language', () => {
+        expect(inLanguage('en', () => workspaceTitle('', 2))).toBe('Workspace 3');
+        expect(inLanguage('en', () => appsSummary([]))).toBe('Empty');
     });
 });

@@ -1,6 +1,6 @@
 import {SoloistService} from './soloist-service.js';
 import type {SoloistChild, SoloistChildHandlers, SoloistHost, SoloistSocket} from './soloist-client.types.js';
-import {createSettings, settle} from '../../../tests/fixtures.js';
+import {createSettings, settle, inLanguage} from '../../../tests/fixtures.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Timer} from '../../shared/timer.js';
 
@@ -211,6 +211,7 @@ describe('SoloistService', () => {
         expect(await created.install()).toBeFalse();
         expect(created.status).toBe('missing');
         expect(created.error).toContain('baixar');
+        expect(inLanguage('en', () => created.error)).toBe('Could not download the player. Check your connection and try again.');
     });
 
     it('processador sem build fica unsupported', async () => {
@@ -345,6 +346,7 @@ describe('SoloistService', () => {
         host.last().exit(1);
         expect(created.status).toBe('failed');
         expect(created.error).toContain('linha final');
+        expect(inLanguage('en', () => created.error)).toBe('The player stopped twice in a row.\nlinha final');
         expect(await created.start()).toBeFalse();
     });
 

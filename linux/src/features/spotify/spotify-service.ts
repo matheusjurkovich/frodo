@@ -39,14 +39,11 @@ import {PLAYLIST_ITEMS_LIMIT, PLAYLISTS_LIMIT, SAVED_LIMIT, SPOTIFY_API} from '.
 import {
     DEVICE_POLL_MS,
     DEVICE_WAIT_MS,
-    LOGIN_FAILED,
     LOGIN_TIMEOUT_MS,
     CONFIRM_MS,
     CONFIRM_POLL_MS,
-    NO_DEVICE,
     PATCH_MS,
     PLAYLIST_PAGES_MAX,
-    PORT_BUSY,
     WATCH_SECONDS,
 } from './spotify-service.const.js';
 import type {SoloistCommand} from './soloist.types.js';
@@ -65,12 +62,27 @@ import type {
     SpotifyPlaylist,
 } from './spotify.types.js';
 import {parseJson} from '../../shared/json.js';
+import {t} from '../../shared/i18n/i18n.js';
+import type {Message} from '../../shared/i18n/catalog.types.js';
 
 export class SpotifyApiError extends Error {
     constructor(readonly detail: SpotifyError) {
         super(detail.message);
         this.name = 'SpotifyApiError';
     }
+}
+
+class NoDeviceError extends Error {
+    constructor(cause: unknown) {
+        super('The local player did not show up as a device', {cause});
+        this.name = 'NoDeviceError';
+    }
+}
+
+function messageOf(error: unknown): Message {
+    if (error instanceof SpotifyApiError) return () => error.detail.message;
+    if (error instanceof NoDeviceError) return () => t.spotify.noDevice;
+    return () => (error instanceof Error ? error.message : String(error));
 }
 
 export class SpotifyService extends Emitter<SpotifyServiceEvents> {
@@ -83,8 +95,8 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     readonly #loginTimer = this.#disposables.own(new Timer());
     readonly #watchTimer = this.#disposables.own(new Timer());
     #status: SpotifyStatus = 'signed-out';
-    #error: string | null = null;
-    #notice: string | null = null;
+    #error: Message | null = null;
+    #notice: Message | null = null;
     #tokens: TokenSet | null = null;
     #refreshing: Promise<TokenSet | null> | null = null;
     #account: SpotifyAccount | null = null;
@@ -138,11 +150,11 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
     }
 
     get error(): string | null {
-        return this.#error;
+        return this.#error?.() ?? null;
     }
 
     get notice(): string | null {
-        return this.#notice;
+        return this.#notice?.() ?? null;
     }
 
     get account(): SpotifyAccount | null {
@@ -157,7 +169,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         return this.#devices;
     }
 
-    #set(status: SpotifyStatus, error: string | null = null): void {
+    #set(status: SpotifyStatus, error: Message | null = null): void {
         this.#status = status;
         this.#error = error;
         this.#syncWatch();
@@ -220,7 +232,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             void this.#onCallback(session, query);
         });
         if (!listening) {
-            this.#set(this.#baseStatus(), PORT_BUSY);
+            this.#set(this.#baseStatus(), () => t.spotify.portBusy);
             return;
         }
         this.#loginTimer.once(LOGIN_TIMEOUT_MS, () => {
@@ -259,7 +271,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         if (this.#stale(session)) return;
         const tokens = response.status === 200 ? parseTokenResponse(parseJson(response.body), this.#now()) : null;
         if (tokens === null) {
-            this.#set(this.#baseStatus(), LOGIN_FAILED);
+            this.#set(this.#baseStatus(), () => t.spotify.loginFailed);
             return;
         }
         this.#tokens = tokens;
@@ -282,7 +294,8 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         const tokens = response.status === 200 ? parseTokenResponse(json, this.#now()) : null;
         if (tokens === null) {
             if (response.status === 0 || response.status >= 500) {
-                this.#set('error', classifyError(response.status, '', null).message);
+                const failure = classifyError(response.status, '', null);
+                this.#set('error', () => failure.message);
                 return null;
             }
             if (isInvalidGrant(json) || response.status === 400 || response.status === 401) await this.#backend.clearRefresh();
@@ -348,7 +361,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             this.#set('ready');
         } catch (error) {
             if (error instanceof SpotifyApiError && this.#status !== 'signed-out' && this.#status !== 'no-client-id') {
-                this.#set('error', error.message);
+                this.#set('error', messageOf(error));
             }
         }
     }
@@ -500,7 +513,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
             this.dismissNotice();
             return result;
         } catch (error) {
-            this.#notice = error instanceof Error ? error.message : String(error);
+            this.#notice = messageOf(error);
             this.emit('changed');
             return null;
         }
@@ -534,7 +547,7 @@ export class SpotifyService extends Emitter<SpotifyServiceEvents> {
         const open = await this.#openLocal();
         if (open !== null) return open;
         const device = (await this.#startLocal()) ? await this.#waitForDevice() : null;
-        if (device === null) throw new Error(NO_DEVICE, {cause});
+        if (device === null) throw new NoDeviceError(cause);
         return device;
     }
 

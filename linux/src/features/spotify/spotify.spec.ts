@@ -1,7 +1,10 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {
+    callbackPage,
+    parseTrack,
+    trackCount,
     canListItems,
     classifyError,
-    countLabel,
     findLocalDevice,
     formatDuration,
     parseAccount,
@@ -113,7 +116,7 @@ describe('regra pura do Spotify', () => {
     });
 
     it('conta no singular com 1, no plural com o resto e com ponto no milhar', () => {
-        expect([0, 1, 2, 1234].map(n => countLabel(n, 'faixa', 'faixas'))).toEqual(['0 faixas', '1 faixa', '2 faixas', '1.234 faixas']);
+        expect([0, 1, 2, 1234].map(n => trackCount(n))).toEqual(['0 faixas', '1 faixa', '2 faixas', '1.234 faixas']);
         const [playlist] = parsePlaylists({
             items: [{id: 'p1', uri: 'spotify:playlist:p1', name: 'Longa', owner: {id: 'u', display_name: 'Ana'}, items: {total: 1234}}],
         }).items;
@@ -298,5 +301,39 @@ describe('MPRIS do player do frodo', () => {
         expect(mprisPosition(at, 999000)).toBe(221000000);
         expect(mprisPosition(parsePlayer({is_playing: true, item: track()}), 2000)).toBe(0);
         expect(mprisPosition(null, 2000)).toBe(0);
+    });
+});
+
+describe('spotify texts per language', () => {
+    it('describes results and playlists in the current language', () => {
+        const search = {
+            artists: {items: [{id: 'a', uri: 'u:a', name: 'Ana'}], total: 1},
+            albums: {items: [{id: 'b', uri: 'u:b', name: 'Disco', artists: [{name: 'Ana'}], release_date: '2020-01-01'}], total: 1},
+            playlists: {items: [{id: 'p', uri: 'u:p', name: 'Foco', owner: {display_name: 'Leo'}, tracks: {total: 1200}}], total: 1},
+        };
+        const found = inLanguage('en', () => parseSearch(search));
+        expect([found.artist[0]?.subtitle, found.album[0]?.subtitle, found.playlist[0]?.subtitle]).toEqual([
+            'Artist',
+            'Album · Ana · 2020',
+            '1,200 songs · by Leo',
+        ]);
+        expect(inLanguage('en', () => savedSubtitle(1))).toBe('1 song');
+        expect(inLanguage('en', () => savedSubtitle(321))).toBe('321 songs · plays the latest 50');
+        expect(inLanguage('en', () => playlistNote(321, 50))).toBe(
+            'These are the first 50 of 321 songs. Playing it goes through the whole playlist.',
+        );
+    });
+
+    it('names a track without a name when it is shown, not when it arrives', () => {
+        const item = parseTrack({id: 't', uri: 'u:t'});
+        expect(item?.title).toBe('Faixa sem nome');
+        expect(inLanguage('en', () => item?.title)).toBe('Untitled track');
+    });
+
+    it('closes the login page in the current language', () => {
+        expect(callbackPage()).toContain('<html lang="pt-BR">');
+        const page = inLanguage('en', () => callbackPage());
+        expect(page).toContain('<html lang="en-US">');
+        expect(page).toContain('<h1>Done</h1><p>You can close this tab and go back to the island.</p>');
     });
 });

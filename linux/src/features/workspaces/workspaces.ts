@@ -1,5 +1,6 @@
 import type {Rect} from '../../shared/geometry.types.js';
 import {SUMMARY_VISIBLE_APPS} from './workspaces.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export function thumbnailRects(windows: readonly Rect[], area: Rect, width: number, height: number): Rect[] {
     const scaleX = width / area.width;
@@ -26,12 +27,12 @@ export function thumbnailRects(windows: readonly Rect[], area: Rect, width: numb
 export function workspaceTitle(name: string | undefined, index: number): string {
     const custom = name?.trim() ?? '';
     if (custom !== '') return custom;
-    return `Área ${index + 1}`;
+    return t.workspaces.numbered(index + 1);
 }
 
 export function appsSummary(appNames: readonly string[]): string {
     const apps = [...new Set(appNames)];
-    if (apps.length === 0) return 'Vazia';
+    if (apps.length === 0) return t.workspaces.empty;
     const shown = apps.slice(0, SUMMARY_VISIBLE_APPS).join(', ');
     const hidden = apps.length - SUMMARY_VISIBLE_APPS;
     return hidden > 0 ? `${shown} +${hidden}` : shown;

@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {levelChange, levelOf, playingSummary, streamDetail, volumeLabel} from './mixer.js';
 
 describe('mixer', () => {
@@ -38,5 +39,13 @@ describe('mixer', () => {
     it('limita o nível entre 0 e 1', () => {
         expect(levelChange(2, 65536, false).volume).toBe(65536);
         expect(levelChange(-1, 65536, false).volume).toBe(0);
+    });
+});
+
+describe('mixer texts per language', () => {
+    it('sums up the apps with sound in the current language', () => {
+        expect(inLanguage('en', () => playingSummary([]))).toBe('No app playing sound');
+        expect(inLanguage('en', () => playingSummary([{muted: false}]))).toBe('1 playing sound');
+        expect(inLanguage('en', () => volumeLabel({level: 1, muted: true}))).toBe('Muted');
     });
 });
