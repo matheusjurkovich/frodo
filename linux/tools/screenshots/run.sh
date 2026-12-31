@@ -2,7 +2,14 @@
 set -eu
 DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$DIR/../.." && pwd)"
-OUT="$ROOT/docs"
+if [ $# -eq 0 ]; then
+    for language in en pt; do sh "$0" "$language"; done
+    exit
+fi
+set -a
+. "$DIR/samples/$1.sh"
+set +a
+OUT="$ROOT/$IMAGES"
 HEADLESS_LIB="$ROOT/tools/headless.sh"
 . "$HEADLESS_LIB"
 headless_prepare "$ROOT"
@@ -57,14 +64,14 @@ BEGIN:VEVENT
 UID:daily
 DTSTART:$(at '+4 min')
 DTEND:$(at '+34 min')
-SUMMARY:Daily do time
+SUMMARY:$SAMPLE_DAILY
 DESCRIPTION:https://meet.google.com/abc-defg-hij
 END:VEVENT
 BEGIN:VEVENT
 UID:design
 DTSTART:$(at '+2 hour')
 DTEND:$(at '+3 hour')
-SUMMARY:Revisão de design
+SUMMARY:$SAMPLE_REVIEW
 END:VEVENT
 END:VCALENDAR
 ICS
@@ -90,8 +97,11 @@ shot() {
     gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.ScreenshotArea \
         "$2" "$3" "$4" "$5" false "$OUT/$1.png" > /dev/null
 }
+press() {
+    ev "probe.press(probe.t.$1)" > /dev/null
+}
 tab() {
-    ev "probe.press('$1')" > /dev/null
+    ev "probe.openTab('$1')" > /dev/null
     sleep 1.5
 }
 hook() {
@@ -107,15 +117,16 @@ ask() {
 
 sleep 600 &
 AGENT=$!
-gjs -m "$DIR/mpris.js" "$DIR/cover.png" &
+gjs -m "$DIR/mpris.js" "$DIR/cover.png" "$SAMPLE_TRACK" "$SAMPLE_ARTIST" "$SAMPLE_ALBUM" &
 PLAYER=$!
-hook '{"session_id":"frodo","cwd":"/home/demo/frodo","hook_event_name":"UserPromptSubmit","prompt":"rode os testes"}'
-hook '{"session_id":"api","cwd":"/home/demo/api","hook_event_name":"UserPromptSubmit","prompt":"revise o pr"}'
+hook "{\"session_id\":\"frodo\",\"cwd\":\"/home/demo/frodo\",\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"$SAMPLE_PROMPT\"}"
+hook "{\"session_id\":\"api\",\"cwd\":\"/home/demo/api\",\"hook_event_name\":\"UserPromptSubmit\",\"prompt\":\"$SAMPLE_OTHER_PROMPT\"}"
 hook '{"session_id":"api","cwd":"/home/demo/api","hook_event_name":"Stop"}'
 sleep 3
+ev "probe.loadTexts('$EXTENSION_ID')" > /dev/null
 ev "probe.showAllTabs('$EXTENSION_ID')" > /dev/null
 ev 'probe.clearNotifications()' > /dev/null
-ev 'probe.maskWifi()' > /dev/null
+ev "probe.maskWifi('$SAMPLE_WIFI')" > /dev/null
 ev 'probe.away()' > /dev/null
 sleep 8
 
@@ -124,65 +135,68 @@ RECORDER=$!
 sleep 2
 ask 'npm test && git push' > /dev/null &
 sleep 3
-ev "probe.press('Permitir uma vez')" > /dev/null
+press pill.allowOnce
 sleep 2.2
 ev "probe.hover('frodo-pill')" > /dev/null
 sleep 0.6
-tab IA
+tab claude
 sleep 1.5
-tab GitHub
+tab github
 sleep 1.5
 ev 'probe.away()' > /dev/null
-ev "probe.press('Recolher ilha')" > /dev/null
+press app.collapse
 wait "$RECORDER"
 
 sleep 2
-shot pilula-repouso frodo-pill 14
-notify-send -a Thunderbird -i mail-unread 'Fatura de outubro' 'Seu boleto vence na sexta-feira.'
+shot pill-idle frodo-pill 14
+notify-send -a Thunderbird -i mail-unread "$SAMPLE_MAIL" "$SAMPLE_MAIL_BODY"
 sleep 1.2
-shot pilula-notificacao frodo-pill 14
+shot pill-notification frodo-pill 14
 sleep 5
 working 'npm run build'
 sleep 1.2
-shot pilula-claude frodo-pill 14
+shot pill-claude frodo-pill 14
 sleep 5
 ask 'git push' &
 sleep 1.5
-shot pilula-permissao frodo-pill 14
+shot pill-permission frodo-pill 14
 pkill -f "$ROOT/dist/hooks/claude-session.sh"
 hook '{"session_id":"frodo","cwd":"/home/demo/frodo","hook_event_name":"PostToolUse","tool_name":"Bash"}'
 sleep 6
 
 ev "probe.hover('frodo-pill')" > /dev/null
 sleep 1.5
-tab GitHub
-ev "probe.press('Atualizar agora')" > /dev/null
+tab github
+press github.refreshNow
 ev 'probe.away()' > /dev/null
-ev "probe.press('Recolher ilha')" > /dev/null
+press app.collapse
 sleep 3
-shot pilula-github frodo-pill 14
+shot pill-github frodo-pill 14
 sleep 6
 
 ev "probe.hover('frodo-pill')" > /dev/null
 sleep 1.5
-tab Geral
-shot geral frodo-panel 24
-tab IA
+tab general
+shot general frodo-panel 24
+tab claude
 gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Shell/Screenshot --method org.gnome.Shell.Screenshot.ScreenshotArea \
     80 32 1280 640 false "$OUT/social.png" > /dev/null
-for name in Calendário Áreas IA Notificações Desempenho GitHub; do
-    tab "$name"
-    [ "$name" = Desempenho ] && sleep 3
-    shot "$(printf '%s' "$name" | iconv -f utf-8 -t ascii//TRANSLIT | tr '[:upper:]' '[:lower:]')" frodo-panel 24
+for name in calendar workspaces claude:ai notifications performance github; do
+    tab "${name%:*}"
+    [ "$name" = performance ] && sleep 3
+    shot "${name#*:}" frodo-panel 24
 done
-ev "probe.press('feat: aba do GitHub na ilha, Conflito')" > /dev/null
+ev "probe.press('$SAMPLE_PR_42')" > /dev/null
 sleep 1
-shot github-conflito frodo-panel 0
-tab 'Configurações da ilha'
-shot configuracoes frodo-panel 24
-tab 'Configurações da ilha'
-tab 'Configurações do GitHub'
-shot configuracoes-github frodo-panel 0
+shot github-conflict frodo-panel 0
+press app.islandSettings
+sleep 1.5
+shot settings frodo-panel 24
+press app.islandSettings
+sleep 1.5
+press github.settings
+sleep 1.5
+shot settings-github frodo-panel 0
 
 kill "$AGENT" "$PLAYER" 2> /dev/null
 pkill -f "$ROOT/dist/hooks/claude-session.sh" 2> /dev/null

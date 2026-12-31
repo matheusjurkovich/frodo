@@ -16,7 +16,7 @@ const XML = `<node>
 </interface>
 </node>`;
 
-const [cover] = ARGV;
+const [cover, title, artist, album] = ARGV;
 const started = GLib.get_monotonic_time() - 83_000_000;
 const yes = () => new GLib.Variant('b', true);
 const no = () => new GLib.Variant('b', false);
@@ -32,9 +32,9 @@ const properties = {
             'mpris:trackid': new GLib.Variant('o', '/demo/1'),
             'mpris:length': new GLib.Variant('x', 214_000_000),
             'mpris:artUrl': new GLib.Variant('s', `file://${cover}`),
-            'xesam:title': new GLib.Variant('s', 'Noites de Outubro'),
-            'xesam:artist': new GLib.Variant('as', ['Banda Exemplo']),
-            'xesam:album': new GLib.Variant('s', 'Álbum de Demonstração'),
+            'xesam:title': new GLib.Variant('s', title),
+            'xesam:artist': new GLib.Variant('as', [artist]),
+            'xesam:album': new GLib.Variant('s', album),
         }),
     CanPlay: yes,
     CanPause: yes,

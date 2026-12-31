@@ -1,109 +1,113 @@
-# Frodo para macOS
+# Frodo for macOS
 
-Versão macOS do [Frodo](../README.md): a mesma ilha flutuante, por padrão no topo da tela (Configurações, Tela e posição, move para qualquer canto ou meio de borda), em Swift (SwiftUI + AppKit).
+[Português](README.pt-BR.md)
 
-## Pílula
+macOS version of [Frodo](../README.md): the same floating island, at the top of the screen by default, written in Swift (SwiftUI + AppKit).
 
-Fechada, a ilha é a pílula com hora (segundos opcionais, em Configurações, Geral), data, notificações, bateria, memória e as cotas do Claude Code, do Codex (5 h e 7 dias) e do Gemini CLI (pedidos do dia). Os itens do Codex e do Gemini aparecem com o anel na cor do assistente e somem quando ele está desligado. A pílula troca para a atividade em andamento: sessão de IA trabalhando, pedido de permissão (do Claude Code e do Codex, com o comando em até quatro linhas, a ferramenta e o repositório, e Negar e Permitir uma vez ali mesmo, que ignoram cliques nos primeiros 600 ms depois que o pedido aparece, troca, muda de lugar ou volta a ficar à vista; o do Gemini CLI avisa e o Abrir traz o terminal), confirmação da decisão ("Permitido uma vez" ou "Negado", por 4 s, mesmo em tela cheia), falha (GitHub com login recusado, Wi-Fi ligado sem rede, hook do Claude ausente ou agenda sem acesso, por 5 s; o clique abre a aba que resolve), alerta do GitHub (PR seu que entrou em conflito, recebeu pedido de alterações ou ficou com CI falhando, e revisão pedida a você, com Ver que abre o PR; liga em Configurações, Pílula, "Alertas do GitHub", e usa o login do `gh`), notificação, música, volume e reunião. A borda, o círculo do ícone e a segunda linha seguem o estado: vermelho em falha grave e em PR com conflito ou CI falhando, âmbar em permissão, espera, alterações pedidas e falha leve, azul em reunião e revisão pedida; permitido tem a borda verde. A ordem é a do Linux: notificação, volume, gravação, permissão, espera, decisão, falha, reunião, GitHub, IA trabalhando e música.
+> **The interface is in Brazilian Portuguese only.** This guide quotes the labels as they appear on screen, with the English in parentheses: Configurações (Settings), Geral (General), Tela e posição (Screen and position), Pílula (Pill), Abas (Tabs), IA (AI) and Agenda (Calendar settings). To move the island to any corner or to the middle of an edge, open Configurações › Tela e posição.
 
-Nas bordas esquerda e direita a pílula fica em pé. Com uma janela maximizada por cima ela vira uma lingueta (a menos que "Sempre à mostra" esteja ligado); em tela cheia ela some e volta só com a hora, de tempos em tempos (Pílula, Tela cheia), exceto para aprovar uma permissão.
+## Pill
 
-## Abas
+Collapsed, the island is the pill with the time (seconds are optional, in Configurações › Geral), date, notifications, battery, memory and the quotas of Claude Code, Codex (5 h and 7 days) and Gemini CLI (requests of the day). The Codex and Gemini items show a ring in the color of the assistant and disappear when it is turned off. The pill switches to whatever is going on: an AI session working; a permission request (from Claude Code and Codex, with the command in up to four lines, the tool and the repository, and Negar (Deny) and Permitir uma vez (Allow once) right there, which ignore clicks for the first 600 ms after the request appears, changes, moves or comes back into view; the one from Gemini CLI only tells you, and Abrir (Open) brings the terminal up); the confirmation of the decision ("Permitido uma vez" (Allowed once) or "Negado" (Denied), for 4 s, even in full screen); a failure (GitHub sign-in refused, Wi-Fi on with no network, Claude hook missing or calendar without access, for 5 s; clicking opens the tab that solves it); a GitHub alert (a PR of yours that got a conflict, requested changes or failing CI, and a review asked of you, with Ver (View), which opens the PR; turn it on in Configurações › Pílula, "Alertas do GitHub" (GitHub alerts); it uses the `gh` sign-in); a notification; music; volume; and a meeting. The border, the icon circle and the second line follow the state: red for a serious failure and for a PR with a conflict or failing CI, amber for a permission request, a session waiting on you, requested changes and a minor failure, blue for a meeting and a requested review; an allowed request has a green border. The order is the same as on Linux, except that AI working comes before music: notification, volume, recording, permission, waiting, decision, failure, meeting, GitHub, AI working and music.
 
-| Aba          | O que mostra                                                                                                                                         |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Geral        | Atalhos para os Ajustes do Sistema, ações rápidas (captura, terminal, arquivos, bloquear, silenciar o microfone), som (volume e microfone com o nome de cada dispositivo), player, bateria e memória, programas abertos (recolhido, mostra até 5 ícones e a contagem) |
-| Calendário   | Mês e eventos do dia pelo EventKit, com o link da reunião                                                                                           |
-| IA           | Seletor Todos, Claude, Codex e Gemini (só os assistentes ligados). Todos tem um resumo de cada um e as sessões; cada assistente tem limites, consumo e as próprias sessões |
-| Notificações | As do Claude Code e os avisos do Frodo                                                                                                               |
-| Desempenho   | CPU, memória e swap, GPU, disco com leitura e escrita, e os processos que mais gastam, com encerrar (pede confirmação; processo do sistema fica com cadeado) |
-| Mixer de volume | Saída e microfone com troca de dispositivo, volume e silenciar; os apps tocando e os que usam o microfone (macOS 14.2+)                                |
+On the left and right edges the pill stands upright. With a maximized window over it, it turns into a sliver (unless "Sempre à mostra" (Always shown) is on); in full screen it disappears and comes back only with the time, every now and then (Pílula, Tela cheia (Full screen)), except to approve a permission.
 
-O player mostra título, artista, álbum e a barra de progresso (posição e duração lidas por AppleScript enquanto o cartão está à vista e a faixa toca); a capa vem só do Spotify. O menu de energia esconde a ação que o sistema não oferece (sem suspender quando o Mac não dorme, sem encerrar sessão, reiniciar ou desligar quando a gestão do Mac bloqueia).
+## Tabs
 
-## Avisos
+| Tab                              | What it shows                                                                                                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Geral (General)                  | Shortcuts to System Settings, quick actions (screenshot, terminal, files, lock, mute the microphone), sound (volume and microphone with the name of each device), player, battery and memory, open programs (collapsed, it shows up to 5 icons and the count) |
+| Calendário (Calendar)            | Month and events of the day through EventKit, with the meeting link                                                                                   |
+| IA (AI)                          | Selector with Todos (All), Claude, Codex and Gemini (only the assistants that are on). Todos has a summary of each one and the sessions; each assistant has limits, consumption and its own sessions |
+| Notificações (Notifications)     | Those from Claude Code and Frodo's own notices                                                                                                        |
+| Desempenho (Performance)         | CPU, memory and swap, GPU, disk with read and write, and the heaviest processes, with a button to end them (it asks for confirmation; system processes show a padlock) |
+| Mixer de volume (Volume mixer)   | Output and microphone with device switching, volume and mute; the apps playing and those using the microphone (macOS 14.2+)                           |
 
-Com o Frodo aberto, a aba Notificações e a pílula recebem:
+The player shows title, artist, album and the progress bar (position and duration read through AppleScript while the card is in view and the track is playing); the cover comes only from Spotify. The power menu hides any action the system does not offer (no suspend when the Mac does not sleep, no log out, restart or shut down when the Mac is managed and its policy blocks them).
 
-- **Pronto:** quando uma sessão do Claude, do Codex ou do Gemini termina a resposta (Configurações, IA, "Avisar quando terminar").
-- **Cota:** quando uma cota sobe de nível, no mesmo momento em que muda de cor na pílula ("Cota em N%" com o uso daquela hora), e "Cota renovada" quando ela volta (Configurações, IA, "Avisar cota alta"). Codex e Gemini sobem em 80% e 95%; o Claude segue a regra própria, crítica a partir de 90% ou antes pelo ritmo. A primeira leitura ao abrir o app não avisa.
-- **Memória alta:** quando a RAM em uso passa de 90%; avisa de novo só depois de cair abaixo de 80%.
+## Notices
 
-## Configurações
+With Frodo open, the Notificações tab and the pill get:
 
-Seis seções (Geral, Tela e posição, Pílula, Abas, IA e Agenda):
+- **Pronto (Done):** when a Claude, Codex or Gemini session finishes answering (Configurações › IA, "Avisar quando terminar" (Tell me when it finishes)).
+- **Cota (Quota):** when a quota goes up a level, at the same moment it changes color on the pill ("Cota em N%" (Quota at N%) with the usage at that time), and "Cota renovada" (Quota renewed) when it comes back (Configurações › IA, "Avisar cota alta" (Warn about a high quota)). Codex and Gemini go up at 80% and 95%; Claude follows its own rule, critical from 90% or earlier depending on the pace. The first reading when the app opens does not send a notice.
+- **Memória alta (High memory use):** when the RAM in use goes over 90%; it only warns again after dropping below 80%.
 
-- **Geral:** abrir ao passar o mouse, recolher sozinha, iniciar com o macOS, segundos no relógio e os dois atalhos. Para trocar um atalho, clique em Alterar e pressione a combinação (com ⌘, ⌥ ou ⌃; ⇧ só junto de um deles); Esc ou sair da seção cancela, e um atalho já usado na outra ação avisa e não grava.
-- **Tela e posição:** posição, monitores e fundo sólido, fosco ou translúcido (o desfoque do que está atrás da ilha).
-- **Pílula:** prévia ao vivo, modo (Mínimo, Compacto ou Rotativo), os itens na ordem que você escolher (arraste pela alça, use as setas do item ou foque a alça e use ← →; tirar e adicionar), RAM em porcentagem, porcentagem da bateria, Atividade da IA (Sempre, Ao mudar ou Nunca) e a hora em tela cheia.
-- **Abas:** esconder abas e mudar a ordem delas na ilha, arrastando pela alça, pelas setas da linha ou com ↑ ↓ na alça focada.
-- **IA:** intervalo de atualização das cotas, avisos, uso restante ou usado, e um grupo por assistente (ligar e desligar, perfis do Claude Code, limite diário do Gemini, hooks).
-- **Agenda:** acesso ao Calendário, atalho para as Contas de Internet (Google Agenda e outras) e aviso de reunião de 0, 5, 10 ou 15 minutos.
+## Settings
 
-O app não é um port do código do Linux: no GNOME o Frodo roda dentro do `gnome-shell`, e nada disso existe no macOS. O design (tokens, tamanhos, animações com mola) e o comportamento vêm da versão Linux; veja o mapa em [`docs/superpowers/specs/2026-10-28-frodo-macos-design.md`](../docs/superpowers/specs/2026-10-28-frodo-macos-design.md).
+Six sections in Configurações: Geral, Tela e posição, Pílula, Abas, IA and Agenda.
 
-## Requisitos
+- **Geral (General):** Abrir ao passar o mouse (Open on hover), Recolher sozinha após 5 s (Collapse on its own after 5 s), Mostrar segundos no relógio (Show seconds on the clock), Iniciar com o macOS (Start with macOS) and the two shortcuts. To change a shortcut, click Alterar (Change) and press the combination (with ⌘, ⌥ or ⌃; ⇧ only together with one of them); Esc or leaving the section cancels, and a shortcut already used by the other action warns you and is not saved.
+- **Tela e posição (Screen and position):** position, Monitores (Monitors) and Fundo (Background): Sólido (Solid), Fosco (Frosted) or Translúcido (Translucent); the last two blur what is behind the island.
+- **Pílula (Pill):** live preview, mode (Mínimo (Minimal), Compacto (Compact) or Rotativo (Rotating)), the items in the order you choose (drag them by the handle, use the arrows of the item or focus the handle and use ← →; remove and add), RAM em porcentagem (RAM as a percentage), Mostrar porcentagem da bateria (Show battery percentage), Atividade da IA (AI activity: Sempre (Always), Ao mudar (On change) or Nunca (Never)) and, under Tela cheia (Full screen), Mostrar a hora de tempos em tempos (Show the time every now and then).
+- **Abas (Tabs):** hide tabs and change their order on the island, dragging by the handle, with the arrows of the row or with ↑ ↓ on the focused handle.
+- **IA (AI):** Atualizar uso a cada N min (Refresh usage every N min), the notices, Mostrar uso restante em vez do usado (Show what is left instead of what was used), and one group per assistant: Acompanhar (Follow) turns it on or off, Perfis (Profiles) is for Claude Code, Limite diário de pedidos (Daily request limit) is for Gemini, plus the hooks.
+- **Agenda (Calendar):** access to Calendar, Contas de Internet (Internet Accounts), for Google Calendar and others, and Avisar na pílula antes da reunião (Show on the pill before the meeting): Não avisar (Do not show), 5, 10 or 15 min.
 
-- macOS 14 (Sonoma) ou mais novo, Apple Silicon ou Intel
-- Para desenvolver: Xcode 16 ou mais novo (o `swift test` precisa dele; só com as Command Line Tools não há XCTest nem Swift Testing)
+The app is not a port of the Linux code: on GNOME, Frodo runs inside `gnome-shell`, and none of that exists on macOS. The design (tokens, sizes, spring animations) and the behavior come from the Linux version; see the map in [`docs/superpowers/specs/2026-10-28-frodo-macos-design.md`](../docs/superpowers/specs/2026-10-28-frodo-macos-design.md) (in Portuguese).
 
-## Instalação
+## Requirements
 
-Baixe o `Frodo-<versão>.dmg` da [página de releases](https://github.com/matheusjurkovich/frodo/releases) (tags `macos-v*`), abra e arraste o Frodo para Aplicativos.
+- macOS 14 (Sonoma) or newer, Apple Silicon or Intel
+- To develop: Xcode 16 or newer (`swift test` needs it; the Command Line Tools alone have neither XCTest nor Swift Testing)
 
-Enquanto a release não for notarizada, o macOS bloqueia a primeira abertura. O caminho para liberar depende da versão:
+## Installation
 
-- **macOS 14:** clique com o botão direito no app, escolha Abrir e confirme.
-- **macOS 15 em diante:** tente abrir o app e feche o aviso. Depois, em Ajustes do Sistema › Privacidade e Segurança, na parte Segurança, clique em Abrir Mesmo Assim e confirme com a sua senha. O botão fica disponível por cerca de uma hora depois da tentativa.
+Download `Frodo-<version>.dmg` from the [releases page](https://github.com/matheusjurkovich/frodo/releases) (`macos-v*` tags), open it and drag Frodo to Applications.
 
-## Sessões de IA
+While the release is not notarized, macOS blocks the first launch. How to allow it depends on the version:
 
-A aba IA e a aprovação de permissão pela pílula dependem de um hook em cada assistente. Na primeira execução o app copia o script para `~/Library/Application Support/Frodo/hooks/claude-session.sh` (o mesmo para os três).
+- **macOS 14:** right-click the app, choose Open and confirm.
+- **macOS 15 and later:** try to open the app and close the warning. Then, in System Settings › Privacy & Security, under Security, click Open Anyway and confirm with your password. The button stays available for about an hour after the attempt.
+
+## AI sessions
+
+The IA (AI) tab and approving permissions from the pill depend on a hook in each assistant. On the first run the app copies the script to `~/Library/Application Support/Frodo/hooks/claude-session.sh` (the same one for all three).
 
 **Claude Code:**
 
-1. Abra Configurações, IA, e clique em **Instalar hook e copiar bloco**.
-2. Cole o bloco `hooks` no `~/.claude/settings.json`, junto com o que já houver (cada perfil, como `~/.claude-trabalho`, tem o próprio `settings.json`).
+1. Open Configurações › IA and click **Instalar hook e copiar bloco** (Install hook and copy block).
+2. Paste the `hooks` block into `~/.claude/settings.json`, along with whatever is already there (each profile, such as `~/.claude-work`, has its own `settings.json`).
 
-**Codex e Gemini CLI:** em Configurações, IA, o botão **Instalar hook** de cada um grava o hook direto no `~/.codex/hooks.json` (ou em `$CODEX_HOME`) e no `~/.gemini/settings.json`, preservando o que já houver e guardando a versão anterior em `<arquivo>.frodo.bak`. Arquivo com JSON inválido não é tocado: o Frodo avisa e não grava. Reinicie o Codex ou o Gemini CLI depois de instalar. O Codex aprova e nega pela ilha; o Gemini CLI não deixa responder por hook, então a ilha só mostra o status e o Abrir traz o terminal.
+**Codex and Gemini CLI:** in Configurações › IA, the **Instalar hook** (Install hook) button of each one writes the hook straight to `~/.codex/hooks.json` (or `$CODEX_HOME`) and to `~/.gemini/settings.json`, keeping what is already there and saving the previous version as `<file>.frodo.bak`. A file with invalid JSON is not touched: Frodo tells you and does not write. Restart Codex or Gemini CLI after installing. With Codex, you approve and deny from the island; Gemini CLI does not let hooks answer, so the island only shows the status and Abrir (Open) brings the terminal up.
 
-O hook grava o estado de cada sessão em `~/Library/Application Support/Frodo/run/` e, no `PermissionRequest`, espera a sua decisão na ilha. O app grava o próprio pid em `run/alive`; com o Frodo fechado o hook não espera. O `timeout` do `PermissionRequest` no `settings.json` do Claude Code precisa ficar ausente (padrão de 600 s) ou ser 600.
+The hook records the state of each session in `~/Library/Application Support/Frodo/run/` and, on `PermissionRequest`, waits for your decision on the island. The app writes its own pid to `run/alive`; with Frodo closed the hook does not wait. The `timeout` of `PermissionRequest` in the Claude Code `settings.json` has to be absent (default of 600 s) or 600.
 
-As cotas do Codex vêm dos rollouts em `~/.codex/sessions`; o consumo do Gemini CLI vem dos chats em `~/.gemini/tmp` (o Gemini CLI não informa a cota, então a ilha conta os pedidos do dia contra o limite escolhido).
+The Codex quotas come from the rollouts in `~/.codex/sessions`; the Gemini CLI consumption comes from the chats in `~/.gemini/tmp` (Gemini CLI does not report its quota, so the island counts the requests of the day against the limit you chose).
 
-As credenciais do Claude Code ficam no Keychain (`Claude Code-credentials`, e `Claude Code-credentials-<hash>` em perfis com `CLAUDE_CONFIG_DIR`). O Frodo as lê pelo `/usr/bin/security`, o mesmo comando do Claude Code, e **não renova o token**: quando ele expira (cerca de 8 horas sem usar o Claude Code), a aba IA mantém os últimos números com "Uso desatualizado" até você abrir o Claude Code de novo.
+The Claude Code credentials are in the Keychain (`Claude Code-credentials`, and `Claude Code-credentials-<hash>` for profiles with `CLAUDE_CONFIG_DIR`). Frodo reads them through `/usr/bin/security`, the same command Claude Code uses, and **does not renew the token**: when it expires (about 8 hours without using Claude Code), the IA tab keeps the last numbers with "Uso desatualizado" (Usage is out of date) until you open Claude Code again.
 
-## O que o macOS não deixa fazer
+## What macOS does not allow
 
-| Recurso do Linux                                  | No macOS                                                               |
-| ------------------------------------------------- | ---------------------------------------------------------------------- |
-| Notificações de outros apps                       | Só as do Claude Code, até as 100 mais novas. O macOS não expõe as notificações de outros apps |
-| Áreas de trabalho                                 | Sem aba: não há API pública para Spaces                                |
-| Tiles de Wi-Fi, Bluetooth, avião, economia e Foco | Atalhos que abrem o painel certo dos Ajustes do Sistema                |
-| Brilho                                            | Sem controle: não há API pública para a tela embutida                  |
-| Indicador de gravação de tela                     | Sem indicador: não dá para detectar a gravação de outro app            |
-| Barra superior oculta                             | Só a pílula flutuante                                                  |
-| Player (MPRIS)                                    | Música e Spotify, com progresso; capa só no Spotify. Sem permissão de Automação, o cartão avisa |
-| Mixer com volume por app                          | Só lista os apps tocando e gravando (macOS 14.2+): o macOS não deixa mudar o volume de cada app |
-| Processos de todos os usuários no Desempenho      | Sem root, os processos de outros usuários (e de parte do sistema) não aparecem      |
-| Abrir a janela exata do terminal da sessão        | O Abrir traz o app do terminal para a frente, não a janela: escolher a janela pediria Acessibilidade |
+| Linux feature                                       | On macOS                                                               |
+| --------------------------------------------------- | ---------------------------------------------------------------------- |
+| Notifications from other apps                       | Only those from Claude Code and Frodo's own notices, up to the 100 newest. macOS does not expose the notifications of other apps |
+| Workspaces                                          | No tab: there is no public API for Spaces                              |
+| Wi-Fi, Bluetooth, airplane, power saver and Focus tiles | Shortcuts that open the right System Settings pane                 |
+| Brightness                                          | No control: there is no public API for the built-in display            |
+| Screen recording indicator                          | No indicator: another app's recording cannot be detected               |
+| Hidden top bar                                      | Only the floating pill                                                 |
+| Player (MPRIS)                                      | Music and Spotify, with progress; cover only on Spotify. Without the Automation permission, the card tells you |
+| Mixer with volume per app                           | Only lists the apps playing and recording (macOS 14.2+): macOS does not let it change the volume of each app |
+| Processes of every user in Performance              | Without root, processes of other users (and part of the system) do not show up |
+| Open the exact terminal window of the session       | Abrir (Open) brings the terminal app to the front, not the window: picking the window would require Accessibility |
 
-## Desenvolvimento
+## Development
 
 ```shell
-swift build                      # compila
-swift test                       # testes do Core (395) e da Plataforma, inclui o hook de verdade
-sh scripts/core-on-linux.sh      # só o Core, no Linux (Docker swift:6.1-jammy), sem Mac
-swift run Frodo --demo           # dados de exemplo (Claude, Codex, Gemini, Mixer) e um roteiro de atividades
-swift run Frodo --smoke          # sobe, cria as ilhas e sai com 0
-swift run Frodo --scan           # varre as transcrições reais; mostra tempo e pico de memória
-Frodo --calendar-check           # pede e confere o acesso ao Calendário (rode pelo .app: open -W Frodo.app --args --calendar-check)
-swift run Frodo --snapshot DIR   # renderiza cada tela em PNG (abas, aba IA por assistente, configurações, pílulas)
-sh scripts/bundle.sh             # dist/Frodo.app e dist/Frodo-<versão>.dmg (universal)
+swift build                      # compiles
+swift test                       # Core (395) and Platform tests, including the real hook
+sh scripts/core-on-linux.sh      # only the Core, on Linux (Docker swift:6.1-jammy), without a Mac
+swift run Frodo --demo           # sample data (Claude, Codex, Gemini, Mixer) and a script of activities
+swift run Frodo --smoke          # starts, creates the islands and exits with 0
+swift run Frodo --scan           # scans the real transcripts; shows time and peak memory
+Frodo --calendar-check           # requests and checks access to Calendar (run it from the .app: open -W Frodo.app --args --calendar-check)
+swift run Frodo --snapshot DIR   # renders each screen to PNG (tabs, AI tab per assistant, settings, pills)
+sh scripts/bundle.sh             # dist/Frodo.app and dist/Frodo-<version>.dmg (universal)
 ```
 
-`FRODO_VERSION`, `FRODO_SIGN_IDENTITY` (padrão `-`, ad-hoc) e `FRODO_OUT` ajustam o `bundle.sh`. Arquitetura e regras de código: [`CLAUDE.md`](CLAUDE.md).
+`FRODO_VERSION`, `FRODO_SIGN_IDENTITY` (default `-`, ad-hoc) and `FRODO_OUT` adjust `bundle.sh`. Architecture and code rules: [`CLAUDE.md`](CLAUDE.md) (in Portuguese for now).
 
-## Licença e créditos
+## License and credits
 
-GPL-2.0-or-later. A lógica da aba do Claude (credenciais, janelas de uso, ritmo e projeção, plano, perfis) vem do [Claude Code Usage Monitor](https://github.com/dvdstelt/ClaudeCodeUsage), de Dennis van der Stelt, também GPL-2.0-or-later, via a versão Linux. Ícones: [Phosphor Icons](https://phosphoricons.com) (MIT) e logo do Claude do [Simple Icons](https://simpleicons.org) (CC0), em `../shared/icons/README.md`.
+GPL-2.0-or-later. The logic of the Claude tab (credentials, usage windows, pace and projection, plan, profiles) comes from [Claude Code Usage Monitor](https://github.com/dvdstelt/ClaudeCodeUsage), by Dennis van der Stelt, also GPL-2.0-or-later, through the Linux version. Icons: [Phosphor Icons](https://phosphoricons.com) (MIT) and the Claude logo from [Simple Icons](https://simpleicons.org) (CC0), in `../shared/icons/README.md`.

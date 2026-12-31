@@ -1,81 +1,86 @@
 # Frodo
 
-Uma dynamic island para o seu desktop. Aprove o que o Claude Code pede, acompanhe suas cotas de IA e controle o sistema sem trocar de janela.
+[Português](README.pt-BR.md)
 
-> **English:** Frodo is a dynamic island for GNOME Shell 50 (Wayland) and macOS 14+. Approve Claude Code and Codex requests, track your Claude Code, Codex and Gemini CLI quotas, and control your system from a small pill on your screen. The GNOME extension speaks English, Portuguese, Spanish, Japanese, German, French and Korean; the macOS app is in Brazilian Portuguese. [Install](#instalar)
+A dynamic island for your desktop. Approve what Claude Code asks for, keep an eye on your AI quotas and control the system without switching windows.
 
-<p align="center"><img src="linux/docs/demo.gif" alt="O Claude pede para rodar um comando, a pílula mostra Negar e Permitir uma vez e confirma; depois a ilha abre nas abas IA e GitHub" width="800"></p>
+<p align="center"><img src="linux/docs/demo.gif" alt="Claude asks to run a command, the pill shows Deny and Allow once and confirms; then the island opens on the AI and GitHub tabs" width="800"></p>
 
-Fechada, é uma pílula com hora, bateria, memória e cotas de IA. Quando algo precisa de você, ela muda e mostra o botão que resolve. Aberta, vira uma ilha com abas.
+Collapsed, it is a pill with the time, battery, memory and AI quotas. When something needs you, it changes and shows the button that solves it. Open, it becomes an island with tabs.
 
-## Por que usar
+## Why use it
 
-- **Leve.** No Linux, roda dentro do próprio GNOME Shell, sem Electron, sem WebView e sem processo extra. A exceção é o player do Spotify, que é opcional. No macOS, é um app nativo em Swift.
-- **Só o que importa.** Pedido de permissão com Negar e Permitir, reunião chegando com Entrar, falha com o botão que conserta e, no Linux, PR com conflito ou CI falhando.
-- **Tudo na ilha.** Controles do sistema, abas e configurações ficam no mesmo lugar, sem outra janela.
+- **Light.** On Linux it runs inside GNOME Shell itself, with no Electron, no WebView and no extra process. The exception is the Spotify player, which is optional. On macOS it is a native app written in Swift.
+- **Only what matters.** A permission request with Deny and Allow once, a meeting about to start, with a Join button, a failure with the button that fixes it, and a PR with a conflict or failing CI (off by default on macOS).
+- **Everything on the island.** System controls, tabs and settings live in the same place, with no other window.
 
-## Instalar
+The GNOME extension speaks English, Portuguese, Spanish, Japanese, German, French and Korean. The macOS app is in Brazilian Portuguese only.
+
+## Install
 
 ### Linux
 
-Precisa do GNOME Shell 50 no Wayland (`gnome-shell --version` mostra a sua versão).
+You need GNOME Shell 50 on Wayland (`gnome-shell --version` shows yours).
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh
 ```
 
-Saia e entre na sessão para carregar. Rodar o comando de novo atualiza. Outras formas de instalar estão no [guia do Linux](linux/README.md#instalação).
+Log out and back in to load it. Running the command again updates it. Other ways to install are in the [Linux guide](linux/README.md#installation).
 
 ### macOS
 
-Precisa do macOS 14 ou mais novo. Baixe o [`Frodo-1.4.0.dmg`](https://github.com/matheusjurkovich/frodo/releases/download/macos-v1.4.0/Frodo-1.4.0.dmg) e arraste para Aplicativos.
+You need macOS 14 or newer. Download [`Frodo-1.4.0.dmg`](https://github.com/matheusjurkovich/frodo/releases/download/macos-v1.4.0/Frodo-1.4.0.dmg) and drag it to Applications.
 
-O app ainda não é notarizado, então o macOS bloqueia a primeira abertura. No macOS 14, clique nele com o botão direito e escolha Abrir. Do 15 em diante, tente abrir e depois libere em Ajustes do Sistema › Privacidade e Segurança.
+The app is not notarized yet, so macOS blocks the first launch. On macOS 14, right-click it and choose Open. From 15 on, try to open it and then allow it in System Settings › Privacy & Security.
 
-### Ligar os assistentes
+### Connect the assistants
 
-As sessões e os pedidos de permissão chegam por um hook. Abra Configurações › IA e clique em **Instalar hook** no assistente que você usa. Depois, reinicie o assistente. No macOS, o botão do Claude Code copia um bloco, e você cola no `~/.claude/settings.json`.
+Sessions and permission requests arrive through a hook. Open Settings › AI and click **Install hook** on the assistant you use, then restart the assistant. On macOS, open Configurações › IA: **Instalar hook** (Install hook) covers Codex and Gemini CLI, and for Claude Code **Instalar hook e copiar bloco** (Install hook and copy block) copies a block that you paste into `~/.claude/settings.json`.
 
-Passo a passo: [Linux](linux/README.md#sessões-do-claude-code) e [macOS](macos/README.md#sessões-de-ia).
+Step by step: [Linux](linux/README.md#claude-code-sessions) and [macOS](macos/README.md#ai-sessions).
 
-## Conheça
+## Take a look
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="linux/docs/ia.png" alt="Aba IA com as sessões abertas e as cotas do Claude, do Codex e do Gemini"><br><b>IA</b><br>Sessões e cotas do Claude Code, do Codex e do Gemini CLI juntas.</td>
-    <td width="50%" valign="top"><img src="linux/docs/github.png" alt="Aba GitHub com a lista de pull requests e o que falta em cada um"><br><b>GitHub</b> (Linux)<br>Seus PRs com conflito, alteração pedida ou CI falhando, com aviso na pílula.</td>
+    <td width="50%" valign="top"><img src="linux/docs/ai.png" alt="AI tab with the open sessions and the Claude, Codex and Gemini quotas"><br><b>AI</b><br>Claude Code, Codex and Gemini CLI sessions and quotas together.</td>
+    <td width="50%" valign="top"><img src="linux/docs/github.png" alt="GitHub tab with the list of pull requests and what each one is missing"><br><b>GitHub</b> (Linux)<br>Your PRs with a conflict, requested changes or failing CI, with an alert on the pill.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="linux/docs/geral.png" alt="Aba Geral com controles do sistema, som, player e atalhos"><br><b>Geral</b><br>Controles do sistema, som, player e atalhos.</td>
-    <td valign="top"><img src="linux/docs/calendario.png" alt="Aba Calendário com o mês e os eventos do dia"><br><b>Calendário</b><br>O mês e os eventos do dia. A pílula avisa quando a reunião está chegando.</td>
+    <td valign="top"><img src="linux/docs/general.png" alt="General tab with system controls, sound, player and shortcuts"><br><b>General</b><br>System controls, sound, player and shortcuts.</td>
+    <td valign="top"><img src="linux/docs/calendar.png" alt="Calendar tab with the month and the events of the day"><br><b>Calendar</b><br>The month and the events of the day. The pill tells you when a meeting is coming up.</td>
   </tr>
 </table>
 
-As imagens são da versão Linux, com dados de exemplo. As outras abas estão no [guia do Linux](linux/README.md#abas) e no [guia do macOS](macos/README.md#abas).
+The images are from the Linux version, with sample data. The other tabs are in the [Linux guide](linux/README.md#tabs) and in the [macOS guide](macos/README.md#tabs).
 
-## Linux e macOS
+## Linux and macOS
 
-|              | Linux                                                                     | macOS                                                                     |
-| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Requisito    | GNOME Shell 50, Wayland                                                   | macOS 14 ou mais novo, Apple Silicon ou Intel                             |
-| Feito em     | TypeScript, dentro do GNOME Shell                                         | Swift (SwiftUI + AppKit)                                                  |
-| Abas comuns  | Geral, Calendário, IA, Notificações, Desempenho e Mixer                   | As mesmas                                                                 |
-| Só no Linux  | GitHub, Spotify e Áreas de trabalho                                       |                                                                           |
-| Notificações | De todos os apps                                                          | Só as do Claude Code e os avisos do Frodo                                 |
-| Mixer        | Volume por app                                                            | Lista os apps, sem volume por app                                         |
-| Guia         | [`linux/README.md`](linux/README.md)                                      | [`macos/README.md`](macos/README.md)                                      |
-| Download     | [Releases](https://github.com/matheusjurkovich/frodo/releases) `linux-v*` | [Releases](https://github.com/matheusjurkovich/frodo/releases) `macos-v*` |
+|               | Linux                                                                                     | macOS                                                                     |
+| ------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Requirement   | GNOME Shell 50, Wayland                                                                   | macOS 14 or newer, Apple Silicon or Intel                                 |
+| Built with    | TypeScript, inside GNOME Shell                                                            | Swift (SwiftUI + AppKit)                                                  |
+| Language      | Seven, chosen in the settings                                                             | Brazilian Portuguese                                                      |
+| Shared tabs   | General, Calendar, AI, Notifications, Performance and the mixer (Volume per app on Linux) | The same ones                                                             |
+| Linux only    | GitHub, Spotify and Workspaces                                                            |                                                                           |
+| Notifications | From every app                                                                            | Only those from Claude Code and Frodo's own notices                       |
+| Mixer         | Volume per app                                                                            | Lists the apps, without volume per app                                    |
+| Guide         | [`linux/README.md`](linux/README.md)                                                      | [`macos/README.md`](macos/README.md)                                      |
+| Download      | [Releases](https://github.com/matheusjurkovich/frodo/releases) `linux-v*`                 | [Releases](https://github.com/matheusjurkovich/frodo/releases) `macos-v*` |
 
-O resto das diferenças está em [O que o macOS não deixa fazer](macos/README.md#o-que-o-macos-não-deixa-fazer).
+The other differences are in [What macOS does not allow](macos/README.md#what-macos-does-not-allow).
 
-## Contribuindo
+## Contributing
 
-- **Onde fica cada coisa:** `linux/` é a extensão, `macos/` é o app, `site/` é a [página do Frodo](https://matheusjurkovich.github.io/frodo/pt/), `shared/` tem o hook e os ícones, e `docs/` guarda specs, planos e decisões de arquitetura.
-- **Como rodar:** [`linux/CONTRIBUTING.md`](linux/CONTRIBUTING.md) e [Desenvolvimento no macOS](macos/README.md#desenvolvimento). Regras de código em [`linux/CLAUDE.md`](linux/CLAUDE.md) e [`macos/CLAUDE.md`](macos/CLAUDE.md).
-- **Commits:** Conventional Commits em inglês, minúsculos (`feat: ...`, `fix: ...`), verificados pelo commitlint. Rode `npm ci` em `linux/` uma vez para instalar o hook do git.
-- **Mudança grande:** começa por spec e plano em `docs/superpowers/`.
-- **Releases:** cada plataforma tem versão e tag próprias. `linux-vX.Y.Z` gera o `frodo-linux-X.Y.Z.zip` e o `frodo-logos.zip`, e `macos-vX.Y.Z` gera o `Frodo-X.Y.Z.dmg`.
+The contribution docs linked here are still in Portuguese.
 
-## Licença e créditos
+- **Where things are:** `linux/` is the extension, `macos/` is the app, `site/` is the [Frodo page](https://matheusjurkovich.github.io/frodo/), `shared/` has the hook and the icons, and `docs/` keeps specs, plans and architecture decisions.
+- **How to run it:** [`linux/CONTRIBUTING.md`](linux/CONTRIBUTING.md) and [Development on macOS](macos/README.md#development). Code rules are in [`linux/CLAUDE.md`](linux/CLAUDE.md) and [`macos/CLAUDE.md`](macos/CLAUDE.md).
+- **Commits:** Conventional Commits in English, lowercase (`feat: ...`, `fix: ...`), checked by commitlint. Run `npm ci` in `linux/` once to install the git hook.
+- **Large changes:** start with a spec and a plan in `docs/superpowers/`.
+- **Releases:** each platform has its own version and tag. `linux-vX.Y.Z` produces `frodo-linux-X.Y.Z.zip` and `frodo-logos.zip`, and `macos-vX.Y.Z` produces `Frodo-X.Y.Z.dmg`.
 
-[GPL-2.0-or-later](LICENSE): versão 2 da GPL ou, à sua escolha, qualquer versão posterior. Os créditos da lógica da aba do Claude e dos ícones estão no [guia do Linux](linux/README.md#licença-e-créditos).
+## License and credits
+
+[GPL-2.0-or-later](LICENSE): version 2 of the GPL or, at your option, any later version. The credits for the Claude tab logic and for the icons are in the [Linux guide](linux/README.md#license-and-credits).

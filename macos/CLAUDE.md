@@ -61,4 +61,4 @@ Pacote SwiftPM. A regra "import só desce" é imposta pelo compilador pelos alvo
 
 ## Commits e docs
 
-Conventional Commits em inglês, minúsculos, verificados pelo commitlint de `linux/`. Mudança grande começa por spec e plano em `../docs/superpowers/`. Mudou comportamento visível ou estrutura: atualize `README.md` e este arquivo no mesmo commit.
+Conventional Commits em inglês, minúsculos, verificados pelo commitlint de `linux/`. Mudança grande começa por spec e plano em `../docs/superpowers/`. Mudou comportamento visível ou estrutura: atualize `README.md` (inglês, com o rótulo da tela em português e a tradução entre parênteses), `README.pt-BR.md` e este arquivo no mesmo commit.
