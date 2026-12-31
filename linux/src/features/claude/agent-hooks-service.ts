@@ -4,6 +4,7 @@ import {HOOK_SCRIPT_NAME} from './agent-hooks.const.js';
 import type {HookedAgent} from './agent-hooks.types.js';
 import {Emitter} from '../../shared/emitter.js';
 import {readTextFile} from '../../shared/files.js';
+import type {Disposer} from '../../shared/disposables.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {EXTENSION_UUID, RECHECK_SECONDS} from './agent-hooks-service.const.js';
 
@@ -18,9 +19,10 @@ function agentConfigPath(agent: HookedAgent, claudeDir: string): string {
 export class AgentHooks extends Emitter<{changed: []}> {
     readonly #settings: FrodoSettings;
     readonly #claudeDir: string;
+    readonly #disposeProfiles: Disposer;
     #claudeInstalled = false;
     #claudeDirExists = false;
-    #checking = false;
+    #checks = 0;
     #checkedAt = 0;
     #destroyed = false;
 
@@ -28,6 +30,9 @@ export class AgentHooks extends Emitter<{changed: []}> {
         super();
         this.#settings = settings;
         this.#claudeDir = claudeDir;
+        this.#disposeProfiles = settings.onChanged('claude-profiles', () => {
+            void this.#check();
+        });
         void this.#check();
     }
 
@@ -75,16 +80,15 @@ export class AgentHooks extends Emitter<{changed: []}> {
     }
 
     async #check(): Promise<void> {
-        if (this.#checking) return;
-        this.#checking = true;
+        const check = ++this.#checks;
         this.#checkedAt = Date.now();
         const texts = await Promise.all(
             this.#settings.claudeProfiles.map(({configDir}) => readTextFile(GLib.build_filenamev([configDir, 'settings.json']))),
         );
-        this.#checking = false;
+        if (this.#destroyed || check !== this.#checks) return;
         const installed = texts.some(hasFrodoHooks);
         const dirExists = GLib.file_test(this.#claudeDir, GLib.FileTest.IS_DIR);
-        if (this.#destroyed || (installed === this.#claudeInstalled && dirExists === this.#claudeDirExists)) return;
+        if (installed === this.#claudeInstalled && dirExists === this.#claudeDirExists) return;
         this.#claudeInstalled = installed;
         this.#claudeDirExists = dirExists;
         this.emit('changed');
@@ -92,6 +96,7 @@ export class AgentHooks extends Emitter<{changed: []}> {
 
     destroy(): void {
         this.#destroyed = true;
+        this.#disposeProfiles();
         this.clearListeners();
     }
 }

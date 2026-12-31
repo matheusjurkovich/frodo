@@ -129,6 +129,18 @@ describe('ClaudeSessions', () => {
         sessions.destroy();
     });
 
+    it('hook já instalado deixa de contar como ausente assim que os perfis do Claude são descobertos', async () => {
+        const claudeDir = tmp();
+        GLib.file_set_contents(`${claudeDir}/settings.json`, '{"hooks":{"Stop":[{"hooks":[{"command":"claude-session.sh"}]}]}}');
+        const fresh = createSettings();
+        const sessions = new ClaudeSessions({settings: fresh, root: tmp(), claudeDir});
+        await waitFor(sessions, () => sessions.hookMissing());
+        fresh.claudeProfiles = [{id: 'c', label: 'C', configDir: claudeDir}];
+        await settle(50);
+        expect(sessions.hookMissing()).toBeFalse();
+        sessions.destroy();
+    });
+
     it('cria a pasta que não existe', () => {
         const dir = `${tmp()}/nova`;
         const sessions = new ClaudeSessions({settings, root: dir, claudeDir: NO_CLAUDE_DIR});
