@@ -175,7 +175,7 @@ A linha expandida de uma sessão tem Abrir no terminal, que fica apagado com "Ja
 
 ### Permitir pela ilha
 
-A pílula e a linha da sessão na aba IA (numa caixa âmbar com o comando inteiro, sem precisar expandir; ferramenta MCP aparece como `ação (servidor)`) mostram Negar e Permitir uma vez enquanto o pedido estiver aberto. Negar manda "Negado pela ilha do Frodo." e o Claude segue trabalhando. O Codex funciona do mesmo jeito, e o diálogo do próprio Claude Code continua valendo.
+A pílula e a linha da sessão na aba IA (numa caixa âmbar com o comando inteiro, sem precisar expandir; ferramenta MCP aparece como `ação (servidor)`) mostram Negar e Permitir uma vez enquanto o pedido estiver aberto. Negar manda "Denied from the Frodo island." e o Claude segue trabalhando. O Codex funciona do mesmo jeito, e o diálogo do próprio Claude Code continua valendo.
 
 A ilha espera a sua resposta por até 590 s em sessões do Claude desktop e 15 s nas demais. Passado esse tempo, ou no Gemini CLI, que não manda o pedido para a ilha, a linha da sessão mostra "Responda no terminal" com o passo. Com "Permitir e negar pela pílula" desligado, o pedido segue só no diálogo, sem atraso.
 
@@ -223,9 +223,15 @@ A ordem padrão é Geral, Spotify, IA, GitHub, Notificações e Calendário; Ár
   </tr>
 </table>
 
-A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa barra lateral com oito seções: Geral (comportamento e atalhos), Tela e posição (grade 3×3, monitores, fundo e barra superior), Pílula, Abas, IA (intervalo de atualização, restante ou usado, avisos, permissões e um grupo por assistente com o switch Acompanhar, perfis do Claude, hooks e limite diário do Gemini), GitHub (conta, repositórios e de quanto em quanto tempo verificar, alertas e onde avisar), Spotify (conta, app do Spotify e tocar neste computador; depois de conectar, o app do Spotify vai para o fim) e Agenda (Google Agenda e aviso antes da reunião); não há janela de preferências separada. O botão ao lado dela abre o menu de energia (suspender, encerrar sessão, reiniciar e desligar). Durante uma gravação de tela, o cabeçalho mostra Parar gravação. Em Configurações › Abas dá para ocultar cada aba e mudar a ordem delas arrastando pela alça (ou com ↑ ↓ na alça focada); a ilha abre na primeira aba visível. Se todas forem ocultadas, a primeira continua visível.
+A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa barra lateral com oito seções: Geral (idioma, comportamento e atalhos), Tela e posição (grade 3×3, monitores, fundo e barra superior), Pílula, Abas, IA (intervalo de atualização, restante ou usado, avisos, permissões e um grupo por assistente com o switch Acompanhar, perfis do Claude, hooks e limite diário do Gemini), GitHub (conta, repositórios e de quanto em quanto tempo verificar, alertas e onde avisar), Spotify (conta, app do Spotify e tocar neste computador; depois de conectar, o app do Spotify vai para o fim) e Agenda (Google Agenda e aviso antes da reunião); não há janela de preferências separada. O botão ao lado dela abre o menu de energia (suspender, encerrar sessão, reiniciar e desligar). Durante uma gravação de tela, o cabeçalho mostra Parar gravação. Em Configurações › Abas dá para ocultar cada aba e mudar a ordem delas arrastando pela alça (ou com ↑ ↓ na alça focada); a ilha abre na primeira aba visível. Se todas forem ocultadas, a primeira continua visível.
 
 <p align="center"><img src="docs/configuracoes.png" alt="Configurações dentro da ilha: barra lateral com seções e a seção Geral aberta" width="640"></p>
+
+### Idioma e hora
+
+O Frodo fala inglês, português e espanhol. Em Automático (o padrão), ele usa o idioma do computador, ou inglês se não fala esse idioma. Para trocar, abra Configurações › Geral › Idioma; vale na hora, sem sair da sessão. Wi-Fi, Bluetooth, som e calendário são controles do GNOME: dentro da ilha eles acompanham o idioma do Frodo, e fora dela continuam no do computador. Janelas que o próprio GNOME abre, como a que pede a senha do Wi-Fi, não mudam.
+
+A hora segue o formato de 12 ou 24 horas escolhido em Data e hora, nas Configurações do GNOME, em qualquer idioma.
 
 ## GitHub
 

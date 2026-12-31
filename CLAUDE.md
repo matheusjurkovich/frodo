@@ -57,7 +57,7 @@ Regras decididas na revisão de arquitetura de dezembro de 2026; os guias das pl
 
 ## Commits
 
-Conventional Commits em pt-BR, minúsculos (`fix: calendário volta ao mês atual ao fechar a ilha`), verificados pelo commitlint no hook `commit-msg` do husky. O hook é instalado por `npm ci` em `linux/` e vale para o repositório inteiro.
+Conventional Commits em inglês, minúsculos (`fix: calendar goes back to the current month when the island closes`), verificados pelo commitlint no hook `commit-msg` do husky. O hook é instalado por `npm ci` em `linux/` e vale para o repositório inteiro.
 
 ## Comandos
 
