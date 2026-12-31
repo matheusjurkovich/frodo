@@ -1,0 +1,10 @@
+{
+  "printWidth": 140,
+  "tabWidth": 4,
+  "singleQuote": true,
+  "bracketSpacing": false,
+  "arrowParens": "avoid",
+  "trailingComma": "all",
+  "htmlWhitespaceSensitivity": "ignore",
+  "overrides": [{"files": ["*.json", "*.md"], "options": {"tabWidth": 2}}]
+}

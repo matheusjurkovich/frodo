@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Frodo: uma ilha no topo da sua tela</title>
+        <meta
+            name="description"
+            content="Aprove o que o Claude Code pede, acompanhe suas cotas de IA, seus PRs e sua música numa pílula no topo da tela. Para GNOME 50 e macOS 14."
+        />
+        <meta name="theme-color" content="#fbbf24" />
+        <meta property="og:title" content="Frodo: uma ilha no topo da sua tela" />
+        <meta
+            property="og:description"
+            content="Aprove o que o Claude Code pede, acompanhe suas cotas de IA, seus PRs e sua música numa pílula no topo da tela. Para GNOME 50 e macOS 14."
+        />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://matheusjurkovich.github.io/frodo/" />
+        <meta property="og:image" content="https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/docs/social.png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="canonical" href="https://matheusjurkovich.github.io/frodo/" />
+        <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
+        <link rel="preload" href="fonts/google-sans-flex-display.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="stylesheet" href="css/page.css" />
+        <link rel="stylesheet" href="css/island.css" />
+        <script>
+            const root = document.documentElement;
+            root.classList.add('js');
+            const giveUp = () => root.dataset.ready || root.classList.remove('js');
+            addEventListener('error', giveUp, true);
+            setTimeout(giveUp, 4000);
+        </script>
+        <link rel="modulepreload" href="js/stage.js" />
+        <link rel="modulepreload" href="js/island.js" />
+        <link rel="modulepreload" href="js/player.js" />
+        <link rel="modulepreload" href="js/scenes.js" />
+        <link rel="modulepreload" href="js/spring.js" />
+        <script type="module" src="js/main.js"></script>
+    </head>
+    <body>
+        <main id="track">
+            <div id="stage">
+                <nav>
+                    <a class="brand" href="https://github.com/matheusjurkovich/frodo" aria-label="Frodo no GitHub">
+                        <svg viewBox="0 0 7329 1473" preserveAspectRatio="xMinYMid" aria-hidden="true">
+                            <use href="icons.svg#frodo"></use>
+                        </svg>
+                    </a>
+                    <a href="https://github.com/matheusjurkovich/frodo">GitHub</a>
+                    <a class="cta" href="#instalar">Instalar</a>
+                </nav>
+                <div id="foot">
+                    <p>O Frodo é uma dynamic island para o GNOME e o macOS. Só fala quando há algo para você decidir.</p>
+                    <div id="moments" role="group" aria-label="Momentos"></div>
+                </div>
+                <section class="say" data-ground="ask" data-pill="ask" data-name="Pedido">
+                    <h1>
+                        O Claude quer rodar
+                        <span class="slot">
+                            <span class="pill ui" data-edge="warn" data-label="git push, com os botões Negar e Permitir uma vez">
+                                <span class="disc waiting">
+                                    <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
+                                </span>
+                                <span class="col">
+                                    <code>git push</code>
+                                    <small class="warn">Bash · frodo</small>
+                                </span>
+                                <button class="b no" data-act="deny"><b>Negar</b></button>
+                                <button class="b yes" data-act="allow"><b>Permitir uma vez</b></button>
+                            </span>
+                        </span>
+                        <span class="soft">e&nbsp;espera só a sua resposta.</span>
+                    </h1>
+                </section>
+                <section class="say" data-ground="ok" data-pill="allowed" data-answer="allow">
+                    <h2>
+                        Feito.
+                        <span class="slot">
+                            <span class="pill ui low decision" data-edge="ok" data-label="Permitido uma vez: git push">
+                                <span class="good">
+                                    <svg aria-hidden="true"><use href="icons.svg#check"></use></svg>
+                                </span>
+                                <b>Permitido uma vez</b>
+                                <code class="dim">git push</code>
+                                <small class="dim">frodo</small>
+                            </span>
+                        </span>
+                        <span class="soft">e&nbsp;você nem saiu do editor.</span>
+                    </h2>
+                </section>
+                <section class="say" data-ground="danger" data-pill="denied" data-answer="deny">
+                    <h2>
+                        Tudo bem.
+                        <span class="slot">
+                            <span class="pill ui low decision" data-label="Negado: o Claude vai propor outro caminho">
+                                <span class="bad">
+                                    <svg aria-hidden="true"><use href="icons.svg#close"></use></svg>
+                                </span>
+                                <b>Negado</b>
+                                <small class="dim">o Claude vai propor outro caminho</small>
+                            </span>
+                        </span>
+                        <span class="soft">O&nbsp;comando não roda.</span>
+                    </h2>
+                </section>
+                <section class="say" data-ground="danger" data-pill="conflict" data-name="Conflito">
+                    <h2>
+                        Conflito no PR?
+                        <span class="slot">
+                            <span class="pill ui" data-edge="danger" data-label="frodo#42 está com conflito, com o botão Ver">
+                                <span class="disc danger">
+                                    <svg aria-hidden="true"><use href="icons.svg#pr-conflict"></use></svg>
+                                </span>
+                                <span class="col">
+                                    <b>frodo#42 está com conflito</b>
+                                    <small class="bad">14 arquivos · feat/github → master</small>
+                                </span>
+                                <button class="b go" data-page-link="github"><b>Ver</b></button>
+                            </span>
+                        </span>
+                        <span class="soft">O&nbsp;aviso vem até você.</span>
+                    </h2>
+                </section>
+                <section class="say" data-ground="ok" data-pill="music" data-name="Música">
+                    <h2>
+                        E a trilha sonora?
+                        <span class="slot">
+                            <span class="pill ui" data-label="Noites de Outubro tocando, com o botão de pausar">
+                                <span class="cover small" data-player="cover"><img src="img/capa-1.svg" alt="" /></span>
+                                <span class="col cut song">
+                                    <b data-player="title">Noites de Outubro</b>
+                                    <small class="dim">
+                                        <span data-player="artist">Banda Exemplo</span>
+                                        · Spotify
+                                    </small>
+                                </span>
+                                <span class="eq">
+                                    <i></i>
+                                    <i></i>
+                                    <i></i>
+                                    <i></i>
+                                    <i></i>
+                                </span>
+                                <button class="b icon ctl" data-act="toggle" data-player="toggle" aria-label="Pausar">
+                                    <svg aria-hidden="true"><use href="icons.svg#pause"></use></svg>
+                                </button>
+                            </span>
+                        </span>
+                        <span class="soft">Pausa aqui, sem caçar a aba.</span>
+                    </h2>
+                </section>
+                <section class="say" data-ground="info" data-pill="meeting" data-name="Reunião">
+                    <h2>
+                        Reunião chegando?
+                        <span class="slot">
+                            <span class="pill ui" data-edge="info" data-label="Daily do time em 5 min, com o botão Entrar">
+                                <span class="disc info">
+                                    <svg aria-hidden="true"><use href="icons.svg#calendar"></use></svg>
+                                </span>
+                                <span class="col">
+                                    <b>Daily do time</b>
+                                    <small class="dim">em 5 min · 11:00 – 11:15</small>
+                                </span>
+                                <button class="b go" data-act="join"><b>Entrar</b></button>
+                            </span>
+                        </span>
+                        <span class="soft">e&nbsp;você entra daqui mesmo.</span>
+                    </h2>
+                </section>
+                <section class="say" data-ground="claude" data-pill="quota" data-name="Cotas">
+                    <h2>
+                        Quanto ainda dá para pedir?
+                        <span class="slot">
+                            <span class="pill ui low" data-label="Claude, 38% da janela de 5 horas">
+                                <span class="disc claude">
+                                    <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
+                                </span>
+                                <b>Claude</b>
+                                <span class="bar quota"><i></i></span>
+                                <small>5 h 38%</small>
+                            </span>
+                        </span>
+                        <span class="soft">e&nbsp;sem surpresa.</span>
+                    </h2>
+                </section>
+                <section class="say" data-ground="paper" data-pill="idle" data-name="Silêncio">
+                    <h2>
+                        Nada para decidir?
+                        <span class="slot">
+                            <span class="pill ui low idle" data-label="15:02, bateria e 38% da cota do Claude">
+                                <span class="ring"></span>
+                                <small class="tight">38%</small>
+                                <b>15:02</b>
+                                <em class="dim">Qui, 31 dez</em>
+                                <svg aria-hidden="true"><use href="icons.svg#wifi"></use></svg
+                                ><svg aria-hidden="true"><use href="icons.svg#battery-high"></use></svg>
+                            </span>
+                        </span>
+                        <span class="soft">e&nbsp;silêncio.</span>
+                    </h2>
+                </section>
+                <section class="say open" data-ground="paper" data-page="ia"><h2>Aberta, ela vira uma ilha inteira</h2></section>
+                <section class="say open" data-ground="paper" data-page="github">
+                    <h2>Conflito, revisão e CI numa lista só</h2>
+                    <p class="note">Aba só no Linux. No macOS, a pílula avisa e abre o PR no navegador.</p>
+                </section>
+                <section class="say open" data-ground="paper" data-page="spotify">
+                    <h2>Sua música toca de dentro dela</h2>
+                    <p class="note">Aba só no Linux, com a sua conta Spotify Premium.</p>
+                </section>
+                <section class="say open" data-ground="paper" data-page="geral">
+                    <h2>E ela veste a cor do seu sistema</h2>
+                    <div id="colors" role="group" aria-label="Cor de destaque"></div>
+                </section>
+                <div class="isl ui" id="island">
+                    <div class="row head">
+                        <span class="col">
+                            <b class="title">15:02</b>
+                            <small class="dim wide">Qui, 31 dez</small>
+                        </span>
+                        <span class="row tabs">
+                            <button data-page-link="geral" aria-label="Geral">
+                                <svg aria-hidden="true"><use href="icons.svg#general"></use></svg>
+                                <span class="name"><b>Geral</b></span>
+                            </button>
+                            <button data-page-link="spotify" aria-label="Spotify">
+                                <svg aria-hidden="true"><use href="icons.svg#spotify"></use></svg>
+                                <span class="name"><b>Spotify</b></span>
+                            </button>
+                            <button data-page-link="ia" aria-label="IA">
+                                <svg aria-hidden="true"><use href="icons.svg#sparkle"></use></svg>
+                                <span class="name"><b>IA</b></span>
+                            </button>
+                            <button data-page-link="github" aria-label="GitHub">
+                                <svg aria-hidden="true"><use href="icons.svg#github"></use></svg>
+                                <span class="name"><b>GitHub</b></span>
+                                <small class="count">5</small>
+                            </button>
+                            <span class="wide">
+                                <svg aria-hidden="true"><use href="icons.svg#bell"></use></svg>
+                            </span>
+                            <span class="wide">
+                                <svg aria-hidden="true"><use href="icons.svg#calendar"></use></svg>
+                            </span>
+                            <span class="wide">
+                                <svg aria-hidden="true"><use href="icons.svg#volume"></use></svg>
+                            </span>
+                        </span>
+                        <span class="row wide tools">
+                            <svg aria-hidden="true"><use href="icons.svg#gear"></use></svg>
+                            <span class="bad">
+                                <svg aria-hidden="true"><use href="icons.svg#power"></use></svg>
+                            </span>
+                            <svg aria-hidden="true"><use href="icons.svg#collapse"></use></svg>
+                        </span>
+                    </div>
+                    <div class="pages">
+                        <div class="page" data-page-body="geral">
+                            <div class="cols half">
+                                <div class="col gap">
+                                    <div class="cols half">
+                                        <div class="row quick on">
+                                            <svg aria-hidden="true"><use href="icons.svg#wifi"></use></svg>
+                                            <span class="col">
+                                                <b>Wi-Fi</b>
+                                                <small>Casa</small>
+                                            </span>
+                                        </div>
+                                        <div class="row quick on wide">
+                                            <svg aria-hidden="true"><use href="icons.svg#performance"></use></svg>
+                                            <span class="col">
+                                                <b>Modo de energia</b>
+                                                <small>Desempenho</small>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div class="row quick">
+                                        <svg aria-hidden="true"><use href="icons.svg#bell-off"></use></svg>
+                                        <span class="col">
+                                            <b>Não perturbe</b>
+                                            <small class="dim">Desligado</small>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="card levels">
+                                    <div class="level">
+                                        <div class="row">
+                                            <svg aria-hidden="true"><use href="icons.svg#volume"></use></svg>
+                                            <b>Volume</b>
+                                            <small class="end dim">72%</small>
+                                        </div>
+                                        <div class="slider" style="--at: 72%"></div>
+                                    </div>
+                                    <div class="level">
+                                        <div class="row">
+                                            <svg aria-hidden="true"><use href="icons.svg#mic"></use></svg>
+                                            <b>Microfone</b>
+                                            <small class="end dim">46%</small>
+                                        </div>
+                                        <div class="slider" style="--at: 46%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="card row media">
+                                <span class="cover large" data-player="cover"><img src="img/capa-1.svg" alt="" /></span>
+                                <span class="col grow gap">
+                                    <b data-player="title">Noites de Outubro</b>
+                                    <small class="dim">
+                                        <span data-player="artist">Banda Exemplo</span>
+                                        · Spotify
+                                    </small>
+                                    <div class="row">
+                                        <small class="dim time" data-player="at">2:43</small>
+                                        <span class="bar thin grow"><i data-player="fill"></i></span>
+                                        <small class="dim" data-player="total">3:34</small>
+                                    </div>
+                                </span>
+                                <span class="row controls wide">
+                                    <button class="b icon ghost" data-act="skip" data-step="-1" aria-label="Faixa anterior">
+                                        <svg aria-hidden="true"><use href="icons.svg#previous"></use></svg>
+                                    </button>
+                                    <button class="b icon light big" data-act="toggle" data-player="toggle" aria-label="Pausar">
+                                        <svg aria-hidden="true"><use href="icons.svg#pause"></use></svg>
+                                    </button>
+                                    <button class="b icon ghost" data-act="skip" data-step="1" aria-label="Próxima faixa">
+                                        <svg aria-hidden="true"><use href="icons.svg#next"></use></svg>
+                                    </button>
+                                </span>
+                            </div>
+                            <div class="card wide">
+                                <small class="dim">Atalhos</small>
+                                <div class="shortcuts">
+                                    <div class="shortcut">
+                                        <svg aria-hidden="true"><use href="icons.svg#screenshot"></use></svg>
+                                        <small>Captura de tela</small>
+                                    </div>
+                                    <div class="shortcut">
+                                        <svg aria-hidden="true"><use href="icons.svg#record"></use></svg>
+                                        <small>Gravar tela</small>
+                                    </div>
+                                    <div class="shortcut">
+                                        <svg aria-hidden="true"><use href="icons.svg#mic"></use></svg>
+                                        <small>Silenciar microfone</small>
+                                    </div>
+                                    <div class="shortcut">
+                                        <svg aria-hidden="true"><use href="icons.svg#terminal"></use></svg>
+                                        <small>Terminal</small>
+                                    </div>
+                                    <div class="shortcut">
+                                        <svg aria-hidden="true"><use href="icons.svg#folder"></use></svg>
+                                        <small>Arquivos</small>
+                                    </div>
+                                    <div class="shortcut">
+                                        <svg aria-hidden="true"><use href="icons.svg#lock"></use></svg>
+                                        <small>Bloquear tela</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="page" data-page-body="spotify">
+                            <div class="cols aside">
+                                <div class="card wide">
+                                    <div class="row search">
+                                        <svg aria-hidden="true"><use href="icons.svg#search"></use></svg>
+                                        <em>Pesquisar músicas, artistas, álbuns e playlists</em>
+                                    </div>
+                                    <h3>Suas playlists</h3>
+                                    <div class="playlists">
+                                        <div class="row playlist on">
+                                            <span class="cover medium"><img src="img/capa-1.svg" alt="" /></span>
+                                            <span class="col grow cut">
+                                                <b>Foco sem letra</b>
+                                                <small class="dim">48 faixas</small>
+                                            </span>
+                                            <span class="eq">
+                                                <i></i>
+                                                <i></i>
+                                                <i></i>
+                                                <i></i>
+                                                <i></i>
+                                            </span>
+                                        </div>
+                                        <div class="row playlist">
+                                            <span class="cover medium"><img src="img/capa-2.svg" alt="" /></span>
+                                            <span class="col grow cut">
+                                                <b>Sexta de deploy</b>
+                                                <small class="dim">31 faixas</small>
+                                            </span>
+                                        </div>
+                                        <div class="row playlist">
+                                            <span class="cover medium"><img src="img/capa-3.svg" alt="" /></span>
+                                            <span class="col grow cut">
+                                                <b>Madrugada no terminal</b>
+                                                <small class="dim">64 faixas</small>
+                                            </span>
+                                        </div>
+                                        <div class="row playlist">
+                                            <span class="cover medium"><img src="img/capa-4.svg" alt="" /></span>
+                                            <span class="col grow cut">
+                                                <b>Code review</b>
+                                                <small class="dim">22 faixas</small>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col gap">
+                                    <div class="card now">
+                                        <small class="dim">Tocando agora</small>
+                                        <div class="row">
+                                            <span class="cover huge" data-player="cover"><img src="img/capa-1.svg" alt="" /></span>
+                                            <span class="col grow cut">
+                                                <b class="title" data-player="title">Noites de Outubro</b>
+                                                <em class="dim" data-player="artist">Banda Exemplo</em>
+                                            </span>
+                                        </div>
+                                        <div class="row">
+                                            <small class="dim time" data-player="at">2:43</small>
+                                            <span class="bar thin grow"><i data-player="fill"></i></span>
+                                            <small class="dim" data-player="total">3:34</small>
+                                        </div>
+                                        <div class="row controls">
+                                            <span class="b icon lit">
+                                                <svg aria-hidden="true"><use href="icons.svg#shuffle"></use></svg>
+                                            </span>
+                                            <button class="b icon ghost" data-act="skip" data-step="-1" aria-label="Faixa anterior">
+                                                <svg aria-hidden="true"><use href="icons.svg#previous"></use></svg>
+                                            </button>
+                                            <button class="b icon light big" data-act="toggle" data-player="toggle" aria-label="Pausar">
+                                                <svg aria-hidden="true"><use href="icons.svg#pause"></use></svg>
+                                            </button>
+                                            <button class="b icon ghost" data-act="skip" data-step="1" aria-label="Próxima faixa">
+                                                <svg aria-hidden="true"><use href="icons.svg#next"></use></svg>
+                                            </button>
+                                            <span class="b icon dim">
+                                                <svg aria-hidden="true"><use href="icons.svg#repeat"></use></svg>
+                                            </span>
+                                        </div>
+                                        <div class="row">
+                                            <span class="dim">
+                                                <svg aria-hidden="true"><use href="icons.svg#volume"></use></svg>
+                                            </span>
+                                            <span class="slider grow" style="--at: 64%"></span>
+                                            <small class="dim">64%</small>
+                                        </div>
+                                    </div>
+                                    <div class="card">
+                                        <small class="dim">Tocando em</small>
+                                        <div class="row">
+                                            <svg aria-hidden="true"><use href="icons.svg#monitor"></use></svg>
+                                            <b>Este computador (frodo)</b>
+                                            <span class="end lit">
+                                                <svg aria-hidden="true"><use href="icons.svg#check"></use></svg>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="page" data-page-body="ia">
+                            <div class="card">
+                                <div class="row">
+                                    <h3>Sessões</h3>
+                                    <small class="end dim">2 sessões · 1 aguardando</small>
+                                </div>
+                                <div class="row chips">
+                                    <span class="chip on"><small>Todas 2</small></span>
+                                    <span class="chip"><small>Trabalhando 1</small></span>
+                                    <span class="chip"><small>Aguardando 1</small></span>
+                                    <span class="chip wide"><small>Concluídas 0</small></span>
+                                    <span class="chip wide"><small>Ociosas 0</small></span>
+                                </div>
+                                <div class="item row">
+                                    <span class="dot waiting"></span>
+                                    <span class="tile claude">
+                                        <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
+                                    </span>
+                                    <span class="col grow">
+                                        <b>frodo</b>
+                                        <small class="dim">Claude</small>
+                                        <code>git push</code>
+                                    </span>
+                                    <small class="warn-text wide">Aguardando você</small>
+                                    <span class="b no"><b>Negar</b></span>
+                                    <span class="b full"><b>Permitir uma vez</b></span>
+                                </div>
+                                <div class="item row wide">
+                                    <span class="dot"></span>
+                                    <span class="tile claude">
+                                        <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
+                                    </span>
+                                    <span class="col grow">
+                                        <b>api</b>
+                                        <small class="dim">Claude</small>
+                                        <code>npm run build</code>
+                                    </span>
+                                    <small>Trabalhando</small>
+                                </div>
+                            </div>
+                            <div class="cols thirds">
+                                <div class="row provider">
+                                    <span class="tile claude s">
+                                        <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
+                                    </span>
+                                    <b>Claude</b>
+                                    <small class="dim">5 h 38% · Semana 24%</small>
+                                    <span class="end dim wide">
+                                        <svg aria-hidden="true"><use href="icons.svg#forward"></use></svg>
+                                    </span>
+                                </div>
+                                <div class="row provider">
+                                    <span class="tile codex s">
+                                        <svg aria-hidden="true"><use href="icons.svg#codex"></use></svg>
+                                    </span>
+                                    <b>Codex</b>
+                                    <small class="dim">5 h 42% · Semana 18%</small>
+                                    <span class="end dim wide">
+                                        <svg aria-hidden="true"><use href="icons.svg#forward"></use></svg>
+                                    </span>
+                                </div>
+                                <div class="row provider">
+                                    <span class="tile gemini s">
+                                        <svg aria-hidden="true"><use href="icons.svg#gemini"></use></svg>
+                                    </span>
+                                    <b>Gemini</b>
+                                    <small class="dim">Hoje 21% · Minuto 0%</small>
+                                    <span class="end dim wide">
+                                        <svg aria-hidden="true"><use href="icons.svg#forward"></use></svg>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="page" data-page-body="github">
+                            <div class="card pulls">
+                                <div class="row">
+                                    <h3>Pull requests</h3>
+                                    <small class="end dim">Atualizado agora</small>
+                                </div>
+                                <div class="row chips">
+                                    <span class="chip on"><small>Todos 6</small></span>
+                                    <span class="chip"><small>Conflito 1</small></span>
+                                    <span class="chip"><small>Alterações 1</small></span>
+                                    <span class="chip wide"><small>CI 1</small></span>
+                                    <span class="chip wide"><small>Para revisar 2</small></span>
+                                </div>
+                                <div class="item">
+                                    <div class="row top">
+                                        <span class="tile danger">
+                                            <svg aria-hidden="true"><use href="icons.svg#pr-conflict"></use></svg>
+                                        </span>
+                                        <span class="col grow cut">
+                                            <b>feat: aba do GitHub na ilha</b>
+                                            <small class="dim"><code>frodo#42 · feat/github → master</code></small>
+                                            <small class="dim">
+                                                <span class="tag danger">Conflito</span>
+                                                <span class="wide">
+                                                    <code>+640 −88</code>
+                                                    · 14 arquivos ·
+                                                </span>
+                                                há 13 min
+                                            </small>
+                                        </span>
+                                    </div>
+                                    <div class="fold">
+                                        <div>
+                                            <div class="clash">
+                                                <b>Conflito com master</b>
+                                                <em>A master recebeu 3 commits depois que o PR foi aberto.</em>
+                                                <div class="row">
+                                                    <code class="grow">git fetch origin &amp;&amp; git rebase origin/master</code>
+                                                    <button class="b ctl" data-act="copy"><b>Copiar</b></button>
+                                                </div>
+                                            </div>
+                                            <div class="row">
+                                                <span class="b go"><b>Ver conflitos no GitHub</b></span>
+                                                <span class="b ctl wide"><b>Silenciar alertas deste PR</b></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="item">
+                                    <div class="row top">
+                                        <span class="tile waiting">
+                                            <svg aria-hidden="true"><use href="icons.svg#pr-changes"></use></svg>
+                                        </span>
+                                        <span class="col grow cut">
+                                            <b>fix: kanban perde a ordem ao arrastar</b>
+                                            <small class="dim"><code>flux-web#318 · fix/kanban-order → main</code></small>
+                                            <small class="dim">
+                                                <span class="tag waiting">Alterações pedidas</span>
+                                                <span class="wide">
+                                                    <code>+96 −31</code>
+                                                    · 4 arquivos ·
+                                                </span>
+                                                há 2 h
+                                            </small>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div class="item">
+                                    <div class="row top">
+                                        <span class="tile danger">
+                                            <svg aria-hidden="true"><use href="icons.svg#pr-ci"></use></svg>
+                                        </span>
+                                        <span class="col grow cut">
+                                            <b>feat: limite de requisições por conta</b>
+                                            <small class="dim"><code>api#905 · feat/rate-limit → main</code></small>
+                                            <small class="dim">
+                                                <span class="tag danger">CI falhou</span>
+                                                <span class="wide">
+                                                    <code>+312 −40</code>
+                                                    · 9 arquivos ·
+                                                </span>
+                                                há 26 min
+                                            </small>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <section id="instalar" tabindex="-1" data-ground="paper">
+                    <div class="mark">
+                        <svg viewBox="0 0 7329 1473" preserveAspectRatio="xMinYMid" aria-hidden="true">
+                            <use href="icons.svg#frodo"></use>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2>Uma linha e a ilha é sua</h2>
+                        <div class="run">
+                            <code>curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh</code>
+                            <button data-act="copy">Copiar</button>
+                        </div>
+                        <div class="needs">
+                            <p>
+                                <b>Linux.</b>
+                                Precisa do GNOME Shell 50 no Wayland. Depois do comando, saia e entre na sessão.
+                            </p>
+                            <p>
+                                <b>macOS.</b>
+                                Precisa do macOS 14 ou mais novo.
+                                <a href="https://github.com/matheusjurkovich/frodo/releases/download/macos-v1.4.0/Frodo-1.4.0.dmg">
+                                    Baixe o Frodo 1.4.0
+                                </a>
+                                e arraste para Aplicativos. O macOS bloqueia a primeira abertura: no 14, clique com o botão direito e
+                                escolha Abrir; do 15 em diante, tente abrir e depois libere em Ajustes do Sistema › Privacidade e Segurança.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+                <template id="joining">
+                    <span class="pill ui low" data-label="Abrindo a Daily do time">
+                        <span class="disc ok">
+                            <svg aria-hidden="true"><use href="icons.svg#check"></use></svg>
+                        </span>
+                        <b>Abrindo a Daily do time</b>
+                    </span>
+                </template>
+            </div>
+        </main>
+    </body>
+</html>

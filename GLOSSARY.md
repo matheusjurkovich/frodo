@@ -157,6 +157,16 @@ _Avoid_: evento, compromisso
 **Empréstimo** (`ActorLoan`):
 Uso, dentro da ilha, de um controle nativo do sistema, devolvido ao lugar original quando a ilha fecha.
 
+## O site
+
+**Cena** (`scene`):
+Um momento da landing page: uma frase com a sua pílula, uma aba da ilha aberta ou a instalação. A rolagem escolhe a cena.
+_Avoid_: seção, slide
+
+**Forma** (`shape`):
+O corpo preto único que passa de cena em cena e recebe a pílula, a ilha aberta ou a instalação.
+_Avoid_: card, container
+
 ## Ambiguidades abertas
 
 - **"Claude" nomeia coisas dos três assistentes.** `ClaudeSessions`, as atividades `claude-permission`, `claude-waiting` e `claude-working`, a aba `claude` (rótulo "IA") e o próprio `claude-session.sh` servem também ao Codex e ao Gemini. Termo de domínio: **Sessão**, **Pedido de permissão** e aba **IA**; "Claude" só para o que é só do Claude (perfis, cota pela API OAuth).

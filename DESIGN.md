@@ -526,6 +526,24 @@ Enquanto uma aba carrega, linhas com a forma do conteúdo final ocupam o lugar c
 capa da linha) e duas barras de 10px, uma curta. Blocos em `overlay-subtle`, raio `thumb` (bloco quadrado com o raio do tile
 do tamanho dele). A coluna pulsa a opacidade só enquanto está visível; com animações desligadas, fica parada.
 
+## Site
+
+A landing page (`site/`) mostra a pílula e a ilha com os tokens acima, sem exceção. O que é só da página:
+
+- **Fonte:** Google Sans Flex com `ROND` 100, em dois arquivos de peso fixo: 480 com `opsz` 120 para frases e títulos, 440 com `opsz` 17
+  para o resto. O letreiro "Frodo" é um desenho (`site/icons/frodo.svg`): peso 620, `wdth` 130. Ubuntu continua dentro da ilha.
+- **Fundo das cenas:** a cor do estado mostrado. Pedido `#fbbf24`, conflito `#fca5a5`, música e permitido `#86efac`, reunião `#8ab4f8`,
+  cotas `#e88f70` (o Claude mais claro, para o texto preto passar de 4,5:1) e papel `#f1f1f3`.
+- **Tom fundo de cada cena**, usado só na sombra da forma e no canto de baixo do fundo: `#8a4b00`, `#8f1d2c`, `#0c6b52`, `#28409c`,
+  `#83280f` e `#3f3f46`, na mesma ordem.
+- **Texto em dois tons:** a primeira parte da frase em `island`, a segunda na mesma cor a 62%.
+- **Movimento:** a forma quica só quando vira pílula (rigidez 190, amortecimento 19); para ilha aberta e instalação, 130 e 23, sem passar
+  do alvo. O fundo novo se espalha a partir da forma.
+- **Seletor de cor:** o `accent` de exemplo e as outras cores de destaque do GNOME: azul `#3584e4`, turquesa `#2190a4`, verde `#3a944a`,
+  amarelo `#c88800`, vermelho `#e62d42`, rosa `#d56199`, roxo `#9141ac` e ardósia `#6f8396`. Texto sobre elas em `island`, menos no
+  laranja e no roxo, que levam `white`.
+- **Profundidade da forma:** além da borda da família do estado, uma sombra tingida pelo tom fundo da cena e 1px de brilho no topo.
+
 ## Do's and Don'ts
 
 **Faça**
