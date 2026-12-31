@@ -97,7 +97,7 @@ struct HookIntegrationTests {
         #expect(service.decide(request, .deny))
         let output = await Task.detached { run.finish() }.value
         #expect(output.contains(#""behavior":"deny""#))
-        #expect(output.contains("Negado pela ilha do Frodo."))
+        #expect(output.contains("Denied from the Frodo island."))
     }
 
     @Test("com o app fechado o hook não espera e não responde")
