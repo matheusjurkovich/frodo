@@ -1,3 +1,5 @@
+import GLib from 'gi://GLib';
+import System from 'system';
 import {inLanguage} from '../../tests/fixtures.js';
 import {
     capitalize,
@@ -156,6 +158,24 @@ describe('formats per language', () => {
         setHour12(false);
         expect(inLanguage('en', () => formatClock(afternoon))).toBe('15:42');
         expect(formatHour(9)).toBe('09h');
+    });
+
+    it('keeps the 12 hour clock right after the computer changes time zone', () => {
+        const zone = GLib.getenv('TZ');
+        const moment = Date.UTC(2026, 11, 31, 18, 42, 7);
+        const inZone = (name: string | null): string[] => {
+            if (name === null) GLib.unsetenv('TZ');
+            else GLib.setenv('TZ', name, true);
+            System.clearDateCaches();
+            return [formatClock(new Date(moment), true), formatHour(14)];
+        };
+        setHour12(true);
+        try {
+            expect(inZone('America/Sao_Paulo')).toEqual(['3:42:07 PM', '2 PM']);
+            expect(inZone('Europe/Lisbon')).toEqual(['6:42:07 PM', '2 PM']);
+        } finally {
+            inZone(zone);
+        }
     });
 
     it('groups and splits numbers per language', () => {
