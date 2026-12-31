@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.9.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.8.1...linux-v1.9.0) (2026-12-31)
+
+
+### Novidades
+
+* botão para remover o hook dos assistentes ([1d1a241](https://github.com/matheusjurkovich/frodo/commit/1d1a241712a2fae5d86d6bf83a2eff4d9667ee8b))
+* pacote pronto para a revisão do extensions.gnome.org ([1525747](https://github.com/matheusjurkovich/frodo/commit/152574749f3760afb66397b604a626804f096caf))
+* player do spotify só baixa versão nova quando você clica em atualizar ([b4e7482](https://github.com/matheusjurkovich/frodo/commit/b4e748201ea7ed83ffd4a4b1ffe53e690c4cd6d4))
+
+
+### Correções
+
+* player do spotify lê e grava arquivos sem travar o shell ([c2b6258](https://github.com/matheusjurkovich/frodo/commit/c2b625857068cf6c16df4e801754e5d4c1b7a1d7))
+* spotify desconectado no meio do carregamento não volta como conectado ([62230ce](https://github.com/matheusjurkovich/frodo/commit/62230ce863f618548bf4dcd57b9d0b94c236fb98))
+
 ## [1.8.1](https://github.com/matheusjurkovich/frodo/compare/linux-v1.8.0...linux-v1.8.1) (2026-12-31)
 
 
