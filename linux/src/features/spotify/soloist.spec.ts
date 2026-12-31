@@ -4,9 +4,9 @@ import {
     controlMessages,
     hasSession,
     idleExpired,
+    isExpired,
     keepLines,
     lineEvent,
-    needsUpdate,
     recentExits,
     recordExit,
     runArgs,
@@ -45,12 +45,12 @@ describe('soloist', () => {
         expect(buildDate('soloist 2.0.0.5')).toBeNull();
     });
 
-    it('pede build novo a 7 dias de expirar', () => {
+    it('build expira 90 dias depois de feito', () => {
         const built = Date.UTC(2026, 11, 4);
         const day = 86_400_000;
-        expect(needsUpdate(VERSION, built + 82 * day)).toBeFalse();
-        expect(needsUpdate(VERSION, built + 83 * day)).toBeTrue();
-        expect(needsUpdate(null, built + 200 * day)).toBeFalse();
+        expect(isExpired(VERSION, built + 89 * day)).toBeFalse();
+        expect(isExpired(VERSION, built + 90 * day)).toBeTrue();
+        expect(isExpired(null, built + 200 * day)).toBeFalse();
     });
 
     it('reconhece login, pareamento e tocando/pausado no log', () => {

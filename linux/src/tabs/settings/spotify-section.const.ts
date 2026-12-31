@@ -24,8 +24,11 @@ export const DISCONNECT_QUESTION =
 
 export const REMOVE_QUESTION = 'Remover o player? O programa, a chave e o pareamento dele são apagados deste computador.';
 
-export const PLAYER_NOTE =
-    'O player é o Spotify Soloist, o cliente oficial do Spotify sem janela: uns 30 MB parado e 50 MB tocando. O frodo baixa do servidor do Spotify e troca a versão sozinho antes de ela expirar (a cada 90 dias). A chave é sua: crie em developer.spotify.com/dashboard/soloist com a conta Premium.';
+export const PLAYER_NOTE = [
+    'O player é o Spotify Soloist, o cliente oficial do Spotify sem janela: uns 30 MB parado e 50 MB tocando.',
+    'O frodo só baixa do servidor do Spotify quando você toca em Instalar ou Atualizar; cada versão expira em 90 dias.',
+    'A chave é sua: crie em developer.spotify.com/dashboard/soloist com a conta Premium.',
+].join(' ');
 
 export const KEY_HINTS = {
     empty: 'Cole a chave do Soloist e salve. Ela fica só neste computador.',

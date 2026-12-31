@@ -289,12 +289,16 @@ describe('SoloistService', () => {
         expect(created.status).toBe('no-key');
     });
 
-    it('build perto de expirar é trocado antes de ligar', async () => {
+    it('build expirado não liga nem baixa sozinho: espera o Atualizar', async () => {
         const created = paired();
         host.version = 'soloist 2.0.0.5 build 1 (20260901) (g) (linux/x86_64)';
+        expect(await created.start()).toBeFalse();
+        expect(created.status).toBe('expired');
+        expect(host.installs).toBe(0);
+        expect(host.spawned).toEqual([]);
+        expect(await created.install()).toBeTrue();
+        expect(created.status).toBe('ready');
         expect(await created.start()).toBeTrue();
-        expect(host.installs).toBe(1);
-        expect(host.spawned.length).toBe(1);
     });
 
     it('build expirado sai com código 10 e pede atualização', async () => {

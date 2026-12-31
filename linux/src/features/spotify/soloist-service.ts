@@ -18,9 +18,9 @@ import {
     assetUrl,
     controlMessages,
     idleExpired,
+    isExpired,
     keepLines,
     lineEvent,
-    needsUpdate,
     recentExits,
     recordExit,
     runArgs,
@@ -155,7 +155,10 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         if (this.#gone()) return false;
         if (this.#child !== null) return true;
         if (this.#stopping !== null) await this.#stopping;
-        if (this.#host.ownBinary() && needsUpdate(this.#host.installedVersion(), this.#now()) && !(await this.install())) return false;
+        if (isExpired(this.#host.installedVersion(), this.#now())) {
+            this.#set('expired', EXPIRED);
+            return false;
+        }
         const binary = this.#host.binary();
         if (binary === null || !this.#host.hasApiKey()) {
             this.#set(this.#idleStatus());
