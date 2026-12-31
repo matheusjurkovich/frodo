@@ -93,7 +93,7 @@ src/
   shared/                 textos da UI por idioma (i18n/), Emitter, Disposables, Timer, formatação, geometria, curva de mola, leitura de arquivo, nível,
                           contrato da ilha para as abas (island-handle.types.ts), lançador de terminal e shell-internals.ts
     ui/                   componentes St: botões, cards, layout, anel, barra de segmentos, ícones, empréstimo de ator,
-                          movimento (motion.ts), aviso de falha das abas
+                          movimento (motion.ts e motion-scale.ts, que segue o Movimento reduzido do GNOME), aviso de falha das abas
   types/                  declarações que faltam nos tipos @girs
   **/<módulo>.const.ts    constantes do módulo (NOME_EM_MAIÚSCULA), ao lado dele
   **/<módulo>.types.ts    tipos e interfaces do módulo, ao lado dele

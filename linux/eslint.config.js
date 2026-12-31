@@ -35,6 +35,10 @@ const inCatalog = [
 ];
 const constantHere = [constant, 'Constante do módulo vai para <módulo>.const.ts.'];
 const typeHere = [typeDeclaration, 'Tipo do módulo vai para <módulo>.types.ts.'];
+const pacedEase = [
+    "CallExpression[callee.property.name=/^ease(_property)?$/]:not(:has(> CallExpression.arguments[callee.name='paced']))",
+    'Animação passa por paced() (shared/ui/motion-scale.ts), que segue o "Movimento reduzido" do GNOME.',
+];
 const constFile = [
     [typeDeclaration, 'Tipo vai para <módulo>.types.ts.'],
     [behavior, '<módulo>.const.ts só guarda constantes.'],
@@ -106,6 +110,7 @@ export default tseslint.config(
         ['src/shared/i18n/**', 'src/**/*.const.ts', 'src/**/*.types.ts', 'src/**/*.spec.ts', 'src/**/*.d.ts'],
         constantHere,
         typeHere,
+        pacedEase,
         ...inCatalog,
     ),
     syntax(['src/shared/i18n/*.ts'], ['src/**/*.const.ts', 'src/**/*.types.ts', 'src/**/*.spec.ts'], constantHere, typeHere),

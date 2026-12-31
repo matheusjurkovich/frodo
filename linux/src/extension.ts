@@ -10,11 +10,12 @@ import {createServices} from './app/services.js';
 import type {FrodoServices} from './app/services.types.js';
 import {TopBarVisibility} from './app/top-bar-visibility.js';
 import {FrodoSettings} from './settings/frodo-settings.js';
-import {INTERFACE_SCHEMA} from './shared/desktop-interface.const.js';
+import {A11Y_INTERFACE_SCHEMA, INTERFACE_SCHEMA} from './shared/desktop-interface.const.js';
 import {Disposables} from './shared/disposables.js';
 import {Timer} from './shared/timer.js';
 import {isScreenLocked, onSessionModeChanged, showOsd} from './shared/shell-internals.js';
 import {frodoIcon, setIconsDirectory} from './shared/ui/icons.js';
+import {setMotionSettings} from './shared/ui/motion-scale.js';
 import {shownRequest} from './pill/shown-request.js';
 import {TOGGLE_KEYBINDING, CLAUDE_KEYBINDING, ALLOW_KEYBINDING, DENY_KEYBINDING, PILL_MODE_KEYBINDING} from './extension.const.js';
 import {t} from './shared/i18n/i18n.js';
@@ -46,6 +47,10 @@ export default class FrodoExtension extends Extension {
         setIconsDirectory(`${this.path}/icons`, GLib.build_filenamev([GLib.get_user_data_dir(), 'frodo', 'icons']));
         disposables.add(() => {
             setIconsDirectory(null);
+        });
+        setMotionSettings(new Gio.Settings({schema_id: A11Y_INTERFACE_SCHEMA}));
+        disposables.add(() => {
+            setMotionSettings(null);
         });
 
         const settings = new FrodoSettings(this.getSettings());

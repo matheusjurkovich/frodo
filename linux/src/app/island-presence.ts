@@ -3,6 +3,7 @@ import {onWindowCoverChanged, windowCover} from '../shared/shell-internals.js';
 import {Disposables} from '../shared/disposables.js';
 import {PILL_SOFT_SPRING, PILL_SPRING} from '../shared/spring.const.js';
 import {springEase} from '../shared/ui/motion.js';
+import {paced} from '../shared/ui/motion-scale.js';
 import {pillCover, tongueVisible} from './island-cover.js';
 import {PeekCycle} from './peek-cycle.js';
 import {FADE_IN_MS} from './island-presence.const.js';
@@ -148,14 +149,16 @@ export class IslandPresence {
         const [, tongueHeight] = tongue.get_preferred_height(tongueWidth);
         if (!wanted) {
             springEase(pill, {width: tongueWidth, height: tongueHeight}, PILL_SOFT_SPRING);
-            pill.ease({
-                opacity: 0,
-                duration: PILL_SOFT_SPRING.ms,
-                mode: Clutter.AnimationMode.EASE_IN_QUAD,
-                onStopped: () => {
-                    this.finishConceal();
-                },
-            });
+            pill.ease(
+                paced({
+                    opacity: 0,
+                    duration: PILL_SOFT_SPRING.ms,
+                    mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                    onStopped: () => {
+                        this.finishConceal();
+                    },
+                }),
+            );
             return;
         }
         const shown = pill.visible;
@@ -171,6 +174,6 @@ export class IslandPresence {
         springEase(pill, {width, height}, PILL_SPRING, () => {
             pill.set_size(-1, -1);
         });
-        pill.ease({opacity: 255, duration: FADE_IN_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        pill.ease(paced({opacity: 255, duration: FADE_IN_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
     }
 }

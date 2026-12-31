@@ -4,6 +4,7 @@ import {Disposables} from '../disposables.js';
 import {column, row} from './layout.js';
 import {whileMapped} from './lifecycle.js';
 import type {Component} from './lifecycle.types.js';
+import {paced} from './motion-scale.js';
 import {PULSE_MS, PULSE_OPACITY} from './skeleton.const.js';
 import {t} from '../i18n/i18n.js';
 
@@ -35,14 +36,15 @@ export class Skeleton implements Component {
             whileMapped(
                 this.actor,
                 () => {
-                    if (!St.Settings.get().enable_animations) return;
-                    this.actor.ease({
-                        opacity: PULSE_OPACITY,
-                        duration: PULSE_MS,
-                        mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
-                        repeatCount: -1,
-                        autoReverse: true,
-                    });
+                    this.actor.ease(
+                        paced({
+                            opacity: PULSE_OPACITY,
+                            duration: PULSE_MS,
+                            mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+                            repeatCount: -1,
+                            autoReverse: true,
+                        }),
+                    );
                 },
                 () => {
                     this.actor.remove_transition('opacity');

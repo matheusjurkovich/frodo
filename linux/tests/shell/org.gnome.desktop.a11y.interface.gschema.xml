@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.desktop.GDesktopReducedMotion">
+    <value nick="no-preference" value="0"/>
+    <value nick="reduce" value="1"/>
+  </enum>
+  <schema id="org.gnome.desktop.a11y.interface" path="/org/gnome/desktop/a11y/interface/">
+    <key name="reduced-motion" enum="org.gnome.desktop.GDesktopReducedMotion">
+      <default>'no-preference'</default>
+    </key>
+  </schema>
+</schemalist>

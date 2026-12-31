@@ -1,6 +1,6 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
-import St from 'gi://St';
+import type St from 'gi://St';
 import {fitInside} from '../geometry.js';
 import {springProgress} from '../spring.js';
 import {FIRM_SPRING, SPRING} from '../spring.const.js';
@@ -27,6 +27,7 @@ import {
     FOLLOW_SAMPLE_FRAMES,
     SPIN_MS,
 } from './motion.const.js';
+import {motionScale, paced} from './motion-scale.js';
 import type {SpringProps, Axes, Axis} from './motion.types.js';
 
 function snakeCase(name: string): string {
@@ -54,8 +55,7 @@ function readNumber(actor: Clutter.Actor, field: string): number {
 }
 
 export function springEase(actor: Clutter.Actor, props: SpringProps, spring: Spring, onComplete?: () => void): void {
-    const settings = St.Settings.get();
-    const scale = settings.enable_animations ? settings.slow_down_factor : 0;
+    const scale = motionScale();
     const duration = Math.round(spring.ms * scale);
     const delay = Math.round((props.delay ?? 0) * scale);
     const targets = Object.entries(props)
@@ -156,7 +156,7 @@ export function settle(actor: Clutter.Actor): void {
 }
 
 export function spin(actor: Clutter.Actor): () => void {
-    if (!St.Settings.get().enable_animations) return () => undefined;
+    if (motionScale() === 0) return () => undefined;
     actor.remove_transition(ROTATION);
     actor.set_pivot_point(0.5, 0.5);
     actor.rotation_angle_z = 0;
@@ -173,13 +173,17 @@ export function spin(actor: Clutter.Actor): () => void {
         const angle = actor.rotation_angle_z % 360;
         actor.remove_transition(ROTATION);
         actor.rotation_angle_z = angle;
-        actor.ease_property(ROTATION, 360, {
-            duration: Math.round(((360 - angle) / 360) * SPIN_MS),
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onStopped: () => {
-                actor.rotation_angle_z = 0;
-            },
-        });
+        actor.ease_property(
+            ROTATION,
+            360,
+            paced({
+                duration: Math.round(((360 - angle) / 360) * SPIN_MS),
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                onStopped: () => {
+                    actor.rotation_angle_z = 0;
+                },
+            }),
+        );
     };
 }
 
@@ -190,14 +194,16 @@ export function fadeOut(actor: Clutter.Actor, onGone: () => void): void {
     }
     actor.remove_all_transitions();
     actor.set_pivot_point(0.5, 0.5);
-    actor.ease({
-        opacity: 0,
-        scaleX: FADE_OUT_SCALE,
-        scaleY: FADE_OUT_SCALE,
-        duration: FADE_OUT_MS,
-        mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        onComplete: onGone,
-    });
+    actor.ease(
+        paced({
+            opacity: 0,
+            scaleX: FADE_OUT_SCALE,
+            scaleY: FADE_OUT_SCALE,
+            duration: FADE_OUT_MS,
+            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: onGone,
+        }),
+    );
 }
 
 export function fadeIn(actor: Clutter.Actor): void {
@@ -208,7 +214,7 @@ export function fadeIn(actor: Clutter.Actor): void {
     actor.remove_all_transitions();
     actor.set_pivot_point(0.5, 0.5);
     actor.set({opacity: 0, scale_x: FADE_IN_SCALE, scale_y: FADE_IN_SCALE});
-    actor.ease({opacity: 255, duration: FADE_IN_MS, delay: FADE_IN_DELAY_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    actor.ease(paced({opacity: 255, duration: FADE_IN_MS, delay: FADE_IN_DELAY_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
     springEase(actor, {scaleX: 1, scaleY: 1, delay: ZOOM_DELAY_MS}, FIRM_SPRING);
 }
 
@@ -218,7 +224,7 @@ export function slideOut(actor: Clutter.Actor, direction: 1 | -1, onGone: () => 
         return;
     }
     springEase(actor, {translationX: -direction * SLIDE_PX}, SPRING);
-    actor.ease({opacity: 0, duration: SLIDE_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onComplete: onGone});
+    actor.ease(paced({opacity: 0, duration: SLIDE_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onComplete: onGone}));
 }
 
 export function slideIn(actor: Clutter.Actor, direction: 1 | -1): void {
@@ -229,7 +235,7 @@ export function slideIn(actor: Clutter.Actor, direction: 1 | -1): void {
     actor.remove_all_transitions();
     actor.set({translation_x: direction * SLIDE_PX, opacity: 0});
     springEase(actor, {translationX: 0}, SPRING);
-    actor.ease({opacity: 255, duration: SLIDE_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    actor.ease(paced({opacity: 255, duration: SLIDE_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
 }
 
 function naturalHeight(actor: St.Widget, width: number): number {
@@ -282,7 +288,7 @@ export function swap(actor: St.Widget, direction: 1 | -1, change: () => void, ax
         actor.translation_y = offset;
         springEase(actor, {translationY: 0}, SPRING, release);
     }
-    actor.ease({opacity: 255, duration: SLIDE_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    actor.ease(paced({opacity: 255, duration: SLIDE_FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
     follow(actor, from);
 }
 
@@ -307,7 +313,7 @@ export function reveal(actor: St.Widget, show: boolean, onDone?: () => void): vo
             actor.set({height: -1, clip_to_allocation: false, opacity: 255});
             onDone?.();
         });
-        actor.ease({opacity: 0, duration: REVEAL_OUT_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        actor.ease(paced({opacity: 0, duration: REVEAL_OUT_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
         return;
     }
     const hidden = !actor.visible;
@@ -321,5 +327,5 @@ export function reveal(actor: St.Widget, show: boolean, onDone?: () => void): vo
     }
     if (hidden) actor.opacity = 0;
     follow(actor, from, onDone);
-    actor.ease({opacity: 255, duration: REVEAL_IN_MS, delay: REVEAL_IN_DELAY_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+    actor.ease(paced({opacity: 255, duration: REVEAL_IN_MS, delay: REVEAL_IN_DELAY_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
 }

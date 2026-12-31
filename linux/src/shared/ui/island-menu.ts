@@ -1,9 +1,21 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
+import {PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import type {Disposables} from '../disposables.js';
 import type {IslandHandle} from '../island-handle.types.js';
+import {motionScale} from './motion-scale.js';
+
+class IslandMenu extends PopupMenu.PopupMenu {
+    override open(animate?: PopupAnimation): void {
+        super.open(motionScale() === 0 ? PopupAnimation.NONE : animate);
+    }
+
+    override close(animate?: PopupAnimation): void {
+        super.close(motionScale() === 0 ? PopupAnimation.NONE : animate);
+    }
+}
 
 export function islandMenu(
     island: IslandHandle,
@@ -20,7 +32,7 @@ export function islandMenu(
             return Clutter.EVENT_STOP;
         }),
     );
-    const menu = new PopupMenu.PopupMenu(source, alignment, St.Side.TOP);
+    const menu = new IslandMenu(source, alignment, St.Side.TOP);
     menu.setSourceAlignment(alignment);
     for (const styleClass of styleClasses) menu.box.add_style_class_name(styleClass);
     new PopupMenu.PopupMenuManager(source).addMenu(menu);

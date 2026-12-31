@@ -4,6 +4,7 @@ import St from 'gi://St';
 import {formatClock} from '../shared/format.js';
 import {column, label} from '../shared/ui/layout.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
+import {paced} from '../shared/ui/motion-scale.js';
 
 export class PeekView implements Component {
     readonly actor = column('frodo-pill-peek');
@@ -26,7 +27,7 @@ export class PeekView implements Component {
         this.#bar.scale_x = 1;
         this.actor.show();
         const run = (): void => {
-            this.#bar.ease({scaleX: 0, duration: seconds * 1000, mode: Clutter.AnimationMode.LINEAR});
+            this.#bar.ease(paced({scaleX: 0, duration: seconds * 1000, mode: Clutter.AnimationMode.LINEAR}));
         };
         if (this.#bar.mapped) {
             run();

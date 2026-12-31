@@ -524,7 +524,7 @@ resolve ali mesmo; o outro é `control`. Padding 48px 24px 56px e 12px entre fil
 
 Enquanto uma aba carrega, linhas com a forma do conteúdo final ocupam o lugar com a mesma altura: bloco quadrado (o ícone ou a
 capa da linha) e duas barras de 10px, uma curta. Blocos em `overlay-subtle`, raio `thumb` (bloco quadrado com o raio do tile
-do tamanho dele). A coluna pulsa a opacidade só enquanto está visível; com animações desligadas, fica parada.
+do tamanho dele). A coluna pulsa a opacidade só enquanto está visível; com animações desligadas ou Movimento reduzido, fica parada.
 
 ## Site
 
