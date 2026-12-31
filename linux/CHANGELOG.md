@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.10.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.9.0...linux-v1.10.0) (2026-12-31)
+
+
+### Features
+
+* borrowed gnome controls speak the chosen language ([93079b0](https://github.com/matheusjurkovich/frodo/commit/93079b0c77cca57ccd5f6d6a8cbbbb399b61bd13))
+* dates, numbers and clock follow the language and the gnome clock format ([098215a](https://github.com/matheusjurkovich/frodo/commit/098215ad6a764d3354472957b3c9d33c413db0e9))
+* japanese, german, french and korean ([54f58f6](https://github.com/matheusjurkovich/frodo/commit/54f58f6a7b156181d541f96d082176cb1d37267e))
+* language picker in general settings ([4664cc7](https://github.com/matheusjurkovich/frodo/commit/4664cc77ada546426b7f05c3bd297819fff8a791))
+* language setting applied live without restarting services ([6fe87f4](https://github.com/matheusjurkovich/frodo/commit/6fe87f4be0af777782f349b5030bd08ccaad94ae))
+* pill, header and notifications in the chosen language ([5142851](https://github.com/matheusjurkovich/frodo/commit/51428516bce1d333d6a78eae9de6a65dba199038))
+* quota and session texts in the chosen language ([81c058f](https://github.com/matheusjurkovich/frodo/commit/81c058f562538e79cdf31e3cfa6b200c5a0b37f5))
+* service messages in the chosen language ([295725e](https://github.com/matheusjurkovich/frodo/commit/295725e7c0946c48a9c6849b98a31752778ea3d3))
+* settings in the chosen language ([70f34e7](https://github.com/matheusjurkovich/frodo/commit/70f34e718a6af0f9dc365847df68c132a9346340))
+* tabs in the chosen language ([a58cffd](https://github.com/matheusjurkovich/frodo/commit/a58cffdf3dcaf34735f453a734b46133bb737dd3))
+* typed catalog and language choice ([6b31399](https://github.com/matheusjurkovich/frodo/commit/6b31399c46f3b6ebebfac1d0211944ff46d68b30))
+
+
+### Bug fixes
+
+* 12 hour clock stays right after a time zone change ([520567f](https://github.com/matheusjurkovich/frodo/commit/520567fa2b51c565b39ce3e02e9b15a764b29312))
+* deny message from the hook in english ([73ebeae](https://github.com/matheusjurkovich/frodo/commit/73ebeae1894e129c2daf8bc2ad7396b13a0a2ab6))
+* event and network names stay as written in borrowed controls ([e2aa480](https://github.com/matheusjurkovich/frodo/commit/e2aa480de838b33c66f4c4d26cd2dbc34e3d6dd1))
+* package check counts characters, not bytes ([0d69eed](https://github.com/matheusjurkovich/frodo/commit/0d69eed5dd736cc4782317a071e6834ad996ddcd))
+* sound buttons follow the chosen language and two shorter texts ([4c091b5](https://github.com/matheusjurkovich/frodo/commit/4c091b55dfe2685f3c02af17a4e2742d7c48aebb))
+
 ## [1.9.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.8.1...linux-v1.9.0) (2026-12-31)
 
 
