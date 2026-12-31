@@ -1,7 +1,7 @@
 {
   "uuid": "frodo@matheusjurkovich.github.io",
   "name": "Frodo",
-  "description": "Dynamic island leve no topo da tela: hora, bateria, RAM, uso do Claude Code, notificações, bandeja e controles rápidos.",
+  "description": "Dynamic island para o GNOME Shell: aprove pedidos do Claude Code e do Codex, veja cotas de IA e controle o sistema pela pílula.",
   "shell-version": ["50"],
   "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.gnome.shell.extensions.frodo",
