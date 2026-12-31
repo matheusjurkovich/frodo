@@ -347,6 +347,44 @@ struct ActivityFeedTests {
         #expect(h.workingStep == "Edit c.ts")
     }
 
+    @Test("abrir a ilha durante um passo não esconde os passos seguintes da sessão")
+    func openingDuringAStepKeepsTheNextSteps() {
+        let h = Harness()
+        defer { h.feed.destroy() }
+        h.sessions.set([h.session("a", .working, step: "Bash git push", tool: "Bash")])
+        #expect(h.workingStep == "Bash git push")
+        h.feed.cancelTransient()
+        #expect(h.feed.current == nil)
+        h.advance(11)
+        h.sessions.set([h.session("a", .working, step: "Bash npm run build", tool: "Bash")])
+        #expect(h.workingStep == "Bash npm run build")
+    }
+
+    @Test("passo que começou dentro dos 10 s não aparece depois de abrir a ilha")
+    func openingKeepsStepsOfTheQuietWindowHidden() {
+        let h = Harness()
+        defer { h.feed.destroy() }
+        h.sessions.set([h.session("a", .working, step: "Edit a.ts", tool: "Edit")])
+        h.advance(1)
+        h.sessions.set([h.session("a", .working, step: "Edit b.ts", tool: "Edit")])
+        h.feed.cancelTransient()
+        h.advance(11)
+        h.sessions.set([h.session("a", .working, step: "Edit b.ts", tool: "Edit")])
+        #expect(h.feed.current == nil)
+    }
+
+    @Test("passo interrompido pela permissão não volta no lugar do passo atual")
+    func stepInterruptedByPermissionDoesNotReplaceTheCurrentOne() {
+        let h = Harness()
+        defer { h.feed.destroy() }
+        h.sessions.set([h.session("a", .working, step: "Bash npm ci", tool: "Bash")])
+        h.sessions.set([h.session("a", .waiting)], pending: [request("a", "r1", since: 10)])
+        #expect(h.permissionKey == "a.r1")
+        h.advance(11)
+        h.sessions.set([h.session("a", .working, step: "Edit a.ts", tool: "Edit")])
+        #expect(h.workingStep == "Edit a.ts")
+    }
+
     @Test("passo de outra sessão substitui o que está na pílula e o anterior não volta")
     func anotherSessionStepReplacesTheCurrentOne() {
         let h = Harness()
