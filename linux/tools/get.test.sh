@@ -15,8 +15,8 @@ check() {
     fi
 }
 
-mkdir -p "$TMP/bin" "$TMP/rel/linux-v1.2.0" "$TMP/rel/linux-v1.1.0" "$TMP/rel/macos-v0.3.0"
-for version in 1.2.0 1.1.0; do
+mkdir -p "$TMP/bin" "$TMP/rel/linux-v1.10.0" "$TMP/rel/linux-v1.9.0" "$TMP/rel/linux-v1.2.0" "$TMP/rel/linux-v1.1.0" "$TMP/rel/macos-v0.3.0"
+for version in 1.10.0 1.9.0 1.2.0 1.1.0; do
     (cd "$TMP/rel" && printf '{}' > metadata.json && zip -q "linux-v$version/frodo-linux-$version.zip" metadata.json)
 done
 (cd "$TMP/rel" && printf '<svg/>' > frodo-claude-symbolic.svg && zip -q linux-v1.2.0/frodo-logos.zip frodo-claude-symbolic.svg)
@@ -53,6 +53,10 @@ check "compila o schema que o zip não traz" "glib-compile-schemas $DEST/schemas
 check "liga a extensão" "1" "$(grep -c '^gnome-extensions enable frodo@matheusjurkovich.github.io$' "$TMP/calls")"
 check "avisa a versão instalada" "1" "$(grep -c 'Frodo 1.2.0 instalado' "$TMP/out")"
 check "põe as logos na pasta do usuário" "<svg/>" "$(cat "$TMP/data/frodo/icons/frodo-claude-symbolic.svg" 2> /dev/null)"
+
+printf '[%s,%s]' "$(release linux-v1.9.0 frodo-linux-1.9.0.zip)" "$(release linux-v1.10.0 frodo-linux-1.10.0.zip)" > "$TMP/releases.json"
+run_get
+check "picks the highest version, not the first one listed" "1" "$(grep -c 'Frodo 1.10.0 instalado' "$TMP/out")"
 
 printf '[%s]' "$(release linux-v1.1.0 frodo-linux-1.1.0.zip)" > "$TMP/releases.json"
 run_get
