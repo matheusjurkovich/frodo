@@ -4,6 +4,7 @@ import {
     CARD_IDS,
     CLOSED_ITEMS,
     CLOSED_MODES,
+    LANGUAGE_CHOICES,
     MONITOR_MODES,
     PILL_POSITIONS,
     PILL_AI_ACTIVITIES,
@@ -88,6 +89,7 @@ const shortcut = <K extends string>(key: K): Accessor<K, string> =>
     );
 
 export const accessors = {
+    language: choice('language', LANGUAGE_CHOICES, 'auto'),
     closedMode: choice('closed-mode', CLOSED_MODES, 'compact'),
     closedItems: subset('closed-items', CLOSED_ITEMS),
     rotateSeconds: int('rotate-seconds'),

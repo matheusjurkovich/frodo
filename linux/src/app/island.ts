@@ -232,7 +232,11 @@ export class Island extends Emitter<IslandEvents> implements IslandHandle {
         return this.#hoverOpenedAt;
     }
 
-    open(reason: OpenReason): void {
+    get isOpen(): boolean {
+        return this.#isOpen;
+    }
+
+    open(reason: OpenReason, animate = true): void {
         if (this.#isOpen) return;
         this.#endWarm();
         const tab = reason === 'hover' ? this.pill.clickTab : null;
@@ -247,7 +251,7 @@ export class Island extends Emitter<IslandEvents> implements IslandHandle {
         this.#claude.refreshIfStale(CLAUDE_MAX_AGE_SECONDS);
 
         this.emit('opening');
-        this.#motion.open();
+        this.#motion.open(animate);
         this.#presence.syncTongue();
         if (reason !== 'hover') this.#takeGrab(this.panel);
     }

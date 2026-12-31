@@ -1,4 +1,5 @@
 import {createSettings} from '../../tests/fixtures.js';
+import {LANGUAGE_CHOICES} from './schema-values.const.js';
 
 describe('FrodoSettings', () => {
     it('expõe os padrões tipados', () => {
@@ -24,6 +25,18 @@ describe('FrodoSettings', () => {
         expect(settings.pillPosition).toBe('center');
         settings.pillPosition = 'right';
         expect(settings.gsettings.get_string('pill-position')).toBe('right');
+    });
+
+    it('follows the computer language until one is chosen', () => {
+        const settings = createSettings();
+        expect(settings.language).toBe('auto');
+        settings.language = 'es';
+        expect(settings.gsettings.get_string('language')).toBe('es');
+    });
+
+    it('offers every language the schema accepts', () => {
+        const range = createSettings().gsettings.settings_schema.get_key('language').get_range().recursiveUnpack() as [string, string[]];
+        expect(range).toEqual(['enum', [...LANGUAGE_CHOICES]]);
     });
 
     it('avisa mudanças e permite parar de ouvir', () => {
