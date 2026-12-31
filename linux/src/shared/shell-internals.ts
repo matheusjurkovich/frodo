@@ -1,4 +1,5 @@
 import Clutter from 'gi://Clutter';
+import Gettext from 'gettext';
 import type Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
@@ -20,6 +21,10 @@ import {
     OWN_INDICATOR_FIELDS,
     WEEK,
     MONTH_HEADER,
+    SHELL_DOMAIN,
+    HEADING_CLASS,
+    DEVICE_ACTION_CLASS,
+    OUTSIDE_NAME_CLASSES,
     EDGE_PRESSURE,
     EDGE_TIMEOUT_MS,
 } from './shell-internals.const.js';
@@ -40,6 +45,8 @@ import type {
     DateMenuInternals,
     CalendarParts,
     CalendarInternals,
+    CalendarLabels,
+    EventsInternals,
     PressureBarrierClass,
     CalendarEventSource,
     PowerActions,
@@ -47,6 +54,7 @@ import type {
     SessionModeInternals,
     OsdWindowManagerInternals,
 } from './shell-internals.types.js';
+import type {NativeLookup} from './native-texts.types.js';
 
 export function patchMethod<Target extends object, Name extends keyof Target & string>(
     target: Target,
@@ -166,6 +174,27 @@ export function wirelessToggle(): Clutter.Actor | null {
 
 export function closeQuickSettingsMenu(): void {
     quickSettings()?.menu.close(PopupAnimation.NONE);
+}
+
+export function nativeLookup(): NativeLookup {
+    return {
+        text: (msgid, context) =>
+            context === undefined ? Gettext.dgettext(SHELL_DOMAIN, msgid) : Gettext.dpgettext(SHELL_DOMAIN, context, msgid),
+        plural: (one, many, n) => Gettext.dngettext(SHELL_DOMAIN, one, many, n),
+    };
+}
+
+function hasClass(actor: Clutter.Actor, name: string): boolean {
+    return (actor as Partial<St.Widget>).has_style_class_name?.(name) === true;
+}
+
+export function holdsOutsideName(actor: Clutter.Actor): boolean {
+    if (hasClass(actor, DEVICE_ACTION_CLASS)) return false;
+    for (let parent = actor.get_parent(); parent; parent = parent.get_parent()) {
+        const holder = parent;
+        if (OUTSIDE_NAME_CLASSES.some(name => hasClass(holder, name))) return true;
+    }
+    return false;
 }
 
 export function closeDateMenu(): void {
@@ -299,6 +328,30 @@ export function watchTopEdge(span: EdgeSpan, onPush: () => void): Disposer {
     return () => {
         pressure.destroy();
         barrier.destroy();
+    };
+}
+
+function headingColumns(calendar: CalendarInternals): Map<Clutter.Actor, number> {
+    const layout = calendar.layout_manager as Clutter.GridLayout;
+    const headings = calendar.get_children().filter(child => hasClass(child, HEADING_CLASS));
+    const columns = headings.map(heading => (layout.get_child_meta(calendar, heading) as unknown as {left_attach: number}).left_attach);
+    const first = Math.min(...columns);
+    return new Map(headings.map((heading, index) => [heading, (columns[index] ?? first) - first]));
+}
+
+export function calendarLabels(): CalendarLabels | null {
+    const dateMenu = dateMenuInternals();
+    if (!dateMenu) return null;
+    const calendar = dateMenu._calendar as unknown as CalendarInternals;
+    const events = dateMenu._eventsItem as unknown as EventsInternals;
+    return {
+        month: calendar._monthLabel,
+        selected: calendar._selectedDate,
+        weekStart: calendar._weekStart,
+        headings: headingColumns(calendar),
+        rtl: calendar.get_text_direction() === Clutter.TextDirection.RTL,
+        day: events._title,
+        date: events._startDate,
     };
 }
 

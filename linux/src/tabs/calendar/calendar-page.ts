@@ -10,6 +10,8 @@ import {whileShown} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {t} from '../../shared/i18n/i18n.js';
+import {nativeTranslation, relabel} from '../../shared/ui/native-labels.js';
+import {calendarText} from './calendar-text.js';
 
 export class CalendarPage implements Component {
     readonly actor = column('frodo-section');
@@ -77,6 +79,10 @@ export class CalendarPage implements Component {
         this.#lend(parts.month, this.#month);
         this.#lend(parts.events, this.#events);
         this.#loan.add(styleCalendar());
+        const native = nativeTranslation();
+        if (native)
+            for (const root of [parts.month, parts.events])
+                this.#loan.add(relabel(root, (shown, actor, part) => calendarText(actor, part) ?? native(shown)));
         this.#connect(parts.events, 'clicked', () => {
             this.#island.close();
         });
