@@ -364,6 +364,16 @@ describe('ActivityFeed', () => {
         expect(workingStep()).toBe('Edit c.ts');
     });
 
+    it('abrir a ilha durante um passo não esconde os passos seguintes da sessão', () => {
+        sessions.set([session('a', 'working', 'Bash git push', 'Bash')]);
+        expect(workingStep()).toBe('Bash git push');
+        feed.cancelTransient();
+        expect(feed.current).toBeNull();
+        now += 11_000;
+        sessions.set([session('a', 'working', 'Bash npm run build', 'Bash')]);
+        expect(workingStep()).toBe('Bash npm run build');
+    });
+
     it('passo de outra sessão substitui o que está na pílula e o anterior não volta', () => {
         const first = session('s1', 'working', 'Edit a.ts', 'Edit');
         sessions.set([first]);

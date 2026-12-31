@@ -130,6 +130,7 @@ export class ActivityFeed extends Emitter<{changed: []}> {
         this.#notification = null;
         this.#volume = null;
         this.#seen = this.#transient().filter(({kind}) => !KIND_POLICIES[kind].staysWhenOpening);
+        this.#held = null;
         this.#refresh();
     }
 
