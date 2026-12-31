@@ -1,17 +1,11 @@
 import {REFRESH_SKEW_MS} from './claude-credentials.const.js';
-import {text} from '../../shared/json.js';
+import {isObject, parseJson, text} from '../../shared/json.js';
 import type {Credentials} from './claude-credentials.types.js';
 
 export function parseCredentials(json: string | null): Credentials | null {
-    let root: unknown;
-    try {
-        root = JSON.parse(json ?? 'null');
-    } catch {
-        return null;
-    }
-    const oauth = typeof root === 'object' && root !== null ? (root as Record<string, unknown>).claudeAiOauth : null;
-    if (typeof oauth !== 'object' || oauth === null) return null;
-    const data = oauth as Record<string, unknown>;
+    const root = parseJson(json);
+    const data = isObject(root) ? root.claudeAiOauth : null;
+    if (!isObject(data)) return null;
     const accessToken = text(data.accessToken);
     if (!accessToken) return null;
     return {

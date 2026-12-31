@@ -1,5 +1,5 @@
 import {capitalize} from '../../shared/format.js';
-import {count, isRecord} from '../../shared/json.js';
+import {count, isRecord, optionalString, parseJson} from '../../shared/json.js';
 import {addCell, hourStart} from '../../shared/consumption.js';
 import type {ModelGroups, UsageCell} from '../../shared/consumption.types.js';
 import {clockTime, meterLevel} from '../../shared/meter.js';
@@ -27,7 +27,7 @@ function request(value: unknown): GeminiRequest | null {
     return {
         id: value.id,
         at,
-        model: typeof value.model === 'string' ? value.model : '',
+        model: optionalString(value.model) ?? '',
         input: Math.max(0, count(tokens.input) - cached) + count(tokens.tool),
         output: count(tokens.output) + count(tokens.thoughts),
         cacheRead: cached,
@@ -35,18 +35,9 @@ function request(value: unknown): GeminiRequest | null {
 }
 
 function records(content: string): unknown[] {
-    try {
-        const whole: unknown = JSON.parse(content);
-        return isRecord(whole) && Array.isArray(whole.messages) ? [whole, ...(whole.messages as unknown[])] : [whole];
-    } catch {
-        return content.split('\n').flatMap(line => {
-            try {
-                return [JSON.parse(line) as unknown];
-            } catch {
-                return [];
-            }
-        });
-    }
+    const whole = parseJson(content);
+    if (whole === null) return content.split('\n').map(parseJson);
+    return isRecord(whole) && Array.isArray(whole.messages) ? [whole, ...(whole.messages as unknown[])] : [whole];
 }
 
 export class GeminiSessionParser {
@@ -58,12 +49,9 @@ export class GeminiSessionParser {
     }
 
     line(raw: string): boolean {
-        try {
-            this.ingest(JSON.parse(raw));
-            return true;
-        } catch {
-            return false;
-        }
+        const record = parseJson(raw);
+        this.ingest(record);
+        return record !== null;
     }
 
     ingest(record: unknown): void {
@@ -96,13 +84,9 @@ export function geminiCells(requests: Iterable<GeminiRequest>, project: string, 
 }
 
 export function parseProjects(content: string | null): [string, string][] {
-    try {
-        const data: unknown = JSON.parse(content ?? '');
-        if (!isRecord(data) || !isRecord(data.projects)) return [];
-        return Object.entries(data.projects).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
-    } catch {
-        return [];
-    }
+    const data = parseJson(content);
+    if (!isRecord(data) || !isRecord(data.projects)) return [];
+    return Object.entries(data.projects).filter((entry): entry is [string, string] => typeof entry[1] === 'string');
 }
 
 export function projectName(dir: string, namesByHash: ReadonlyMap<string, string>): string {

@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import {MeetLinkClient} from './meet-link-client.js';
 import {nextMeeting} from './meetings.js';
 import type {Meeting} from './meetings.types.js';
@@ -16,8 +17,8 @@ export class UpcomingMeeting extends Emitter<{changed: []}> {
     readonly #settings: FrodoSettings;
     readonly #disposeSettings: () => void;
     readonly #links: Pick<MeetLinkClient, 'find' | 'destroy'>;
+    readonly #cancellable = new Gio.Cancellable();
     #next: Meeting | null = null;
-    #destroyed = false;
 
     constructor(settings: FrodoSettings, links: Pick<MeetLinkClient, 'find' | 'destroy'> = new MeetLinkClient()) {
         super();
@@ -62,14 +63,14 @@ export class UpcomingMeeting extends Emitter<{changed: []}> {
         const meeting = this.#next;
         if (!meeting) return;
         void this.#links.find(meeting.title, meeting.startsAt).then(url => {
-            if (this.#destroyed || url === null || this.#next !== meeting) return;
+            if (this.#cancellable.is_cancelled() || url === null || this.#next !== meeting) return;
             this.#next = {...meeting, url};
             this.emit('changed');
         });
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         this.#links.destroy();
         this.#disposeSettings();
         this.#disposables.dispose();

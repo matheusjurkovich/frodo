@@ -44,7 +44,8 @@ export function originalExtensionProfiles(): ClaudeProfile[] {
         const schema = source.lookup(ORIGINAL_SCHEMA, false);
         if (!schema?.has_key('profiles')) return [];
         return parseProfiles(new Gio.Settings({settings_schema: schema}).get_string('profiles'));
-    } catch {
+    } catch (error) {
+        logError(error);
         return [];
     }
 }

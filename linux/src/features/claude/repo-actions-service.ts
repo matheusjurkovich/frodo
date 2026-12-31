@@ -4,6 +4,7 @@ import {parseShortstat} from './claude-sessions.js';
 import type {DiffStat} from './claude-sessions.types.js';
 import {Timer} from '../../shared/timer.js';
 import {RUN_TIMEOUT_SECONDS} from './repo-actions-service.const.js';
+import {logUnlessCancelled} from '../../shared/log.js';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
 
@@ -35,7 +36,7 @@ export class RepoActions {
             const [stdout] = await process.communicate_utf8_async(null, this.#cancellable);
             return process.get_successful() ? stdout : null;
         } catch (error) {
-            if (!this.#cancellable.is_cancelled()) logError(error as object, `frodo: ${argv.join(' ')}`);
+            logUnlessCancelled(error, this.#cancellable, `frodo: ${argv.join(' ')}`);
             return null;
         } finally {
             timeout.destroy();

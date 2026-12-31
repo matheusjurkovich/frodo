@@ -18,6 +18,14 @@ export async function readTextFile(path: string): Promise<string | null> {
     }
 }
 
+export function readTextFileSync(path: string): string | null {
+    try {
+        return new TextDecoder().decode(GLib.file_get_contents(path)[1]);
+    } catch {
+        return null;
+    }
+}
+
 export async function listDirectory(path: string, attributes: string, options: ListOptions = {}): Promise<Gio.FileInfo[]> {
     const {flags = Gio.FileQueryInfoFlags.NONE, priority = GLib.PRIORITY_LOW, batch = LIST_BATCH, cancellable = null} = options;
     const enumerator = await Gio.File.new_for_path(path).enumerate_children_async(attributes, flags, priority, cancellable);

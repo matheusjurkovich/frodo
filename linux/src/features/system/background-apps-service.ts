@@ -2,6 +2,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import {Disposables} from '../../shared/disposables.js';
+import {isObject, optionalString} from '../../shared/json.js';
 import {Emitter} from '../../shared/emitter.js';
 import {listDirectory, readTextFile} from '../../shared/files.js';
 import {appScope, appSliceDirectory, processNames, sameExecutable, trayBusName} from './background-apps.js';
@@ -27,7 +28,6 @@ export class BackgroundApps extends Emitter<{changed: []}> {
     readonly #twins = new Map<Shell.App, Shell.App | null>();
     #pids = new Map<Shell.App, number[]>();
     #run = 0;
-    #destroyed = false;
 
     constructor(bus = Gio.DBus.session) {
         super();
@@ -76,7 +76,7 @@ export class BackgroundApps extends Emitter<{changed: []}> {
         const run = ++this.#run;
         const names = new Map<string, Shell.App | null>();
         const [scoped, tray, portal] = await Promise.all([this.#scopeApps(names), this.#trayApps(names), this.#portalApps()]);
-        if (this.#destroyed || run !== this.#run) return;
+        if (run !== this.#run) return;
         const found = new Map<Shell.App, Set<number>>();
         for (const app of portal) found.set(app, found.get(app) ?? new Set());
         for (const [app, pid] of [...scoped, ...tray]) found.set(app, (found.get(app) ?? new Set()).add(pid));
@@ -136,8 +136,8 @@ export class BackgroundApps extends Emitter<{changed: []}> {
         const reply = await this.#property(MONITOR_NAME, MONITOR_PATH, MONITOR_INTERFACE, 'BackgroundApps');
         const entries = reply?.recursiveUnpack() ?? [];
         return (Array.isArray(entries) ? entries : []).flatMap((entry: unknown) => {
-            const appId: unknown = entry && typeof entry === 'object' ? Reflect.get(entry, 'app_id') : null;
-            const app = typeof appId === 'string' ? this.#visible(this.#system.lookup_app(`${appId}.desktop`)) : null;
+            const appId = isObject(entry) ? optionalString(entry.app_id) : null;
+            const app = appId !== null ? this.#visible(this.#system.lookup_app(`${appId}.desktop`)) : null;
             return app ? [app] : [];
         });
     }
@@ -239,7 +239,7 @@ export class BackgroundApps extends Emitter<{changed: []}> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#run++;
         this.#disposables.dispose();
         this.clearListeners();
     }

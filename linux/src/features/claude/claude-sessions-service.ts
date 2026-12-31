@@ -12,21 +12,13 @@ import {WatchedDirectory} from './watched-directory-service.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
-import {readTextFile} from '../../shared/files.js';
+import {readTextFile, readTextFileSync} from '../../shared/files.js';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {SWEEP_SECONDS} from './claude-sessions-service.const.js';
 
 function pidAlive(pid: number): boolean {
     return GLib.file_test(`/proc/${pid}`, GLib.FileTest.EXISTS);
-}
-
-function readAlive(path: string): string | null {
-    try {
-        return new TextDecoder().decode(GLib.file_get_contents(path)[1]).trim();
-    } catch {
-        return null;
-    }
 }
 
 function isAlive(state: Pick<SessionState, 'pid'>): boolean {
@@ -55,7 +47,6 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     readonly #pendingWatch: WatchedDirectory;
     readonly #disposeSettings: () => void;
     readonly #disposeHooks: () => void;
-    #destroyed = false;
 
     constructor({
         settings,
@@ -207,7 +198,6 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
         const key = jsonKey(file);
         const text = await readTextFile(file.get_path() ?? '');
         const pending = text === null ? null : parsePending(file.get_basename() ?? '', text);
-        if (this.#destroyed) return false;
         if (!pending || !pidAlive(pending.pid)) return key !== null && this.#pending.delete(key);
         const previous = this.#pending.get(pending.key);
         this.#pending.set(pending.key, pending);
@@ -224,7 +214,7 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
         if (id === null) return false;
         const text = await readTextFile(file.get_path() ?? '');
         const event = text === null ? null : parseHookEvent(text);
-        if (this.#destroyed || event?.sessionId !== id) return false;
+        if (event?.sessionId !== id) return false;
         const previous = this.#states.get(id) ?? null;
         const next = nextState(previous, event, atMs);
         if (!next || !isAlive(next)) return this.#remove(id);
@@ -251,7 +241,6 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     }
 
     #changed(): void {
-        if (this.#destroyed) return;
         if (this.#pending.size === 0 && this.#states.size === 0) this.#timer.stop();
         else if (!this.#timer.active)
             this.#timer.every(SWEEP_SECONDS, () => {
@@ -265,7 +254,6 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     }
 
     destroy(): void {
-        this.#destroyed = true;
         this.#disposeSettings();
         this.#disposeHooks();
         this.#sessionsWatch.destroy();
@@ -283,6 +271,6 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     }
 
     #dropAlive(): void {
-        if (readAlive(this.#alive)?.split(' ')[0] === this.#pid) GLib.unlink(this.#alive);
+        if (readTextFileSync(this.#alive)?.split(' ')[0] === this.#pid) GLib.unlink(this.#alive);
     }
 }

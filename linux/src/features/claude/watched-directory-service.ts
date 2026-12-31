@@ -12,7 +12,6 @@ export class WatchedDirectory {
     readonly #monitorId: number;
     readonly ready: Promise<void>;
     #queue: Promise<void> = Promise.resolve();
-    #destroyed = false;
 
     constructor(path: string, handlers: WatchHandlers) {
         this.#directory = Gio.File.new_for_path(path);
@@ -48,7 +47,9 @@ export class WatchedDirectory {
     #enqueue(work: () => Promise<boolean>): void {
         this.#queue = this.#queue
             .then(async () => {
-                if (!this.#destroyed && (await work())) this.#handlers.onChanged();
+                if (this.#cancellable.is_cancelled()) return;
+                const changed = await work();
+                if (changed && !this.#cancellable.is_cancelled()) this.#handlers.onChanged();
             })
             .catch((error: unknown) => {
                 logError(error as object);
@@ -66,7 +67,6 @@ export class WatchedDirectory {
     }
 
     destroy(): void {
-        this.#destroyed = true;
         this.#cancellable.cancel();
         this.#monitor.disconnect(this.#monitorId);
         this.#monitor.cancel();

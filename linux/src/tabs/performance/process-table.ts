@@ -33,7 +33,6 @@ export class ProcessTable implements Component {
     #snapshot: PerformanceSnapshot | null = null;
     #confirm: {pid: number; view: ProcessConfirm} | null = null;
     #session = 0;
-    #destroyed = false;
 
     constructor(monitor: PerformanceMonitor, island: IslandHandle) {
         this.#monitor = monitor;
@@ -178,7 +177,6 @@ export class ProcessTable implements Component {
     }
 
     #setFooter(text: string, styleClass: string | null): void {
-        if (this.#destroyed) return;
         this.#footer.text = text;
         this.#footer.remove_style_class_name('frodo-perf-footer-ok');
         this.#footer.remove_style_class_name('frodo-perf-footer-error');
@@ -186,7 +184,7 @@ export class ProcessTable implements Component {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#session++;
         this.#closeConfirm();
         this.#disposables.dispose();
         this.#loading.destroy();

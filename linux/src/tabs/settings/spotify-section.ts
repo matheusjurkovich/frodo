@@ -144,7 +144,7 @@ export class SpotifySection implements SettingsSection {
             textButton(
                 'Abrir o painel',
                 () => {
-                    this.#open(SOLOIST_DASHBOARD_URL);
+                    Gio.AppInfo.launch_default_for_uri(SOLOIST_DASHBOARD_URL, null);
                 },
                 'ghost',
                 frodoIcon('external'),
@@ -169,7 +169,7 @@ export class SpotifySection implements SettingsSection {
             textButton(
                 'Abrir o painel',
                 () => {
-                    this.#open(DASHBOARD_URL);
+                    Gio.AppInfo.launch_default_for_uri(DASHBOARD_URL, null);
                 },
                 'control',
                 frodoIcon('external'),
@@ -228,14 +228,6 @@ export class SpotifySection implements SettingsSection {
         }
         soloist.refresh();
         spotify.ensureAccount();
-    }
-
-    #open(uri: string): void {
-        try {
-            Gio.AppInfo.launch_default_for_uri(uri, null);
-        } catch {
-            return;
-        }
     }
 
     #onAccount(): void {

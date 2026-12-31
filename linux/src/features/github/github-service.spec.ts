@@ -1,7 +1,7 @@
 import {GitHubService} from './github-service.js';
 import type {GitHubBackend, GitHubHttpResponse} from './github-client.types.js';
 import type {ClassifiedPr} from './github.types.js';
-import {createSettings, waitFor} from '../../../tests/fixtures.js';
+import {createSettings, settle, waitFor} from '../../../tests/fixtures.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Timer} from '../../shared/timer.js';
 
@@ -125,6 +125,19 @@ describe('GitHubService', () => {
 
     afterEach(() => {
         service?.destroy();
+    });
+
+    it('destruído no meio de uma busca, não muda nada quando ela termina', async () => {
+        backend.mine = page([CONFLICT]);
+        backend.delayMs = 20;
+        const github = start();
+        await settle(5);
+        github.destroy();
+        const before = github.status;
+        await settle(50);
+        expect(github.status).toBe(before);
+        expect(github.pulls).toEqual([]);
+        expect(alerts).toEqual([]);
     });
 
     it('sem token fica desconectado e não busca nada', async () => {

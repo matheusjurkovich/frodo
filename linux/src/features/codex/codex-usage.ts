@@ -1,19 +1,14 @@
 import {addCell, hourStart} from '../../shared/consumption.js';
 import type {ModelGroups, UsageCell} from '../../shared/consumption.types.js';
 import {capitalize} from '../../shared/format.js';
-import {count, isRecord, text} from '../../shared/json.js';
+import {count, isRecord, parseJson, text} from '../../shared/json.js';
 import {meterLevel, resetNote} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
 import {DAY_DIR_SLACK_MS, FAMILIES} from './codex-usage.const.js';
 import type {CodexLine, RateWindow, CodexLimits, CodexRollout, Mutable, CodexSession, Json} from './codex-usage.types.js';
 
 export function parseCodexLine(line: string): CodexLine | null {
-    let data: unknown;
-    try {
-        data = JSON.parse(line);
-    } catch {
-        return null;
-    }
+    const data = parseJson(line);
     if (!isRecord(data) || typeof data.type !== 'string' || !isRecord(data.payload) || typeof data.timestamp !== 'string') return null;
     const at = Date.parse(data.timestamp);
     return Number.isNaN(at) ? null : {at, type: data.type, payload: data.payload};

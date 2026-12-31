@@ -28,7 +28,6 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
     #run = 0;
     #busy = false;
     #pending: Promise<void> = Promise.resolve();
-    #destroyed = false;
 
     constructor({settings, backend}: GitHubServiceDependencies) {
         super();
@@ -95,7 +94,6 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
 
     async saveToken(token: string): Promise<void> {
         await this.#backend.storeToken(token);
-        if (this.#destroyed) return;
         this.#previous = null;
         this.#token = null;
         this.#restart();
@@ -107,7 +105,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
 
     async disconnect(): Promise<void> {
         if (this.#settings.githubAuth === 'token') await this.#backend.clearToken().catch(() => undefined);
-        if (!this.#destroyed) this.#settings.githubEnabled = false;
+        this.#settings.githubEnabled = false;
     }
 
     refresh(): Promise<void> {
@@ -154,7 +152,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
     }
 
     async #work(run: number): Promise<void> {
-        const current = (): boolean => !this.#destroyed && run === this.#run;
+        const current = (): boolean => run === this.#run;
         const settings = this.#settings;
         if (!settings.githubEnabled) {
             this.#idle('disabled');
@@ -253,7 +251,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#run++;
         this.#disposables.dispose();
         this.#backend.destroy();
         this.clearListeners();

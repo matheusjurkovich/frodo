@@ -24,7 +24,6 @@ export class AgentHooks extends Emitter<{changed: []}> {
     #claudeDirExists = false;
     #checks = 0;
     #checkedAt = 0;
-    #destroyed = false;
 
     constructor(settings: FrodoSettings, claudeDir = GLib.build_filenamev([GLib.get_home_dir(), '.claude'])) {
         super();
@@ -76,7 +75,7 @@ export class AgentHooks extends Emitter<{changed: []}> {
             HOOK_SCRIPT_NAME,
         ]);
         if (!(await this.#rewrite(agent, text => withFrodoHooks(text, agent, script)))) return false;
-        if (agent === 'claude' && !this.#claudeInstalled && !this.#destroyed) {
+        if (agent === 'claude' && !this.#claudeInstalled) {
             this.#claudeInstalled = true;
             this.emit('changed');
         }
@@ -85,7 +84,7 @@ export class AgentHooks extends Emitter<{changed: []}> {
 
     async uninstall(agent: HookedAgent): Promise<boolean> {
         if (!(await this.#rewrite(agent, withoutFrodoHooks))) return false;
-        if (agent === 'claude' && !this.#destroyed) await this.#check();
+        if (agent === 'claude') await this.#check();
         return true;
     }
 
@@ -95,7 +94,7 @@ export class AgentHooks extends Emitter<{changed: []}> {
         const texts = await Promise.all(
             this.#settings.claudeProfiles.map(({configDir}) => readTextFile(GLib.build_filenamev([configDir, 'settings.json']))),
         );
-        if (this.#destroyed || check !== this.#checks) return;
+        if (check !== this.#checks) return;
         const installed = texts.some(hasFrodoHooks);
         const dirExists = GLib.file_test(this.#claudeDir, GLib.FileTest.IS_DIR);
         if (installed === this.#claudeInstalled && dirExists === this.#claudeDirExists) return;
@@ -105,7 +104,7 @@ export class AgentHooks extends Emitter<{changed: []}> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#checks++;
         this.#disposeProfiles();
         this.clearListeners();
     }

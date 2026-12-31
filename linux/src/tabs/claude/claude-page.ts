@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import type {ClaudeSessions} from '../../features/claude/claude-sessions-service.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
@@ -36,11 +37,11 @@ export class ClaudePage implements Component {
     readonly #sessionsAll: SessionsCard;
     readonly #sessionsSingle: SessionsCard;
     readonly #disposables = new Disposables();
+    readonly #cancellable = new Gio.Cancellable();
     #segmented: Segmented<View> | null = null;
     #view: View = 'all';
     #faulted = false;
     #installFailed = false;
-    #destroyed = false;
 
     constructor({claude, transcripts, sessions, codex, gemini, settings, island, actions}: ClaudePageDependencies) {
         this.#settings = settings;
@@ -108,7 +109,7 @@ export class ClaudePage implements Component {
                     label: 'Instalar hook',
                     run: () => {
                         void sessions.installAgentHooks('claude').then(ok => {
-                            if (ok || this.#destroyed) return;
+                            if (ok || this.#cancellable.is_cancelled()) return;
                             this.#installFailed = true;
                             this.#syncBanner();
                         });
@@ -167,7 +168,7 @@ export class ClaudePage implements Component {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         this.#disposables.dispose();
         this.#segmented?.destroy();
         for (const overview of this.#overviewCards.values()) overview.destroy();

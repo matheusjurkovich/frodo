@@ -45,11 +45,11 @@ export class PerformanceMonitor extends Emitter<{changed: []}> {
     readonly #drm = new DrmReader();
     readonly #uid = new Gio.Credentials().get_unix_user();
     readonly #pid = new Gio.Credentials().get_unix_pid();
+    readonly #lifetime = new Gio.Cancellable();
     #cancellable = new Gio.Cancellable();
     #wants = 0;
     #busy = false;
     #generation = 0;
-    #destroyed = false;
     #cycle = 0;
     #sampledAt = 0;
     #mhz: number | null = null;
@@ -67,7 +67,7 @@ export class PerformanceMonitor extends Emitter<{changed: []}> {
     }
 
     start(): void {
-        if (this.#destroyed) return;
+        if (this.#lifetime.is_cancelled()) return;
         this.#wants++;
         if (this.#wants > 1) return;
         this.#cancellable = new Gio.Cancellable();
@@ -160,7 +160,7 @@ export class PerformanceMonitor extends Emitter<{changed: []}> {
                 cancellable,
             );
         const engines = await this.#drm.read();
-        if (this.#destroyed || this.#wants === 0 || cancellable.is_cancelled()) return;
+        if (cancellable.is_cancelled()) return;
         this.#cycle++;
         this.#sampledAt = now;
         if (readMhz) this.#mhz = cpuinfo === null ? null : averageMhz(cpuinfo);
@@ -259,7 +259,7 @@ export class PerformanceMonitor extends Emitter<{changed: []}> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#lifetime.cancel();
         this.#wants = 0;
         this.#halt();
         this.clearListeners();

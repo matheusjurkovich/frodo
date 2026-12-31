@@ -1,13 +1,9 @@
-import GLib from 'gi://GLib';
 import type Meta from 'gi://Meta';
 import {parentPid} from './claude-sessions.js';
+import {readTextFileSync} from '../../shared/files.js';
 
 function readStat(pid: number): string {
-    try {
-        return new TextDecoder().decode(GLib.file_get_contents(`/proc/${pid}/stat`)[1]);
-    } catch {
-        return '';
-    }
+    return readTextFileSync(`/proc/${pid}/stat`) ?? '';
 }
 
 export function processWindow(pid: number): Meta.Window | null {
