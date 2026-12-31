@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/matheusjurkovich/frodo/compare/linux-v1.10.0...linux-v1.10.1) (2026-12-31)
+
+
+### Bug fixes
+
+* installer picks the highest version, not the first listed ([3d2b2d6](https://github.com/matheusjurkovich/frodo/commit/3d2b2d6af807da41291d7465a946651746534151))
+
 ## [1.10.0](https://github.com/matheusjurkovich/frodo/compare/linux-v1.9.0...linux-v1.10.0) (2026-12-31)
 
 
