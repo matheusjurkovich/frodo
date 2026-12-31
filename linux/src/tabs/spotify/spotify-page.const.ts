@@ -18,7 +18,10 @@ export const PLAY_PREFIX: Record<SpotifyKind, string> = {
 export const GATE = {
     signedOut: {
         title: 'Conecte o Spotify para pesquisar e tocar',
-        body: 'Com a conta conectada, você pesquisa músicas, escolhe playlists e troca o dispositivo daqui. Precisa de um app gratuito no painel do Spotify; o passo a passo está nas configurações.',
+        body: [
+            'Com a conta conectada, você pesquisa músicas, escolhe playlists e troca o dispositivo daqui.',
+            'Precisa de um app gratuito no painel do Spotify; o passo a passo está nas configurações.',
+        ].join(' '),
         primary: 'Conectar o Spotify',
     },
     noClientId: {

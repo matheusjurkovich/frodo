@@ -1,3 +1,4 @@
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -27,8 +28,16 @@ export default class FrodoExtension extends Extension {
         }
     }
 
+    override disable(): void {
+        /* unlock-dialog is needed because GNOME Shell flushes the message tray queue on unlock, before extensions are
+           enabled again, so notifications received while locked would all show up as banners. Only the services stay
+           alive on the lock screen: the whole UI, keybindings included, is removed when the screen locks (#start). */
+        this.#disposables?.dispose();
+        this.#disposables = null;
+    }
+
     #start(disposables: Disposables): void {
-        setIconsDirectory(`${this.path}/icons`);
+        setIconsDirectory(`${this.path}/icons`, GLib.build_filenamev([GLib.get_user_data_dir(), 'frodo', 'icons']));
         disposables.add(() => {
             setIconsDirectory(null);
         });
@@ -114,10 +123,5 @@ export default class FrodoExtension extends Extension {
                 Main.wm.removeKeybinding(name);
             });
         }
-    }
-
-    override disable(): void {
-        this.#disposables?.dispose();
-        this.#disposables = null;
     }
 }

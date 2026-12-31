@@ -74,7 +74,7 @@ O resto das diferenças está em [O que o macOS não deixa fazer](macos/README.m
 - **Como rodar:** [`linux/CONTRIBUTING.md`](linux/CONTRIBUTING.md) e [Desenvolvimento no macOS](macos/README.md#desenvolvimento). Regras de código em [`linux/CLAUDE.md`](linux/CLAUDE.md) e [`macos/CLAUDE.md`](macos/CLAUDE.md).
 - **Commits:** Conventional Commits em pt-BR, minúsculos (`feat: ...`, `fix: ...`), verificados pelo commitlint. Rode `npm ci` em `linux/` uma vez para instalar o hook do git.
 - **Mudança grande:** começa por spec e plano em `docs/superpowers/`.
-- **Releases:** cada plataforma tem versão e tag próprias. `linux-vX.Y.Z` gera o `frodo-linux-X.Y.Z.zip`, e `macos-vX.Y.Z` gera o `Frodo-X.Y.Z.dmg`.
+- **Releases:** cada plataforma tem versão e tag próprias. `linux-vX.Y.Z` gera o `frodo-linux-X.Y.Z.zip` e o `frodo-logos.zip`, e `macos-vX.Y.Z` gera o `Frodo-X.Y.Z.dmg`.
 
 ## Licença e créditos
 

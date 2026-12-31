@@ -36,7 +36,7 @@ const noComments = {
                     create: context => ({
                         Program() {
                             for (const comment of context.sourceCode.getAllComments()) {
-                                if (/^\s*(eslint-|@ts-)/.test(comment.value) || comment.value.startsWith('/')) continue;
+                                if (/^\s*(eslint-|@ts-|unlock-dialog )/.test(comment.value) || comment.value.startsWith('/')) continue;
                                 context.report({loc: comment.loc, messageId: 'comment'});
                             }
                         },

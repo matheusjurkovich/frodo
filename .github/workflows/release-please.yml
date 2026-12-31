@@ -46,7 +46,7 @@ jobs:
       - run: npm run build
       - name: Empacota a extensão
         run: sh tools/pack.sh "$VERSION"
-      - name: Anexa o zip à release
+      - name: Anexa os zips à release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$TAG" "frodo-linux-$VERSION.zip" --clobber
+        run: gh release upload "$TAG" "frodo-linux-$VERSION.zip" frodo-logos.zip --clobber
