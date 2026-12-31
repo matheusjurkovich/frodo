@@ -70,7 +70,7 @@ O resto das diferenças está em [O que o macOS não deixa fazer](macos/README.m
 
 ## Contribuindo
 
-- **Onde fica cada coisa:** `linux/` é a extensão, `macos/` é o app, `shared/` tem o hook e os ícones usados pelos dois, e `docs/` guarda specs, planos e decisões de arquitetura.
+- **Onde fica cada coisa:** `linux/` é a extensão, `macos/` é o app, `site/` é a [página do Frodo](https://matheusjurkovich.github.io/frodo/), `shared/` tem o hook e os ícones, e `docs/` guarda specs, planos e decisões de arquitetura.
 - **Como rodar:** [`linux/CONTRIBUTING.md`](linux/CONTRIBUTING.md) e [Desenvolvimento no macOS](macos/README.md#desenvolvimento). Regras de código em [`linux/CLAUDE.md`](linux/CLAUDE.md) e [`macos/CLAUDE.md`](macos/CLAUDE.md).
 - **Commits:** Conventional Commits em pt-BR, minúsculos (`feat: ...`, `fix: ...`), verificados pelo commitlint. Rode `npm ci` em `linux/` uma vez para instalar o hook do git.
 - **Mudança grande:** começa por spec e plano em `docs/superpowers/`.
