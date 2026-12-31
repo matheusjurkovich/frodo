@@ -35,5 +35,5 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.0"
   },
-  "license": "GPL-2.0-only"
+  "license": "GPL-2.0-or-later"
 }
