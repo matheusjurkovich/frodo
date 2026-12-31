@@ -8,6 +8,7 @@ on:
       - 'linux/src/shared/i18n/**'
       - 'linux/src/shared/format.ts'
       - 'README.md'
+      - 'README.pt-BR.md'
       - '.github/workflows/site.yml'
   push:
     branches: [master]
@@ -17,6 +18,7 @@ on:
       - 'linux/src/shared/i18n/**'
       - 'linux/src/shared/format.ts'
       - 'README.md'
+      - 'README.pt-BR.md'
       - '.github/workflows/site.yml'
   workflow_dispatch:
 

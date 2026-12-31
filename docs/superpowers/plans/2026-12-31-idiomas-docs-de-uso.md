@@ -43,12 +43,13 @@ uma vez por idioma, com o shell inteiro no idioma da imagem, e aperta os botões
 
 ### Task 2: Imagens nos dois idiomas
 
-**Files:** Create `linux/tools/screenshots/samples.json`; modify `run.sh`, `probe/extension.js`, `fake-api.py`, `mpris.js` em
+**Files:** Create `linux/tools/screenshots/samples/en.sh` e `pt.sh`; modify `run.sh`, `probe/extension.js`, `fake-api.py`, `mpris.js` em
 `linux/tools/screenshots/`; rename `linux/docs/*.png`; create `linux/docs/pt-BR/`
 
 **Interfaces:**
 - `run.sh` sem argumento gera `en` e `pt`; `run.sh en` ou `run.sh pt` gera um. `en` grava em `docs/`, `pt` em `docs/pt-BR/`.
-- `samples.json`: `{en: {...}, pt: {...}}` com as mesmas chaves nos dois. `fake-api.py <porta> <idioma>`; `mpris.js <capa> <título> <artista> <álbum>`.
+- `samples/<idioma>.sh`: idioma do shell (`LC_ALL`, `LANGUAGE`), pasta das imagens (`IMAGES`) e textos de exemplo (`SAMPLE_*`), com os mesmos
+  nomes nos dois. O `run.sh` exporta tudo e o `fake-api.py` lê do ambiente; `mpris.js <capa> <título> <artista> <álbum>`.
 - `probe.loadTexts(id)` importa o catálogo da extensão, e `probe.t` devolve o do idioma em uso: `probe.press(probe.t.pill.allowOnce)`.
 - Nomes: `ai`, `calendar`, `demo.gif`, `general`, `github`, `github-conflict`, `notifications`, `performance`, `pill-claude`, `pill-github`,
   `pill-idle`, `pill-notification`, `pill-permission`, `settings`, `settings-github`, `social`, `workspaces`.

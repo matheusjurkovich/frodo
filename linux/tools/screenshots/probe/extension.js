@@ -20,6 +20,7 @@ const byName = name => actor => actor.accessible_name === name || actor.accessib
 
 const newMessage = Soup.Message.new;
 const newFile = Gio.File.new_for_path;
+let i18n = null;
 
 export default class Probe {
     enable() {
@@ -38,6 +39,12 @@ export default class Probe {
             pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
         };
         globalThis.probe = {
+            get t() {
+                return i18n.t;
+            },
+            loadTexts: async id => {
+                i18n = await import(Main.extensionManager.lookup(id).dir.resolve_relative_path('shared/i18n/i18n.js').get_uri());
+            },
             away: () => {
                 move(1000, 700);
             },
@@ -60,9 +67,9 @@ export default class Probe {
                     Math.round(y + actor.height) + margin - top,
                 ].join(' ');
             },
-            maskWifi: () => {
+            maskWifi: name => {
                 const toggle = find(actor => actor.has_style_class_name?.('quick-toggle') && actor.title === 'Wi-Fi', global.stage, false);
-                if (toggle) toggle.subtitle = 'Casa';
+                if (toggle) toggle.subtitle = name;
             },
             showAllTabs: id => {
                 Main.extensionManager.lookup(id).stateObj.getSettings().set_strv('hidden-tabs', []);

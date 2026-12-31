@@ -1,6 +1,6 @@
 # Contribuindo com o Frodo para Linux
 
-Como compilar, testar e se achar no código da extensão. Para instalar e usar, veja o [`README.md`](README.md); regras de código, no [`CLAUDE.md`](CLAUDE.md).
+Como compilar, testar e se achar no código da extensão. Para instalar e usar, veja o [`README.pt-BR.md`](README.pt-BR.md); regras de código, no [`CLAUDE.md`](CLAUDE.md).
 
 Precisa de GNOME Shell 50 (Wayland), Node.js 20+, npm, `gjs` e `glib-compile-schemas`.
 
@@ -30,7 +30,7 @@ gnome-extensions enable frodo@matheusjurkovich.github.io
 | `npm run check`         | Tudo acima, menos o build                                                                                            |
 | `npm run smoke`         | Build e gnome-shell headless isolado: liga, troca de idioma com a ilha aberta e fechada, desliga e religa a extensão |
 | `npm run devkit`        | Build e gnome-shell aninhado numa janela para conferir ao vivo                                                       |
-| `npm run screenshots`   | Build e gnome-shell headless com dados de exemplo; grava `docs/*.png` e `docs/demo.gif`                              |
+| `npm run screenshots`   | Build e gnome-shell headless com dados de exemplo; grava as imagens de `docs/` (inglês) e `docs/pt-BR/` (português)  |
 | `npm run pack -- X.Y.Z` | Build, `frodo-linux-X.Y.Z.zip` (release e extensions.gnome.org) e `frodo-logos.zip` (só release)                     |
 
 ## Traduções
@@ -60,7 +60,7 @@ O que explicar ao revisor:
 
 ## Imagens
 
-As imagens do `README.md` daqui e do da raiz saem de `npm run screenshots` (`tools/screenshots/run.sh`). Ele sobe um gnome-shell headless isolado, como o smoke, com dados de exemplo: sessões do Claude Code pelo hook de verdade, cotas do Codex num rollout falso, pedidos do Gemini CLI num chat falso, eventos num calendário local, notificações por `notify-send`, um player MPRIS (`tools/screenshots/mpris.js`) e um servidor local que responde como o GitHub e como a API de cotas do Claude (`tools/screenshots/fake-api.py`, com tokens de mentira no ambiente isolado). O GitHub é apontado por `FRODO_GITHUB_GRAPHQL_URL`; as chamadas do Claude são desviadas pelo `probe`. Uma extensão auxiliar (`tools/screenshots/probe/`) libera o `Eval` do shell, desvia `api.anthropic.com` para o servidor local e `/proc/meminfo` para um arquivo de exemplo, e move um ponteiro virtual só para passar o mouse na pílula; abas e botões são acionados com `emit('clicked')`, sem clique de verdade, para não mexer no Wi-Fi ou Bluetooth reais. O nome da rede no tile de Wi-Fi vira "Casa".
+As imagens dos READMEs daqui e da raiz saem de `npm run screenshots` (`tools/screenshots/run.sh`): em inglês em `docs/` e em português, com os mesmos nomes, em `docs/pt-BR/`. Para refazer só um idioma, `npm run screenshots -- en` ou `npm run screenshots -- pt`. Cada idioma é uma rodada, com os textos de exemplo em `tools/screenshots/samples/<idioma>.sh`. O script sobe um gnome-shell headless isolado e no idioma da imagem, como o smoke, com dados de exemplo: sessões do Claude Code pelo hook de verdade, cotas do Codex num rollout falso, pedidos do Gemini CLI num chat falso, eventos num calendário local, notificações por `notify-send`, um player MPRIS (`tools/screenshots/mpris.js`) e um servidor local que responde como o GitHub e como a API de cotas do Claude (`tools/screenshots/fake-api.py`, com tokens de mentira no ambiente isolado). O GitHub é apontado por `FRODO_GITHUB_GRAPHQL_URL`; as chamadas do Claude são desviadas pelo `probe`. Uma extensão auxiliar (`tools/screenshots/probe/`) libera o `Eval` do shell, desvia `api.anthropic.com` para o servidor local e `/proc/meminfo` para um arquivo de exemplo, e move um ponteiro virtual só para passar o mouse na pílula; abas e botões são achados pelo texto do catálogo do Frodo (`probe.t`) e acionados com `emit('clicked')`, sem clique de verdade, para não mexer no Wi-Fi ou Bluetooth reais. O nome da rede no tile de Wi-Fi vira "Home" ou "Casa".
 
 O GIF é gravado pelo `org.gnome.Shell.Screencast`, convertido em quadros pelo GStreamer e montado pelo `tools/screenshots/gif.py` (Pillow). Precisa de `gst-launch-1.0` com o decodificador do MP4 e de `python3-pil`. O `docs/social.png` (1280×640) é a imagem de compartilhamento do repositório, enviada à mão em Settings › Social preview. Rode de novo quando a UI mudar e confira as imagens antes do commit. As abas Geral e Desempenho mostram apps e processos da sua máquina: se aparecer algo pessoal, descarte as duas com `git restore`.
 
