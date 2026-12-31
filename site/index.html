@@ -1,28 +1,25 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="{{page.locale}}">
     <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Frodo: uma ilha no topo da sua tela</title>
-        <meta
-            name="description"
-            content="Aprove o que o Claude Code pede, acompanhe suas cotas de IA, seus PRs e sua música numa pílula no topo da tela. Para GNOME 50 e macOS 14."
-        />
+        <title>{{meta.title}}</title>
+        <meta name="description" content="{{meta.description}}" />
         <meta name="theme-color" content="#fbbf24" />
-        <meta property="og:title" content="Frodo: uma ilha no topo da sua tela" />
-        <meta
-            property="og:description"
-            content="Aprove o que o Claude Code pede, acompanhe suas cotas de IA, seus PRs e sua música numa pílula no topo da tela. Para GNOME 50 e macOS 14."
-        />
+        <meta property="og:title" content="{{meta.title}}" />
+        <meta property="og:description" content="{{meta.description}}" />
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://matheusjurkovich.github.io/frodo/" />
+        <meta property="og:url" content="{{page.url}}" />
+        <meta property="og:locale" content="{{page.region}}" />
         <meta property="og:image" content="https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/docs/social.png" />
         <meta name="twitter:card" content="summary_large_image" />
-        <link rel="canonical" href="https://matheusjurkovich.github.io/frodo/" />
+        <link rel="canonical" href="{{page.url}}" />
+        {{page.alternates}}
         <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
         <link rel="preload" href="fonts/google-sans-flex-display.woff2" as="font" type="font/woff2" crossorigin />
         <link rel="stylesheet" href="css/page.css" />
         <link rel="stylesheet" href="css/island.css" />
+        {{page.firstVisit}}
         <script>
             const root = document.documentElement;
             root.classList.add('js');
@@ -41,23 +38,27 @@
         <main id="track">
             <div id="stage">
                 <nav>
-                    <a class="brand" href="https://github.com/matheusjurkovich/frodo" aria-label="Frodo no GitHub">
+                    <a class="brand" href="https://github.com/matheusjurkovich/frodo" aria-label="{{nav.onGithub}}">
                         <svg viewBox="0 0 7329 1473" preserveAspectRatio="xMinYMid" aria-hidden="true">
                             <use href="icons.svg#frodo"></use>
                         </svg>
                     </a>
                     <a href="https://github.com/matheusjurkovich/frodo">GitHub</a>
-                    <a class="cta" href="#instalar">Instalar</a>
+                    <details class="languages">
+                        <summary aria-label="{{nav.language}}: {{page.name}}">{{page.short}}</summary>
+                        <div class="list">{{page.languages}}</div>
+                    </details>
+                    <a class="cta" href="#instalar">{{nav.install}}</a>
                 </nav>
                 <div id="foot">
-                    <p>O Frodo é uma dynamic island para o GNOME e o macOS. Só fala quando há algo para você decidir.</p>
-                    <div id="moments" role="group" aria-label="Momentos"></div>
+                    <p>{{foot.about}}</p>
+                    <div id="moments" role="group" aria-label="{{foot.moments}}"></div>
                 </div>
-                <section class="say" data-ground="ask" data-pill="ask" data-name="Pedido">
+                <section class="say" data-ground="ask" data-pill="ask" data-name="{{ask.moment}}">
                     <h1>
-                        O Claude quer rodar
+                        {{ask.before}}
                         <span class="slot">
-                            <span class="pill ui" data-edge="warn" data-label="git push, com os botões Negar e Permitir uma vez">
+                            <span class="pill ui" data-edge="warn" data-label="{{ask.label}}">
                                 <span class="disc waiting">
                                     <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
                                 </span>
@@ -65,72 +66,72 @@
                                     <code>git push</code>
                                     <small class="warn">Bash · frodo</small>
                                 </span>
-                                <button class="b no" data-act="deny"><b>Negar</b></button>
-                                <button class="b yes" data-act="allow"><b>Permitir uma vez</b></button>
+                                <button class="b no" data-act="deny"><b>{{app.deny}}</b></button>
+                                <button class="b yes" data-act="allow"><b>{{app.allowOnce}}</b></button>
                             </span>
                         </span>
-                        <span class="soft">e&nbsp;espera só a sua resposta.</span>
+                        <span class="soft">{{ask.after}}</span>
                     </h1>
                 </section>
                 <section class="say" data-ground="ok" data-pill="allowed" data-answer="allow">
                     <h2>
-                        Feito.
+                        {{allowed.before}}
                         <span class="slot">
-                            <span class="pill ui low decision" data-edge="ok" data-label="Permitido uma vez: git push">
+                            <span class="pill ui low decision" data-edge="ok" data-label="{{app.allowedOnce}}: git push">
                                 <span class="good">
                                     <svg aria-hidden="true"><use href="icons.svg#check"></use></svg>
                                 </span>
-                                <b>Permitido uma vez</b>
+                                <b>{{app.allowedOnce}}</b>
                                 <code class="dim">git push</code>
                                 <small class="dim">frodo</small>
                             </span>
                         </span>
-                        <span class="soft">e&nbsp;você nem saiu do editor.</span>
+                        <span class="soft">{{allowed.after}}</span>
                     </h2>
                 </section>
                 <section class="say" data-ground="danger" data-pill="denied" data-answer="deny">
                     <h2>
-                        Tudo bem.
+                        {{denied.before}}
                         <span class="slot">
-                            <span class="pill ui low decision" data-label="Negado: o Claude vai propor outro caminho">
+                            <span class="pill ui low decision" data-label="{{app.denied}}: {{app.triesAgain}}">
                                 <span class="bad">
                                     <svg aria-hidden="true"><use href="icons.svg#close"></use></svg>
                                 </span>
-                                <b>Negado</b>
-                                <small class="dim">o Claude vai propor outro caminho</small>
+                                <b>{{app.denied}}</b>
+                                <small class="dim">{{app.triesAgain}}</small>
                             </span>
                         </span>
-                        <span class="soft">O&nbsp;comando não roda.</span>
+                        <span class="soft">{{denied.after}}</span>
                     </h2>
                 </section>
-                <section class="say" data-ground="danger" data-pill="conflict" data-name="Conflito">
+                <section class="say" data-ground="danger" data-pill="conflict" data-name="{{conflict.moment}}">
                     <h2>
-                        Conflito no PR?
+                        {{conflict.before}}
                         <span class="slot">
-                            <span class="pill ui" data-edge="danger" data-label="frodo#42 está com conflito, com o botão Ver">
+                            <span class="pill ui" data-edge="danger" data-label="{{conflict.label}}">
                                 <span class="disc danger">
                                     <svg aria-hidden="true"><use href="icons.svg#pr-conflict"></use></svg>
                                 </span>
                                 <span class="col">
-                                    <b>frodo#42 está com conflito</b>
-                                    <small class="bad">14 arquivos · feat/github → master</small>
+                                    <b>{{app.prConflict}}</b>
+                                    <small class="bad">{{app.files14}} · feat/github → master</small>
                                 </span>
-                                <button class="b go" data-page-link="github"><b>Ver</b></button>
+                                <button class="b go" data-page-link="github"><b>{{app.view}}</b></button>
                             </span>
                         </span>
-                        <span class="soft">O&nbsp;aviso vem até você.</span>
+                        <span class="soft">{{conflict.after}}</span>
                     </h2>
                 </section>
-                <section class="say" data-ground="ok" data-pill="music" data-name="Música">
+                <section class="say" data-ground="ok" data-pill="music" data-name="{{music.moment}}">
                     <h2>
-                        E a trilha sonora?
+                        {{music.before}}
                         <span class="slot">
-                            <span class="pill ui" data-label="Noites de Outubro tocando, com o botão de pausar">
+                            <span class="pill ui" data-label="{{music.label}}">
                                 <span class="cover small" data-player="cover"><img src="img/capa-1.svg" alt="" /></span>
                                 <span class="col cut song">
-                                    <b data-player="title">Noites de Outubro</b>
+                                    <b data-player="title">{{page.track}}</b>
                                     <small class="dim">
-                                        <span data-player="artist">Banda Exemplo</span>
+                                        <span data-player="artist">{{page.artist}}</span>
                                         · Spotify
                                     </small>
                                 </span>
@@ -141,99 +142,99 @@
                                     <i></i>
                                     <i></i>
                                 </span>
-                                <button class="b icon ctl" data-act="toggle" data-player="toggle" aria-label="Pausar">
+                                <button class="b icon ctl" data-act="toggle" data-player="toggle" aria-label="{{app.pause}}">
                                     <svg aria-hidden="true"><use href="icons.svg#pause"></use></svg>
                                 </button>
                             </span>
                         </span>
-                        <span class="soft">Pausa aqui, sem caçar a aba.</span>
+                        <span class="soft">{{music.after}}</span>
                     </h2>
                 </section>
-                <section class="say" data-ground="info" data-pill="meeting" data-name="Reunião">
+                <section class="say" data-ground="info" data-pill="meeting" data-name="{{meeting.moment}}">
                     <h2>
-                        Reunião chegando?
+                        {{meeting.before}}
                         <span class="slot">
-                            <span class="pill ui" data-edge="info" data-label="Daily do time em 5 min, com o botão Entrar">
+                            <span class="pill ui" data-edge="info" data-label="{{meeting.label}}">
                                 <span class="disc info">
                                     <svg aria-hidden="true"><use href="icons.svg#calendar"></use></svg>
                                 </span>
                                 <span class="col">
-                                    <b>Daily do time</b>
-                                    <small class="dim">em 5 min · 11:00 – 11:15</small>
+                                    <b>{{meeting.event}}</b>
+                                    <small class="dim">{{app.inFiveMinutes}} · 11:00 – 11:15</small>
                                 </span>
-                                <button class="b go" data-act="join"><b>Entrar</b></button>
+                                <button class="b go" data-act="join"><b>{{app.join}}</b></button>
                             </span>
                         </span>
-                        <span class="soft">e&nbsp;você entra daqui mesmo.</span>
+                        <span class="soft">{{meeting.after}}</span>
                     </h2>
                 </section>
-                <section class="say" data-ground="claude" data-pill="quota" data-name="Cotas">
+                <section class="say" data-ground="claude" data-pill="quota" data-name="{{quota.moment}}">
                     <h2>
-                        Quanto ainda dá para pedir?
+                        {{quota.before}}
                         <span class="slot">
-                            <span class="pill ui low" data-label="Claude, 38% da janela de 5 horas">
+                            <span class="pill ui low" data-label="{{quota.label}}">
                                 <span class="disc claude">
                                     <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
                                 </span>
                                 <b>Claude</b>
                                 <span class="bar quota"><i></i></span>
-                                <small>5 h 38%</small>
+                                <small>{{app.session}} 38%</small>
                             </span>
                         </span>
-                        <span class="soft">e&nbsp;sem surpresa.</span>
+                        <span class="soft">{{quota.after}}</span>
                     </h2>
                 </section>
-                <section class="say" data-ground="paper" data-pill="idle" data-name="Silêncio">
+                <section class="say" data-ground="paper" data-pill="idle" data-name="{{idle.moment}}">
                     <h2>
-                        Nada para decidir?
+                        {{idle.before}}
                         <span class="slot">
-                            <span class="pill ui low idle" data-label="15:02, bateria e 38% da cota do Claude">
+                            <span class="pill ui low idle" data-label="{{idle.label}}">
                                 <span class="ring"></span>
                                 <small class="tight">38%</small>
                                 <b>15:02</b>
-                                <em class="dim">Qui, 31 dez</em>
+                                <em class="dim">{{app.date}}</em>
                                 <svg aria-hidden="true"><use href="icons.svg#wifi"></use></svg
                                 ><svg aria-hidden="true"><use href="icons.svg#battery-high"></use></svg>
                             </span>
                         </span>
-                        <span class="soft">e&nbsp;silêncio.</span>
+                        <span class="soft">{{idle.after}}</span>
                     </h2>
                 </section>
-                <section class="say open" data-ground="paper" data-page="ia"><h2>Aberta, ela vira uma ilha inteira</h2></section>
+                <section class="say open" data-ground="paper" data-page="ia"><h2>{{ai.title}}</h2></section>
                 <section class="say open" data-ground="paper" data-page="github">
-                    <h2>Conflito, revisão e CI numa lista só</h2>
-                    <p class="note">Aba só no Linux. No macOS, a pílula avisa e abre o PR no navegador.</p>
+                    <h2>{{github.title}}</h2>
+                    <p class="note">{{github.note}}</p>
                 </section>
                 <section class="say open" data-ground="paper" data-page="spotify">
-                    <h2>Sua música toca de dentro dela</h2>
-                    <p class="note">Aba só no Linux, com a sua conta Spotify Premium.</p>
+                    <h2>{{spotify.title}}</h2>
+                    <p class="note">{{spotify.note}}</p>
                 </section>
                 <section class="say open" data-ground="paper" data-page="geral">
-                    <h2>E ela veste a cor do seu sistema</h2>
-                    <div id="colors" role="group" aria-label="Cor de destaque"></div>
+                    <h2>{{general.title}}</h2>
+                    <div id="colors" role="group" aria-label="{{general.accent}}"></div>
                 </section>
                 <div class="isl ui" id="island">
                     <div class="row head">
                         <span class="col">
                             <b class="title">15:02</b>
-                            <small class="dim wide">Qui, 31 dez</small>
+                            <small class="dim wide">{{app.date}}</small>
                         </span>
                         <span class="row tabs">
-                            <button data-page-link="geral" aria-label="Geral">
+                            <button data-page-link="geral" aria-label="{{app.tabs.general}}">
                                 <svg aria-hidden="true"><use href="icons.svg#general"></use></svg>
-                                <span class="name"><b>Geral</b></span>
+                                <span class="name"><b>{{app.tabs.general}}</b></span>
                             </button>
-                            <button data-page-link="spotify" aria-label="Spotify">
+                            <button data-page-link="spotify" aria-label="{{app.tabs.spotify}}">
                                 <svg aria-hidden="true"><use href="icons.svg#spotify"></use></svg>
-                                <span class="name"><b>Spotify</b></span>
+                                <span class="name"><b>{{app.tabs.spotify}}</b></span>
                             </button>
-                            <button data-page-link="ia" aria-label="IA">
+                            <button data-page-link="ia" aria-label="{{app.tabs.ai}}">
                                 <svg aria-hidden="true"><use href="icons.svg#sparkle"></use></svg>
-                                <span class="name"><b>IA</b></span>
+                                <span class="name"><b>{{app.tabs.ai}}</b></span>
                             </button>
-                            <button data-page-link="github" aria-label="GitHub">
+                            <button data-page-link="github" aria-label="{{app.tabs.github}}">
                                 <svg aria-hidden="true"><use href="icons.svg#github"></use></svg>
-                                <span class="name"><b>GitHub</b></span>
+                                <span class="name"><b>{{app.tabs.github}}</b></span>
                                 <small class="count">5</small>
                             </button>
                             <span class="wide">
@@ -262,23 +263,23 @@
                                         <div class="row quick on">
                                             <svg aria-hidden="true"><use href="icons.svg#wifi"></use></svg>
                                             <span class="col">
-                                                <b>Wi-Fi</b>
-                                                <small>Casa</small>
+                                                <b>{{app.wifi}}</b>
+                                                <small>{{general.network}}</small>
                                             </span>
                                         </div>
                                         <div class="row quick on wide">
                                             <svg aria-hidden="true"><use href="icons.svg#performance"></use></svg>
                                             <span class="col">
-                                                <b>Modo de energia</b>
-                                                <small>Desempenho</small>
+                                                <b>{{app.powerMode}}</b>
+                                                <small>{{app.performance}}</small>
                                             </span>
                                         </div>
                                     </div>
                                     <div class="row quick">
                                         <svg aria-hidden="true"><use href="icons.svg#bell-off"></use></svg>
                                         <span class="col">
-                                            <b>Não perturbe</b>
-                                            <small class="dim">Desligado</small>
+                                            <b>{{app.doNotDisturb}}</b>
+                                            <small class="dim">{{app.off}}</small>
                                         </span>
                                     </div>
                                 </div>
@@ -286,7 +287,7 @@
                                     <div class="level">
                                         <div class="row">
                                             <svg aria-hidden="true"><use href="icons.svg#volume"></use></svg>
-                                            <b>Volume</b>
+                                            <b>{{app.volume}}</b>
                                             <small class="end dim">72%</small>
                                         </div>
                                         <div class="slider" style="--at: 72%"></div>
@@ -294,7 +295,7 @@
                                     <div class="level">
                                         <div class="row">
                                             <svg aria-hidden="true"><use href="icons.svg#mic"></use></svg>
-                                            <b>Microfone</b>
+                                            <b>{{app.microphone}}</b>
                                             <small class="end dim">46%</small>
                                         </div>
                                         <div class="slider" style="--at: 46%"></div>
@@ -304,9 +305,9 @@
                             <div class="card row media">
                                 <span class="cover large" data-player="cover"><img src="img/capa-1.svg" alt="" /></span>
                                 <span class="col grow gap">
-                                    <b data-player="title">Noites de Outubro</b>
+                                    <b data-player="title">{{page.track}}</b>
                                     <small class="dim">
-                                        <span data-player="artist">Banda Exemplo</span>
+                                        <span data-player="artist">{{page.artist}}</span>
                                         · Spotify
                                     </small>
                                     <div class="row">
@@ -316,43 +317,43 @@
                                     </div>
                                 </span>
                                 <span class="row controls wide">
-                                    <button class="b icon ghost" data-act="skip" data-step="-1" aria-label="Faixa anterior">
+                                    <button class="b icon ghost" data-act="skip" data-step="-1" aria-label="{{app.previousTrack}}">
                                         <svg aria-hidden="true"><use href="icons.svg#previous"></use></svg>
                                     </button>
-                                    <button class="b icon light big" data-act="toggle" data-player="toggle" aria-label="Pausar">
+                                    <button class="b icon light big" data-act="toggle" data-player="toggle" aria-label="{{app.pause}}">
                                         <svg aria-hidden="true"><use href="icons.svg#pause"></use></svg>
                                     </button>
-                                    <button class="b icon ghost" data-act="skip" data-step="1" aria-label="Próxima faixa">
+                                    <button class="b icon ghost" data-act="skip" data-step="1" aria-label="{{app.nextTrack}}">
                                         <svg aria-hidden="true"><use href="icons.svg#next"></use></svg>
                                     </button>
                                 </span>
                             </div>
                             <div class="card wide">
-                                <small class="dim">Atalhos</small>
+                                <small class="dim">{{app.shortcuts}}</small>
                                 <div class="shortcuts">
                                     <div class="shortcut">
                                         <svg aria-hidden="true"><use href="icons.svg#screenshot"></use></svg>
-                                        <small>Captura de tela</small>
+                                        <small>{{app.screenshot}}</small>
                                     </div>
                                     <div class="shortcut">
                                         <svg aria-hidden="true"><use href="icons.svg#record"></use></svg>
-                                        <small>Gravar tela</small>
+                                        <small>{{app.recordScreen}}</small>
                                     </div>
                                     <div class="shortcut">
                                         <svg aria-hidden="true"><use href="icons.svg#mic"></use></svg>
-                                        <small>Silenciar microfone</small>
+                                        <small>{{app.muteMicrophone}}</small>
                                     </div>
                                     <div class="shortcut">
                                         <svg aria-hidden="true"><use href="icons.svg#terminal"></use></svg>
-                                        <small>Terminal</small>
+                                        <small>{{app.terminal}}</small>
                                     </div>
                                     <div class="shortcut">
                                         <svg aria-hidden="true"><use href="icons.svg#folder"></use></svg>
-                                        <small>Arquivos</small>
+                                        <small>{{app.files}}</small>
                                     </div>
                                     <div class="shortcut">
                                         <svg aria-hidden="true"><use href="icons.svg#lock"></use></svg>
-                                        <small>Bloquear tela</small>
+                                        <small>{{app.lockScreen}}</small>
                                     </div>
                                 </div>
                             </div>
@@ -362,15 +363,15 @@
                                 <div class="card wide">
                                     <div class="row search">
                                         <svg aria-hidden="true"><use href="icons.svg#search"></use></svg>
-                                        <em>Pesquisar músicas, artistas, álbuns e playlists</em>
+                                        <em>{{app.search}}</em>
                                     </div>
-                                    <h3>Suas playlists</h3>
+                                    <h3>{{app.yourPlaylists}}</h3>
                                     <div class="playlists">
                                         <div class="row playlist on">
                                             <span class="cover medium"><img src="img/capa-1.svg" alt="" /></span>
                                             <span class="col grow cut">
-                                                <b>Foco sem letra</b>
-                                                <small class="dim">48 faixas</small>
+                                                <b>{{spotify.playlist1}}</b>
+                                                <small class="dim">{{app.tracks48}}</small>
                                             </span>
                                             <span class="eq">
                                                 <i></i>
@@ -383,34 +384,34 @@
                                         <div class="row playlist">
                                             <span class="cover medium"><img src="img/capa-2.svg" alt="" /></span>
                                             <span class="col grow cut">
-                                                <b>Sexta de deploy</b>
-                                                <small class="dim">31 faixas</small>
+                                                <b>{{spotify.playlist2}}</b>
+                                                <small class="dim">{{app.tracks31}}</small>
                                             </span>
                                         </div>
                                         <div class="row playlist">
                                             <span class="cover medium"><img src="img/capa-3.svg" alt="" /></span>
                                             <span class="col grow cut">
-                                                <b>Madrugada no terminal</b>
-                                                <small class="dim">64 faixas</small>
+                                                <b>{{spotify.playlist3}}</b>
+                                                <small class="dim">{{app.tracks64}}</small>
                                             </span>
                                         </div>
                                         <div class="row playlist">
                                             <span class="cover medium"><img src="img/capa-4.svg" alt="" /></span>
                                             <span class="col grow cut">
-                                                <b>Code review</b>
-                                                <small class="dim">22 faixas</small>
+                                                <b>{{spotify.playlist4}}</b>
+                                                <small class="dim">{{app.tracks22}}</small>
                                             </span>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="col gap">
                                     <div class="card now">
-                                        <small class="dim">Tocando agora</small>
+                                        <small class="dim">{{app.playingNow}}</small>
                                         <div class="row">
                                             <span class="cover huge" data-player="cover"><img src="img/capa-1.svg" alt="" /></span>
                                             <span class="col grow cut">
-                                                <b class="title" data-player="title">Noites de Outubro</b>
-                                                <em class="dim" data-player="artist">Banda Exemplo</em>
+                                                <b class="title" data-player="title">{{page.track}}</b>
+                                                <em class="dim" data-player="artist">{{page.artist}}</em>
                                             </span>
                                         </div>
                                         <div class="row">
@@ -422,13 +423,18 @@
                                             <span class="b icon lit">
                                                 <svg aria-hidden="true"><use href="icons.svg#shuffle"></use></svg>
                                             </span>
-                                            <button class="b icon ghost" data-act="skip" data-step="-1" aria-label="Faixa anterior">
+                                            <button class="b icon ghost" data-act="skip" data-step="-1" aria-label="{{app.previousTrack}}">
                                                 <svg aria-hidden="true"><use href="icons.svg#previous"></use></svg>
                                             </button>
-                                            <button class="b icon light big" data-act="toggle" data-player="toggle" aria-label="Pausar">
+                                            <button
+                                                class="b icon light big"
+                                                data-act="toggle"
+                                                data-player="toggle"
+                                                aria-label="{{app.pause}}"
+                                            >
                                                 <svg aria-hidden="true"><use href="icons.svg#pause"></use></svg>
                                             </button>
-                                            <button class="b icon ghost" data-act="skip" data-step="1" aria-label="Próxima faixa">
+                                            <button class="b icon ghost" data-act="skip" data-step="1" aria-label="{{app.nextTrack}}">
                                                 <svg aria-hidden="true"><use href="icons.svg#next"></use></svg>
                                             </button>
                                             <span class="b icon dim">
@@ -444,10 +450,10 @@
                                         </div>
                                     </div>
                                     <div class="card">
-                                        <small class="dim">Tocando em</small>
+                                        <small class="dim">{{app.playingOn}}</small>
                                         <div class="row">
                                             <svg aria-hidden="true"><use href="icons.svg#monitor"></use></svg>
-                                            <b>Este computador (frodo)</b>
+                                            <b>{{app.thisComputer}}</b>
                                             <span class="end lit">
                                                 <svg aria-hidden="true"><use href="icons.svg#check"></use></svg>
                                             </span>
@@ -459,15 +465,15 @@
                         <div class="page" data-page-body="ia">
                             <div class="card">
                                 <div class="row">
-                                    <h3>Sessões</h3>
-                                    <small class="end dim">2 sessões · 1 aguardando</small>
+                                    <h3>{{app.sessions}}</h3>
+                                    <small class="end dim">{{app.sessionCount}}</small>
                                 </div>
                                 <div class="row chips">
-                                    <span class="chip on"><small>Todas 2</small></span>
-                                    <span class="chip"><small>Trabalhando 1</small></span>
-                                    <span class="chip"><small>Aguardando 1</small></span>
-                                    <span class="chip wide"><small>Concluídas 0</small></span>
-                                    <span class="chip wide"><small>Ociosas 0</small></span>
+                                    <span class="chip on"><small>{{app.sessionFilters.all}} 2</small></span>
+                                    <span class="chip"><small>{{app.sessionFilters.working}} 1</small></span>
+                                    <span class="chip"><small>{{app.sessionFilters.waiting}} 1</small></span>
+                                    <span class="chip wide"><small>{{app.sessionFilters.done}} 0</small></span>
+                                    <span class="chip wide"><small>{{app.sessionFilters.idle}} 0</small></span>
                                 </div>
                                 <div class="item row">
                                     <span class="dot waiting"></span>
@@ -479,9 +485,9 @@
                                         <small class="dim">Claude</small>
                                         <code>git push</code>
                                     </span>
-                                    <small class="warn-text wide">Aguardando você</small>
-                                    <span class="b no"><b>Negar</b></span>
-                                    <span class="b full"><b>Permitir uma vez</b></span>
+                                    <small class="warn-text wide">{{app.waitingOnYou}}</small>
+                                    <span class="b no"><b>{{app.deny}}</b></span>
+                                    <span class="b full"><b>{{app.allowOnce}}</b></span>
                                 </div>
                                 <div class="item row wide">
                                     <span class="dot"></span>
@@ -493,7 +499,7 @@
                                         <small class="dim">Claude</small>
                                         <code>npm run build</code>
                                     </span>
-                                    <small>Trabalhando</small>
+                                    <small>{{app.working}}</small>
                                 </div>
                             </div>
                             <div class="cols thirds">
@@ -502,7 +508,7 @@
                                         <svg aria-hidden="true"><use href="icons.svg#claude"></use></svg>
                                     </span>
                                     <b>Claude</b>
-                                    <small class="dim">5 h 38% · Semana 24%</small>
+                                    <small class="dim">{{app.claudeQuotas}}</small>
                                     <span class="end dim wide">
                                         <svg aria-hidden="true"><use href="icons.svg#forward"></use></svg>
                                     </span>
@@ -512,7 +518,7 @@
                                         <svg aria-hidden="true"><use href="icons.svg#codex"></use></svg>
                                     </span>
                                     <b>Codex</b>
-                                    <small class="dim">5 h 42% · Semana 18%</small>
+                                    <small class="dim">{{app.codexQuotas}}</small>
                                     <span class="end dim wide">
                                         <svg aria-hidden="true"><use href="icons.svg#forward"></use></svg>
                                     </span>
@@ -522,7 +528,7 @@
                                         <svg aria-hidden="true"><use href="icons.svg#gemini"></use></svg>
                                     </span>
                                     <b>Gemini</b>
-                                    <small class="dim">Hoje 21% · Minuto 0%</small>
+                                    <small class="dim">{{app.geminiQuotas}}</small>
                                     <span class="end dim wide">
                                         <svg aria-hidden="true"><use href="icons.svg#forward"></use></svg>
                                     </span>
@@ -533,14 +539,14 @@
                             <div class="card pulls">
                                 <div class="row">
                                     <h3>Pull requests</h3>
-                                    <small class="end dim">Atualizado agora</small>
+                                    <small class="end dim">{{app.updatedNow}}</small>
                                 </div>
                                 <div class="row chips">
-                                    <span class="chip on"><small>Todos 6</small></span>
-                                    <span class="chip"><small>Conflito 1</small></span>
-                                    <span class="chip"><small>Alterações 1</small></span>
-                                    <span class="chip wide"><small>CI 1</small></span>
-                                    <span class="chip wide"><small>Para revisar 2</small></span>
+                                    <span class="chip on"><small>{{app.prFilters.all}} 6</small></span>
+                                    <span class="chip"><small>{{app.prFilters.conflict}} 1</small></span>
+                                    <span class="chip"><small>{{app.prFilters.changes}} 1</small></span>
+                                    <span class="chip wide"><small>{{app.prFilters.ci}} 1</small></span>
+                                    <span class="chip wide"><small>{{app.prFilters.review}} 2</small></span>
                                 </div>
                                 <div class="item">
                                     <div class="row top">
@@ -548,31 +554,31 @@
                                             <svg aria-hidden="true"><use href="icons.svg#pr-conflict"></use></svg>
                                         </span>
                                         <span class="col grow cut">
-                                            <b>feat: aba do GitHub na ilha</b>
+                                            <b>{{github.pr1}}</b>
                                             <small class="dim"><code>frodo#42 · feat/github → master</code></small>
                                             <small class="dim">
-                                                <span class="tag danger">Conflito</span>
+                                                <span class="tag danger">{{app.conflict}}</span>
                                                 <span class="wide">
                                                     <code>+640 −88</code>
-                                                    · 14 arquivos ·
+                                                    · {{app.files14}} ·
                                                 </span>
-                                                há 13 min
+                                                {{app.ago13min}}
                                             </small>
                                         </span>
                                     </div>
                                     <div class="fold">
                                         <div>
                                             <div class="clash">
-                                                <b>Conflito com master</b>
-                                                <em>A master recebeu 3 commits depois que o PR foi aberto.</em>
+                                                <b>{{app.conflictWithMaster}}</b>
+                                                <em>{{app.behindMaster}}</em>
                                                 <div class="row">
                                                     <code class="grow">git fetch origin &amp;&amp; git rebase origin/master</code>
-                                                    <button class="b ctl" data-act="copy"><b>Copiar</b></button>
+                                                    <button class="b ctl" data-act="copy"><b>{{app.copy}}</b></button>
                                                 </div>
                                             </div>
                                             <div class="row">
-                                                <span class="b go"><b>Ver conflitos no GitHub</b></span>
-                                                <span class="b ctl wide"><b>Silenciar alertas deste PR</b></span>
+                                                <span class="b go"><b>{{app.viewConflicts}}</b></span>
+                                                <span class="b ctl wide"><b>{{app.mutePr}}</b></span>
                                             </div>
                                         </div>
                                     </div>
@@ -583,15 +589,15 @@
                                             <svg aria-hidden="true"><use href="icons.svg#pr-changes"></use></svg>
                                         </span>
                                         <span class="col grow cut">
-                                            <b>fix: kanban perde a ordem ao arrastar</b>
+                                            <b>{{github.pr2}}</b>
                                             <small class="dim"><code>flux-web#318 · fix/kanban-order → main</code></small>
                                             <small class="dim">
-                                                <span class="tag waiting">Alterações pedidas</span>
+                                                <span class="tag waiting">{{app.changes}}</span>
                                                 <span class="wide">
                                                     <code>+96 −31</code>
-                                                    · 4 arquivos ·
+                                                    · {{app.files4}} ·
                                                 </span>
-                                                há 2 h
+                                                {{app.ago2h}}
                                             </small>
                                         </span>
                                     </div>
@@ -602,15 +608,15 @@
                                             <svg aria-hidden="true"><use href="icons.svg#pr-ci"></use></svg>
                                         </span>
                                         <span class="col grow cut">
-                                            <b>feat: limite de requisições por conta</b>
+                                            <b>{{github.pr3}}</b>
                                             <small class="dim"><code>api#905 · feat/rate-limit → main</code></small>
                                             <small class="dim">
-                                                <span class="tag danger">CI falhou</span>
+                                                <span class="tag danger">{{app.ciFailed}}</span>
                                                 <span class="wide">
                                                     <code>+312 −40</code>
-                                                    · 9 arquivos ·
+                                                    · {{app.files9}} ·
                                                 </span>
-                                                há 26 min
+                                                {{app.ago26min}}
                                             </small>
                                         </span>
                                     </div>
@@ -626,37 +632,41 @@
                         </svg>
                     </div>
                     <div>
-                        <h2>Uma linha e a ilha é sua</h2>
+                        <h2>{{install.title}}</h2>
                         <div class="run">
                             <code>curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh</code>
-                            <button data-act="copy">Copiar</button>
+                            <button data-act="copy">{{app.copy}}</button>
                         </div>
                         <div class="needs">
                             <p>
                                 <b>Linux.</b>
-                                Precisa do GNOME Shell 50 no Wayland. Depois do comando, saia e entre na sessão.
+                                {{install.linux}}
                             </p>
                             <p>
                                 <b>macOS.</b>
-                                Precisa do macOS 14 ou mais novo.
-                                <a href="https://github.com/matheusjurkovich/frodo/releases/download/macos-v1.4.0/Frodo-1.4.0.dmg">
-                                    Baixe o Frodo 1.4.0
+                                {{install.macos}}
+                                <a
+                                    href="https://github.com/matheusjurkovich/frodo/releases/download/macos-v{{page.macos}}/Frodo-{{page.macos}}.dmg"
+                                >
+                                    {{install.download}}
                                 </a>
-                                e arraste para Aplicativos. O macOS bloqueia a primeira abertura: no 14, clique com o botão direito e
-                                escolha Abrir; do 15 em diante, tente abrir e depois libere em Ajustes do Sistema › Privacidade e Segurança.
+                                {{install.afterDownload}} {{install.macosLanguage}}
                             </p>
                         </div>
                     </div>
                 </section>
                 <template id="joining">
-                    <span class="pill ui low" data-label="Abrindo a Daily do time">
+                    <span class="pill ui low" data-label="{{meeting.opening}}">
                         <span class="disc ok">
                             <svg aria-hidden="true"><use href="icons.svg#check"></use></svg>
                         </span>
-                        <b>Abrindo a Daily do time</b>
+                        <b>{{meeting.opening}}</b>
                     </span>
                 </template>
             </div>
         </main>
+        <script type="application/json" id="texts">
+            {{page.scriptTexts}}
+        </script>
     </body>
 </html>

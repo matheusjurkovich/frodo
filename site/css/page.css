@@ -107,7 +107,7 @@ svg {
 nav {
     display: flex;
     align-items: center;
-    gap: 26px;
+    gap: clamp(10px, 3vw, 26px);
     padding: 18px var(--gutter);
 }
 
@@ -133,10 +133,61 @@ nav a:not(.brand, .cta):hover {
 }
 
 .cta {
-    padding: 0 22px;
+    padding: 0 clamp(16px, 4vw, 22px);
     border-radius: 999px;
     background: var(--ink);
     color: #ffffff;
+    white-space: nowrap;
+}
+
+.languages {
+    position: relative;
+}
+
+.languages summary {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.languages summary::-webkit-details-marker {
+    display: none;
+}
+
+.languages summary:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+.languages .list {
+    position: absolute;
+    top: 52px;
+    right: 0;
+    z-index: 7;
+    display: grid;
+    min-width: 11rem;
+    padding: 8px;
+    border-radius: 24px;
+    background: #17171a;
+    color: #ffffff;
+}
+
+nav .languages a {
+    justify-items: start;
+    padding: 0 16px;
+    border-radius: 16px;
+}
+
+nav .languages a:hover {
+    background: #232327;
+    text-decoration: none;
+}
+
+.languages [aria-current] {
+    background: #232327;
 }
 
 #foot {
@@ -161,6 +212,14 @@ nav a:not(.brand, .cta):hover {
     max-width: 13.6em;
     font: 480 var(--phrase) / 1.17 var(--display);
     letter-spacing: -0.022em;
+}
+
+:lang(ja) .say :is(h1, h2),
+:lang(ko) .say :is(h1, h2),
+:lang(ja) #instalar h2,
+:lang(ko) #instalar h2 {
+    letter-spacing: 0;
+    word-break: keep-all;
 }
 
 .say .soft {

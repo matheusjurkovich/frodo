@@ -532,6 +532,9 @@ A landing page (`site/`) mostra a pílula e a ilha com os tokens acima, sem exce
 
 - **Fonte:** Google Sans Flex com `ROND` 100, em dois arquivos de peso fixo: 480 com `opsz` 120 para frases e títulos, 440 com `opsz` 17
   para o resto. O letreiro "Frodo" é um desenho (`site/icons/frodo.svg`): peso 620, `wdth` 130. Ubuntu continua dentro da ilha.
+- **Japonês e coreano:** as letras usam a fonte do sistema (a Google Sans Flex não tem esses caracteres), sem o espaçamento negativo dos
+  títulos. A frase só quebra onde o texto marca: `<wbr>` em japonês, espaço em coreano.
+- **Menu de idiomas:** lista em `card` com texto `white` e raio de 24px; item atual em `control`, raio de 16px.
 - **Fundo das cenas:** a cor do estado mostrado. Pedido `#fbbf24`, conflito `#fca5a5`, música e permitido `#86efac`, reunião `#8ab4f8`,
   cotas `#e88f70` (o Claude mais claro, para o texto preto passar de 4,5:1) e papel `#f1f1f3`.
 - **Tom fundo de cada cena**, usado só na sombra da forma e no canto de baixo do fundo: `#8a4b00`, `#8f1d2c`, `#0c6b52`, `#28409c`,

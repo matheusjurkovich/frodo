@@ -1,24 +1,21 @@
-import {createIsland, renderPlayer} from './island.js';
+import {asset, createIsland, renderPlayer} from './island.js';
 import {createPlayer} from './player.js';
 import {sceneAt, scrollFor} from './scenes.js';
 import {advance, CALM_SPRING, PILL_SPRING} from './spring.js';
 
-const TRACKS = [
-    {title: 'Noites de Outubro', artist: 'Banda Exemplo', length: 214, cover: 'img/capa-1.svg'},
-    {title: 'Café sem Pressa', artist: 'Trio Varanda', length: 187, cover: 'img/capa-2.svg'},
-    {title: 'Linha do Trem', artist: 'Rádio Quintal', length: 241, cover: 'img/capa-3.svg'},
-];
 const COLORS = {
-    Laranja: ['#c7431a', '#ffffff'],
-    Azul: ['#3584e4', '#0a0a0b'],
-    Turquesa: ['#2190a4', '#0a0a0b'],
-    Verde: ['#3a944a', '#0a0a0b'],
-    Amarelo: ['#c88800', '#0a0a0b'],
-    Vermelho: ['#e62d42', '#0a0a0b'],
-    Rosa: ['#d56199', '#0a0a0b'],
-    Roxo: ['#9141ac', '#ffffff'],
-    Ardósia: ['#6f8396', '#0a0a0b'],
+    orange: ['#c7431a', '#ffffff'],
+    blue: ['#3584e4', '#0a0a0b'],
+    teal: ['#2190a4', '#0a0a0b'],
+    green: ['#3a944a', '#0a0a0b'],
+    yellow: ['#c88800', '#0a0a0b'],
+    red: ['#e62d42', '#0a0a0b'],
+    pink: ['#d56199', '#0a0a0b'],
+    purple: ['#9141ac', '#ffffff'],
+    slate: ['#6f8396', '#0a0a0b'],
 };
+const COVERS = ['img/capa-1.svg', 'img/capa-2.svg', 'img/capa-3.svg'];
+const LENGTHS = [214, 187, 241];
 const CAP_HEIGHT = 0.7;
 const ISLAND_ROWS = 47.4;
 const ISLAND_RADIUS = 2.8;
@@ -32,12 +29,16 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
 const page = document.documentElement;
+const texts = JSON.parse($('#texts').textContent);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const track = $('#track');
 const stage = $('#stage');
 const island = createIsland($('#island'));
 const install = $('#instalar');
-const player = createPlayer(TRACKS);
+const languages = $('.languages');
+const player = createPlayer(
+    texts.tracks.map(([title, artist], index) => ({title, artist, length: LENGTHS[index], cover: asset(COVERS[index])})),
+);
 player.at = 163;
 
 function splitWords(heading) {
@@ -97,9 +98,9 @@ $('#moments').append(
 $('#colors').append(
     ...Object.entries(COLORS).map(([name, [color]]) => {
         const button = document.createElement('button');
-        button.title = name;
+        button.title = texts.colors[name];
         button.dataset.color = name;
-        button.setAttribute('aria-label', name);
+        button.setAttribute('aria-label', texts.colors[name]);
         button.style.setProperty('--swatch', color);
         return button;
     }),
@@ -329,19 +330,25 @@ function paint(name) {
     for (const button of $$('#colors button')) button.setAttribute('aria-pressed', button.dataset.color === name);
 }
 
-const drawPlayer = () => renderPlayer(player, [island.root, pills.music]);
+const drawPlayer = () => renderPlayer(player, [island.root, pills.music], texts);
 
 async function copy(button) {
     const source = button.previousElementSibling;
     const label = $('b', button) ?? button;
     try {
         await navigator.clipboard.writeText(source.textContent.trim());
-        label.textContent = 'Copiado';
+        label.textContent = texts.copied;
     } catch {
         getSelection().selectAllChildren(source);
-        label.textContent = 'Selecionado';
+        label.textContent = texts.selected;
     }
-    setTimeout(() => (label.textContent = 'Copiar'), COPIED_MS);
+    setTimeout(() => (label.textContent = texts.copy), COPIED_MS);
+}
+
+function remember(language) {
+    try {
+        localStorage.setItem('frodo-language', language);
+    } catch {}
 }
 
 const answer = name => show(scenes.find(scene => scene.answer === name));
@@ -365,7 +372,7 @@ const ACTIONS = {
 };
 
 drawPlayer();
-paint('Laranja');
+paint('orange');
 measure();
 followScroll();
 if (location.hash === '#instalar') {
@@ -376,9 +383,11 @@ if (location.hash === '#instalar') {
 document.fonts.ready.then(layout);
 
 document.addEventListener('click', event => {
+    if (!languages.contains(event.target)) languages.open = false;
     const target = event.target.closest('button, a');
     if (!target) return;
-    const {act, pageLink, scene, color} = target.dataset;
+    const {act, pageLink, scene, color, language} = target.dataset;
+    if (language) remember(language);
     if (target.getAttribute('href') === '#instalar') {
         event.preventDefault();
         goToInstall();
@@ -393,7 +402,11 @@ addEventListener('resize', () => {
     followScroll();
 });
 addEventListener('keydown', event => {
-    const space = event.key === ' ' && !event.target.closest('button, a') && (event.shiftKey ? -1 : 1);
+    if (event.key === 'Escape' && languages.open) {
+        languages.open = false;
+        $('summary', languages).focus();
+    }
+    const space = event.key === ' ' && !event.target.closest('button, a, summary') && (event.shiftKey ? -1 : 1);
     const step = space || PAGE_KEYS[event.key];
     const next = scrolled + step;
     if (!step || !story[next] || event.ctrlKey || event.altKey || event.metaKey) return;

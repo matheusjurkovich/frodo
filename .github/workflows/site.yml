@@ -5,6 +5,8 @@ on:
     paths:
       - 'site/**'
       - 'shared/icons/**'
+      - 'linux/src/shared/i18n/**'
+      - 'linux/src/shared/format.ts'
       - 'README.md'
       - '.github/workflows/site.yml'
   push:
@@ -12,6 +14,8 @@ on:
     paths:
       - 'site/**'
       - 'shared/icons/**'
+      - 'linux/src/shared/i18n/**'
+      - 'linux/src/shared/format.ts'
       - 'README.md'
       - '.github/workflows/site.yml'
   workflow_dispatch:
