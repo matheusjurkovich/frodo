@@ -80,7 +80,7 @@ check "allow devolve a decisao" \
     "$(answer_with allow '{"behavior":"allow"}')"
 check "pedido guarda a entrada do hook" "1" "$(cat "$TMP/entrada")"
 check "deny devolve a decisao com mensagem" \
-    '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Negado pela ilha do Frodo."}}}' \
+    '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Frodo island."}}}' \
     "$(answer_with deny '{"behavior":"deny"}')"
 check "pedido some depois da resposta" "0" "$(ls "$TMP/run dir/pending" 2> /dev/null | wc -l | tr -d ' ')"
 

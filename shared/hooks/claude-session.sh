@@ -79,7 +79,7 @@ while [ "$ticks" -gt 0 ]; do
                 exit 0
                 ;;
             '{"behavior":"deny"}')
-                printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Negado pela ilha do Frodo."}}}'
+                printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"Denied from the Frodo island."}}}'
                 exit 0
                 ;;
         esac
