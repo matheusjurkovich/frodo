@@ -3930,6 +3930,14 @@
     font-size: 14px;
 }
 
+.frodo-language {
+    width: 200px;
+}
+
+.frodo-language-menu {
+    width: 200px;
+}
+
 .frodo-mixer-device-content {
     spacing: 6px;
 }

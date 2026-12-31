@@ -53,7 +53,7 @@ export class IslandManager {
         const entry = this.#entries.find(({island}) => island.monitorIndex === monitor);
         if (!entry) return;
         entry.island.open('key', false);
-        entry.content.showSettings('general');
+        entry.content.showLanguage();
     }
 
     #currentEntry(): Entry | undefined {

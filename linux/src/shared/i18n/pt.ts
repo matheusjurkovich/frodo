@@ -557,6 +557,10 @@ export const pt: Catalog = {
         decrease: name => `Diminuir: ${name}`,
         increase: name => `Aumentar: ${name}`,
         general: {
+            language: 'Idioma',
+            frodoLanguage: 'Idioma do Frodo',
+            languageHint: 'Automático usa o idioma do computador, ou inglês se o Frodo não fala esse idioma.',
+            automatic: 'Automático',
             behavior: 'Comportamento',
             openOnHover: 'Abrir ao passar o mouse',
             openOnHoverHint: 'Espera um instante sobre a pílula, para não abrir quando o mouse só está de passagem.',

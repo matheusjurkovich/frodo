@@ -11,6 +11,7 @@ import type {SettingsSection} from './settings-rows.types.js';
 import {MODIFIER_KEYS, NOTICE_MS} from './general-section.const.js';
 import type {GeneralSectionDependencies, ShortcutKey} from './general-section.types.js';
 import {t} from '../../shared/i18n/i18n.js';
+import {LanguagePicker} from './language-picker.js';
 
 function showKbd(kbd: St.Label, keys: string, phrase: string): void {
     kbd.text = keys || phrase;
@@ -23,6 +24,7 @@ export class GeneralSection implements SettingsSection {
     readonly #deps: GeneralSectionDependencies;
     readonly #disposables = new Disposables();
     readonly #bindings: Bindings;
+    readonly #language: LanguagePicker;
     readonly #notice = this.#disposables.own(new Timer());
     readonly #kbds = new Map<ShortcutKey, St.Label>();
     #capture: {readonly button: St.Button; readonly ids: readonly number[]} | null = null;
@@ -30,6 +32,12 @@ export class GeneralSection implements SettingsSection {
     constructor(deps: GeneralSectionDependencies) {
         this.#deps = deps;
         this.#bindings = new Bindings(this.#disposables, deps.settings);
+        this.#language = this.#disposables.own(new LanguagePicker(deps.island, deps.settings));
+        this.actor.add_child(
+            group(t.settings.general.language, [
+                line(t.settings.general.frodoLanguage, t.settings.general.languageHint, this.#language.actor),
+            ]),
+        );
         this.actor.add_child(this.#behavior());
         this.actor.add_child(this.#shortcuts());
         this.#disposables.add(() => {
@@ -41,6 +49,10 @@ export class GeneralSection implements SettingsSection {
                 if (!this.actor.mapped) this.#cancelCapture();
             }),
         );
+    }
+
+    focusLanguage(): void {
+        this.#language.actor.grab_key_focus();
     }
 
     #behavior(): St.BoxLayout {
