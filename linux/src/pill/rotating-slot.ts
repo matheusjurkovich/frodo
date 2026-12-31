@@ -5,6 +5,7 @@ import {frodoIcon} from '../shared/ui/icons.js';
 import type {FrodoIconName} from '../shared/ui/icons.types.js';
 import {dimLabel} from '../shared/ui/layout.js';
 import type {Component} from '../shared/ui/lifecycle.types.js';
+import {paced} from '../shared/ui/motion-scale.js';
 import {FADE_MS} from './idle-view.const.js';
 import type {TextItem} from './closed-items.types.js';
 import {quotaValueClass} from './quota-reading.js';
@@ -73,18 +74,20 @@ export class RotatingSlot implements Component {
     advance(): void {
         const count = this.#items().length;
         if (count === 0) return;
-        this.#icon.ease({opacity: 0, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-        this.label.ease({
-            opacity: 0,
-            duration: FADE_MS,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => {
-                this.#index = (this.#index + 1) % count;
-                this.update();
-                for (const part of [this.#icon, this.label])
-                    part.ease({opacity: 255, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
-            },
-        });
+        this.#icon.ease(paced({opacity: 0, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
+        this.label.ease(
+            paced({
+                opacity: 0,
+                duration: FADE_MS,
+                mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                onComplete: () => {
+                    this.#index = (this.#index + 1) % count;
+                    this.update();
+                    for (const part of [this.#icon, this.label])
+                        part.ease(paced({opacity: 255, duration: FADE_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD}));
+                },
+            }),
+        );
     }
 
     destroy(): void {
