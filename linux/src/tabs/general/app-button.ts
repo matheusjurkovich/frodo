@@ -7,6 +7,7 @@ import {column, label} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {ICON_SIZE, BADGE_OFFSET_X, BADGE_OFFSET_Y} from './apps-card.const.js';
 import type {AppButtonActions} from './app-button.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class AppButton implements Component {
     readonly actor: St.Button;
@@ -34,7 +35,7 @@ export class AppButton implements Component {
         icon.add_child(this.#badge);
         this.#close = iconButton(
             frodoIcon('close'),
-            `Fechar ${app.get_name()}`,
+            t.general.closeApp(app.get_name()),
             () => {
                 runBusy(this.#close, close);
             },
@@ -83,7 +84,7 @@ export class AppButton implements Component {
         const name = this.#app.get_name();
         this.#badge.text = String(windows);
         this.#badge.visible = windows > 1;
-        this.actor.accessible_name = windows > 1 ? `${name}, ${windows} janelas` : name;
+        this.actor.accessible_name = windows > 1 ? t.general.appWindows(name, windows) : name;
     }
 
     destroy(): void {

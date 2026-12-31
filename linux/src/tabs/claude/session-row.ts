@@ -17,8 +17,9 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {providerTile} from '../../shared/ui/provider-tile.js';
 import {AI_PROVIDERS, PROVIDER_NAMES} from '../../shared/ai-provider.const.js';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
-import {GRID_SPACING, STATUS_LABELS, FILL_TASKS} from './session-row.const.js';
+import {GRID_SPACING, FILL_TASKS} from './session-row.const.js';
 import type {SessionRowActions, SessionRowView} from './session-row.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 class Gauge {
     readonly actor = column('frodo-gauge');
@@ -65,9 +66,9 @@ export class SessionRow implements Component {
     readonly #requestTitle = wrappedLabel('', 'frodo-session-request-title');
     readonly #requestDetail = wrappedLabel('', 'frodo-session-last frodo-mono', Pango.WrapMode.WORD_CHAR);
     readonly #body = column('frodo-session-body');
-    readonly #tasks = new Gauge('Tarefas');
-    readonly #context = new Gauge('Contexto');
-    readonly #warning = label('Contexto quase cheio. A conversa será compactada em breve.', 'frodo-session-warning');
+    readonly #tasks = new Gauge(t.ai.tasks);
+    readonly #context = new Gauge(t.ai.context);
+    readonly #warning = label(t.ai.contextAlmostFull, 'frodo-session-warning');
     readonly #tokens = label('', 'frodo-session-field-value');
     readonly #tool = label('', 'frodo-session-field-value frodo-mono');
     readonly #added = label('', 'frodo-session-field-value frodo-mono frodo-diff-added');
@@ -110,7 +111,7 @@ export class SessionRow implements Component {
         this.#header = contentButton('frodo-session-header', content, toggle, {x_expand: true});
 
         const denyButton = textButton(
-            'Negar',
+            t.pill.deny,
             () => {
                 if (this.#pending) deny(this.#pending);
             },
@@ -118,7 +119,7 @@ export class SessionRow implements Component {
         );
         denyButton.add_style_class_name('frodo-session-deny');
         const approveButton = textButton(
-            'Permitir uma vez',
+            t.pill.allowOnce,
             () => {
                 if (this.#pending) approve(this.#pending);
             },
@@ -130,18 +131,18 @@ export class SessionRow implements Component {
         for (const child of [this.#requestTitle, this.#requestDetail, decision]) this.#request.add_child(child);
         this.#request.visible = false;
 
-        this.#pullRequest = textButton('Ver PR', openPullRequest, 'primary');
-        this.#open = textButton('Abrir no terminal', focus);
-        this.#dismiss = textButton('Tirar da lista', dismiss, 'ghost');
+        this.#pullRequest = textButton(t.ai.seePr, openPullRequest, 'primary');
+        this.#open = textButton(t.ai.openInTerminal, focus);
+        this.#dismiss = textButton(t.ai.removeFromList, dismiss, 'ghost');
         const actions = row('frodo-session-actions');
         for (const button of [this.#pullRequest, this.#open, this.#dismiss]) actions.add_child(button);
 
         const diff = row('frodo-session-diff');
         diff.x_expand = false;
         for (const child of [this.#added, this.#removed, this.#fileCount]) diff.add_child(child);
-        this.#tokensField = field('Tokens na sessão', this.#tokens);
-        this.#toolField = field('Última ferramenta', this.#tool);
-        this.#filesField = field('Arquivos alterados', diff);
+        this.#tokensField = field(t.ai.sessionTokens, this.#tokens);
+        this.#toolField = field(t.ai.lastTool, this.#tool);
+        this.#filesField = field(t.ai.changedFiles, diff);
 
         this.#unpack.push(packGrid(this.#gauges, [this.#tasks.actor, this.#context.actor], 2));
         this.#unpack.push(packGrid(this.#facts, [this.#tokensField, this.#filesField, this.#toolField], 2));
@@ -162,7 +163,7 @@ export class SessionRow implements Component {
         const step = sessionStep(state.step, status, pending !== null);
         this.#step.text = step;
         this.#step.visible = step !== '' && !expanded;
-        this.#header.accessible_name = `${state.repo}, ${STATUS_LABELS[status]}`;
+        this.#header.accessible_name = `${state.repo}, ${t.ai.status[status]}`;
         if (expanded) this.#updateBody(state, status, stats, diff, pending, canOpenPullRequest, canFocus);
         this.#showExpanded(expanded);
     }
@@ -171,7 +172,7 @@ export class SessionRow implements Component {
         this.#pending = pending;
         this.#request.visible = pending !== null;
         if (!pending) return;
-        this.#requestTitle.text = `O ${PROVIDER_NAMES[provider]} quer usar ${toolLabel(pending.tool)}`;
+        this.#requestTitle.text = t.ai.wantsToUse(PROVIDER_NAMES[provider], toolLabel(pending.tool));
         this.#requestDetail.text = pending.detail ?? '';
         this.#requestDetail.visible = pending.detail !== undefined;
     }
@@ -183,7 +184,7 @@ export class SessionRow implements Component {
             widget.add_style_class_name(`frodo-status-${status}`);
         }
         this.#shown = status;
-        this.#status.text = STATUS_LABELS[status];
+        this.#status.text = t.ai.status[status];
     }
 
     #showExpanded(expanded: boolean): void {
@@ -206,7 +207,7 @@ export class SessionRow implements Component {
     ): void {
         const todos = stats?.todos ?? null;
         this.#tasks.actor.visible = todos !== null && todos.total > 0;
-        if (todos && todos.total > 0) this.#tasks.show(`${todos.done} de ${todos.total}`, todos.done / todos.total, FILL_TASKS);
+        if (todos && todos.total > 0) this.#tasks.show(t.ai.tasksDone(todos.done, todos.total), todos.done / todos.total, FILL_TASKS);
 
         const usage = stats ? contextUsage(stats.contextTokens) : null;
         this.#context.actor.visible = usage !== null;
@@ -236,7 +237,7 @@ export class SessionRow implements Component {
         this.#last.text = stepLabel(state.step);
 
         const found = canFocus();
-        setButtonText(this.#open, found ? 'Abrir no terminal' : 'Janela não encontrada');
+        setButtonText(this.#open, found ? t.ai.openInTerminal : t.ai.windowNotFound);
         this.#open.set({reactive: found, can_focus: found});
         this.#pullRequest.visible = status === 'done' && canOpenPullRequest();
         this.#dismiss.visible = status === 'idle';

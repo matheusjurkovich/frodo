@@ -20,6 +20,7 @@ import {SessionRow} from './session-row.js';
 import type {SessionRowActions} from './session-row.types.js';
 import {ORDER, FILTERS, TICK_SECONDS} from './sessions-card.const.js';
 import type {Entry, Filter} from './sessions-card.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function byUrgency(a: Entry, b: Entry): number {
     return (
@@ -28,7 +29,7 @@ function byUrgency(a: Entry, b: Entry): number {
 }
 
 function summary(total: number, working: number): string {
-    return total === 0 ? '' : `${total} ${total === 1 ? 'sessão' : 'sessões'} · ${working} trabalhando`;
+    return total === 0 ? '' : t.ai.sessionCount(total, working);
 }
 
 export class SessionsCard implements Component {
@@ -61,9 +62,14 @@ export class SessionsCard implements Component {
         this.#sessions = sessions;
         this.#transcripts = transcripts;
         this.#close = close;
-        this.#filters = new Segmented(FILTERS, this.#selected, 'frodo-filters', true);
+        this.#filters = new Segmented(
+            FILTERS.map(id => ({id, label: t.ai.filters[id]})),
+            this.#selected,
+            'frodo-filters',
+            true,
+        );
 
-        const title = cardHeading('Sessões');
+        const title = cardHeading(t.ai.sessions);
         title.x_expand = true;
         const header = row('frodo-sessions-header');
         header.add_child(title);
@@ -82,7 +88,7 @@ export class SessionsCard implements Component {
 
         this.#disposables.add(
             this.#filters.on('changed', filter => {
-                const direction = FILTERS.findIndex(({id}) => id === filter) > FILTERS.findIndex(({id}) => id === this.#selected) ? 1 : -1;
+                const direction = FILTERS.indexOf(filter) > FILTERS.indexOf(this.#selected) ? 1 : -1;
                 this.#selected = filter;
                 swap(this.#body, direction, () => {
                     this.#render();
@@ -140,7 +146,7 @@ export class SessionsCard implements Component {
         this.#list.visible = !none;
         this.#empty.visible = none;
         if (!none) return;
-        this.#emptyText.text = states.length === 0 ? 'Nenhuma sessão ativa' : 'Nenhuma sessão neste filtro agora.';
+        this.#emptyText.text = states.length === 0 ? t.ai.noActiveSession : t.ai.noSessionInFilter;
         this.#hint.visible = states.length === 0;
         if (states.length > 0) return;
         this.#hint.text = sessionsHint(provider, this.#hooked);

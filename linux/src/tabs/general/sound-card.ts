@@ -13,6 +13,7 @@ import {whileMapped} from '../../shared/ui/lifecycle.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import type {NativeControls} from './native-controls.js';
 import type {SliderSlots} from './native-controls.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function group(slots: SliderSlots, title: string, device: St.Label, value: St.Label): St.BoxLayout {
     const header = row('frodo-sound-header');
@@ -52,9 +53,9 @@ export class SoundCard implements Component {
 
     constructor(controls: NativeControls, mixer: Mixer) {
         this.#mixer = mixer;
-        this.actor.add_child(group(controls.output, 'Volume', this.#sink, this.#volume));
-        this.actor.add_child(group(controls.input, 'Microfone', this.#source, this.#microphone));
-        this.actor.add_child(group(controls.brightness, 'Brilho', label('', 'frodo-sound-device'), this.#brightness));
+        this.actor.add_child(group(controls.output, t.common.volume, this.#sink, this.#volume));
+        this.actor.add_child(group(controls.input, t.common.microphone, this.#source, this.#microphone));
+        this.actor.add_child(group(controls.brightness, t.general.brightness, label('', 'frodo-sound-device'), this.#brightness));
 
         this.#disposables.add(
             this.#mixer.on('changed', () => {

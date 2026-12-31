@@ -14,9 +14,10 @@ import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
 import {cover, setCover} from './cover.js';
-import {NEXT_REPEAT, REPEAT_NAMES, SHUFFLE_NAMES} from './now-playing-card.const.js';
+import {NEXT_REPEAT} from './now-playing-card.const.js';
 import type {NowPlayingDependencies} from './now-playing-card.types.js';
-import {NOTHING_PLAYING, STARTING_PLAYER, TICK_SECONDS, VOLUME_DELAY_MS} from './spotify-page.const.js';
+import {TICK_SECONDS, VOLUME_DELAY_MS} from './spotify-page.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function setIcon(button: St.Button, name: FrodoIconName): void {
     const icon = button.child;
@@ -38,8 +39,8 @@ export class NowPlayingCard implements Component {
     readonly #cover = cover('frodo-spotify-cover-large');
     readonly #title = label('', 'frodo-spotify-now-title');
     readonly #subtitle = label('', 'frodo-spotify-row-subtitle');
-    readonly #waking = label(STARTING_PLAYER, 'frodo-spotify-row-subtitle');
-    readonly #empty = label(NOTHING_PLAYING, 'frodo-spotify-row-subtitle');
+    readonly #waking = label(t.spotify.startingPlayer, 'frodo-spotify-row-subtitle');
+    readonly #empty = label(t.spotify.nothingPlaying, 'frodo-spotify-row-subtitle');
     readonly #elapsed = label('', 'frodo-media-time');
     readonly #total = label('', 'frodo-media-time');
     readonly #bar = new SegmentBar();
@@ -74,7 +75,7 @@ export class NowPlayingCard implements Component {
 
         this.#shuffle = iconButton(
             frodoIcon('shuffle'),
-            SHUFFLE_NAMES.off,
+            t.spotify.shuffle.off,
             () => {
                 void spotify.setShuffle(!(spotify.player?.shuffle ?? false));
             },
@@ -83,7 +84,7 @@ export class NowPlayingCard implements Component {
         );
         const previous = iconButton(
             frodoIcon('previous'),
-            'Faixa anterior',
+            t.common.previousTrack,
             () => {
                 void spotify.previous();
             },
@@ -92,7 +93,7 @@ export class NowPlayingCard implements Component {
         );
         this.#playPause = iconButton(
             frodoIcon('play'),
-            'Tocar',
+            t.common.play,
             () => {
                 if (spotify.player?.playing) void spotify.pause();
                 else void spotify.resume();
@@ -102,7 +103,7 @@ export class NowPlayingCard implements Component {
         );
         const next = iconButton(
             frodoIcon('next'),
-            'Próxima faixa',
+            t.common.nextTrack,
             () => {
                 void spotify.next();
             },
@@ -111,7 +112,7 @@ export class NowPlayingCard implements Component {
         );
         this.#repeat = iconButton(
             frodoIcon('repeat'),
-            REPEAT_NAMES.off,
+            t.spotify.repeat.off,
             () => {
                 void spotify.setRepeat(NEXT_REPEAT[spotify.player?.repeat ?? 'off']);
             },
@@ -123,7 +124,7 @@ export class NowPlayingCard implements Component {
 
         this.#slider.x_expand = true;
         this.#slider.y_align = Clutter.ActorAlign.CENTER;
-        this.#slider.accessible_name = 'Volume do Spotify';
+        this.#slider.accessible_name = t.spotify.volume;
         this.#sliderId = this.#slider.connect('notify::value', () => {
             const percent = Math.round(this.#slider.value * 100);
             this.#volumeValue.text = `${String(percent)}%`;
@@ -135,7 +136,8 @@ export class NowPlayingCard implements Component {
         volumeIcon.y_align = Clutter.ActorAlign.CENTER;
         for (const child of [volumeIcon, this.#slider, this.#volumeValue]) this.#volumeRow.add_child(child);
 
-        for (const child of [cardTitle('Tocando agora'), top, this.#progress, this.#controls, this.#volumeRow]) this.actor.add_child(child);
+        for (const child of [cardTitle(t.spotify.playingNow), top, this.#progress, this.#controls, this.#volumeRow])
+            this.actor.add_child(child);
     }
 
     start(): void {
@@ -163,14 +165,14 @@ export class NowPlayingCard implements Component {
 
         const playing = player?.playing ?? false;
         setIcon(this.#playPause, playing ? 'pause' : 'play');
-        this.#playPause.accessible_name = playing ? 'Pausar' : 'Tocar';
+        this.#playPause.accessible_name = playing ? t.common.pause : t.common.play;
         const shuffle = player?.shuffle ?? false;
         setOn(this.#shuffle, shuffle);
-        this.#shuffle.accessible_name = shuffle ? SHUFFLE_NAMES.on : SHUFFLE_NAMES.off;
+        this.#shuffle.accessible_name = shuffle ? t.spotify.shuffle.on : t.spotify.shuffle.off;
         const repeat = player?.repeat ?? 'off';
         setIcon(this.#repeat, repeat === 'track' ? 'repeat-once' : 'repeat');
         setOn(this.#repeat, repeat !== 'off');
-        this.#repeat.accessible_name = REPEAT_NAMES[repeat];
+        this.#repeat.accessible_name = t.spotify.repeat[repeat];
         this.#controls.visible = player !== null;
 
         const volume = player?.device?.volume ?? null;

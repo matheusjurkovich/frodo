@@ -14,6 +14,7 @@ import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {SegmentBar} from '../../shared/ui/segment-bar.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {US_PER_SECOND, POLL_SECONDS} from './media-card.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function setEnabled(button: St.Button, enabled: boolean): void {
     button.reactive = enabled;
@@ -47,7 +48,7 @@ export class MediaCard implements Component {
         this.#media = media;
         this.#previous = iconButton(
             frodoIcon('previous'),
-            'Faixa anterior',
+            t.common.previousTrack,
             () => {
                 media.previous();
             },
@@ -56,7 +57,7 @@ export class MediaCard implements Component {
         );
         this.#playPause = iconButton(
             frodoIcon('play'),
-            'Tocar',
+            t.common.play,
             () => {
                 media.playPause();
             },
@@ -65,7 +66,7 @@ export class MediaCard implements Component {
         );
         this.#next = iconButton(
             frodoIcon('next'),
-            'Próxima faixa',
+            t.common.nextTrack,
             () => {
                 media.next();
             },
@@ -125,7 +126,7 @@ export class MediaCard implements Component {
 
         const playPauseIcon = this.#playPause.child;
         if (playPauseIcon instanceof St.Icon) playPauseIcon.gicon = frodoIcon(track.playing ? 'pause' : 'play');
-        this.#playPause.accessible_name = track.playing ? 'Pausar' : 'Tocar';
+        this.#playPause.accessible_name = track.playing ? t.common.pause : t.common.play;
         setEnabled(this.#previous, track.canPrevious);
         setEnabled(this.#next, track.canNext);
         this.#renderProgress();

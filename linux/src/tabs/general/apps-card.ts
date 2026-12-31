@@ -13,6 +13,7 @@ import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {SPACING, COLUMNS, SUMMARY_LIMIT, SUMMARY_ICON_SIZE, BACKGROUND_SECONDS} from './apps-card.const.js';
 import {Timer} from '../../shared/timer.js';
 import type {AppButtonActions} from './app-button.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 class AppGrid implements Component {
     readonly actor = grid(SPACING);
@@ -70,8 +71,8 @@ export class AppsCard implements Component {
     readonly #card: CollapsibleCard;
     readonly #running: AppGrid;
     readonly #hidden: AppGrid;
-    readonly #hiddenTitle = dimLabel('Em segundo plano');
-    readonly #empty = emptyState('Nenhum programa aberto');
+    readonly #hiddenTitle = dimLabel(t.general.background);
+    readonly #empty = emptyState(t.general.noPrograms);
     readonly #disposables = new Disposables();
     readonly #live = new Disposables();
     readonly #scan = this.#disposables.own(new Timer());
@@ -79,7 +80,7 @@ export class AppsCard implements Component {
     constructor(island: IslandHandle, settings: FrodoSettings, background: BackgroundApps) {
         this.#island = island;
         this.#background = background;
-        this.#card = new CollapsibleCard('apps', 'Programas abertos', settings);
+        this.#card = new CollapsibleCard('apps', t.general.openPrograms, settings);
         const activate = (app: Shell.App) => (): void => {
             this.#island.close();
             app.activate();

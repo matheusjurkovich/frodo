@@ -15,6 +15,7 @@ import {MICROPHONE, SPEAKER} from './mixer-page.const.js';
 import {RecorderRow} from './recorder-row.js';
 import {syncRows} from './sync-rows.js';
 import {VolumeControl} from './volume-control.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class MixerPage implements Component {
     readonly actor = row('frodo-cols frodo-mixer');
@@ -22,7 +23,7 @@ export class MixerPage implements Component {
     readonly #summary = label('', 'frodo-mixer-summary');
     readonly #apps = column('frodo-mixer-apps');
     readonly #recorders = column('frodo-mixer-recorders');
-    readonly #noRecorders = dimLabel('Nenhum app usando o microfone');
+    readonly #noRecorders = dimLabel(t.mixer.noAppRecording);
     readonly #output: VolumeControl;
     readonly #input: VolumeControl;
     readonly #outputDevice: DevicePicker;
@@ -58,20 +59,20 @@ export class MixerPage implements Component {
         const apps = card('frodo-mixer-card');
         apps.add_style_class_name('frodo-mixer-apps-card');
         const head = row('frodo-mixer-head');
-        const heading = cardHeading('Volume por app');
+        const heading = cardHeading(t.tabs.mixer);
         heading.x_expand = true;
         head.add_child(heading);
         head.add_child(this.#summary);
-        const note = wrappedLabel('Um app aparece aqui enquanto tem som aberto. O volume escolhido vale até ele fechar.', 'frodo-dim');
+        const note = wrappedLabel(t.mixer.hint, 'frodo-dim');
         for (const child of [head, this.#apps, note]) apps.add_child(child);
 
-        const recordersTitle = cardTitle('Usando o microfone agora');
+        const recordersTitle = cardTitle(t.mixer.recordingNow);
         recordersTitle.add_style_class_name('frodo-mixer-recorders-title');
-        const outputNote = wrappedLabel('O volume geral limita todos os apps ao mesmo tempo.', 'frodo-dim');
-        for (const child of [cardHeading('Saída'), this.#outputDevice.actor, this.#output.actor, outputNote])
+        const outputNote = wrappedLabel(t.mixer.masterHint, 'frodo-dim');
+        for (const child of [cardHeading(t.mixer.output), this.#outputDevice.actor, this.#output.actor, outputNote])
             this.#outputCard.add_child(child);
         for (const child of [
-            cardHeading('Microfone'),
+            cardHeading(t.common.microphone),
             this.#inputDevice.actor,
             this.#input.actor,
             recordersTitle,

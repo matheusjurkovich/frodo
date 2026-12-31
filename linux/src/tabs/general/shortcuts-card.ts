@@ -16,6 +16,7 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import type {FrodoIconName} from '../../shared/ui/icons.types.js';
 import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {TERMINALS, FILES, SPACING, COLUMNS} from './shortcuts-card.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function shortcutButton(icon: FrodoIconName, text: string, onClick: () => void): St.Button {
     const content = column('frodo-shortcut-content');
@@ -66,29 +67,29 @@ export class ShortcutsCard implements Component {
         const actions = powerActions();
         const lock = shortcutButton(
             'lock',
-            'Bloquear tela',
+            t.general.lockScreen,
             closeThen(() => {
                 actions.activateLockScreen();
             }),
         );
-        this.#microphone = shortcutButton('mic', 'Silenciar microfone', () => {
+        this.#microphone = shortcutButton('mic', t.general.muteMicrophone, () => {
             const source = this.#mixer.input;
             if (source) this.#mixer.setMuted(source.id, !source.muted);
         });
         const buttons = [
-            shortcutButton('screenshot', 'Captura de tela', closeThenCapture(showScreenshotUI)),
-            shortcutButton('record', 'Gravar tela', closeThenCapture(showScreenRecordingUI)),
+            shortcutButton('screenshot', t.general.screenshot, closeThenCapture(showScreenshotUI)),
+            shortcutButton('record', t.general.recordScreen, closeThenCapture(showScreenRecordingUI)),
             this.#microphone,
             shortcutButton(
                 'terminal',
-                'Terminal',
+                t.general.terminal,
                 closeThen(() => {
                     openNewWindow(TERMINALS);
                 }),
             ),
             shortcutButton(
                 'folder',
-                'Arquivos',
+                t.general.files,
                 closeThen(() => {
                     openNewWindow(FILES);
                 }),
@@ -100,7 +101,7 @@ export class ShortcutsCard implements Component {
         container.y_expand = true;
         if (container.layout_manager instanceof Clutter.GridLayout) container.layout_manager.row_homogeneous = true;
         this.#disposables.add(packGrid(container, buttons, COLUMNS));
-        this.#card = new CollapsibleCard('shortcuts', 'Atalhos', settings);
+        this.#card = new CollapsibleCard('shortcuts', t.general.shortcuts, settings);
         this.#card.body.add_child(container);
 
         const syncLock = (): void => {
@@ -128,7 +129,7 @@ export class ShortcutsCard implements Component {
         this.#shownMuted = muted;
         const icon = this.#microphone.child.get_first_child();
         if (icon instanceof St.Icon) icon.gicon = frodoIcon(muted ? 'mic-off' : 'mic');
-        setButtonText(this.#microphone, muted ? 'Microfone mudo' : 'Silenciar microfone');
+        setButtonText(this.#microphone, muted ? t.general.microphoneMuted : t.general.muteMicrophone);
         if (muted) this.#microphone.add_style_class_name('frodo-mixer-muted');
         else this.#microphone.remove_style_class_name('frodo-mixer-muted');
     }

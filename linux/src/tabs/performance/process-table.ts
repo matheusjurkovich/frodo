@@ -14,8 +14,9 @@ import {Skeleton} from '../../shared/ui/skeleton.js';
 import {ProcessConfirm} from './process-confirm.js';
 import {ProcessRow} from './process-row.js';
 import {topProcesses} from './process-ranking.js';
-import {GPU_IDLE, GPU_UNREADABLE, IDLE_FOOTER, MONITOR_APPS, SORT_VALUE, SORTS, TOP} from './process-table.const.js';
+import {MONITOR_APPS, SORT_VALUE, SORTS, TOP} from './process-table.const.js';
 import type {SortKey} from './process-table.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class ProcessTable implements Component {
     readonly actor = card('frodo-perf-processes');
@@ -27,7 +28,7 @@ export class ProcessTable implements Component {
     readonly #loading = new Skeleton(TOP, 'frodo-perf-row');
     readonly #empty = emptyState('');
     readonly #lines: ProcessRow[] = [];
-    readonly #footer = dimLabel(IDLE_FOOTER);
+    readonly #footer = dimLabel(t.performance.footer);
     readonly #sorter: Segmented<SortKey>;
     #sort: SortKey = 'cpu';
     #snapshot: PerformanceSnapshot | null = null;
@@ -37,10 +38,10 @@ export class ProcessTable implements Component {
     constructor(monitor: PerformanceMonitor, island: IslandHandle) {
         this.#monitor = monitor;
         const top = row('frodo-perf-processes-header');
-        const title = label('Processos que mais gastam', 'frodo-card-heading');
+        const title = label(t.performance.topProcesses, 'frodo-card-heading');
         title.x_expand = true;
         top.add_child(title);
-        top.add_child(dimLabel('Ordenar por'));
+        top.add_child(dimLabel(t.performance.sortBy));
         this.#sorter = this.#disposables.own(new Segmented(SORTS, this.#sort, ''));
         this.#sorter.on('changed', sort => {
             this.#sort = sort;
@@ -52,14 +53,14 @@ export class ProcessTable implements Component {
         const app = MONITOR_APPS.map(id => apps.lookup_app(id) as Shell.App | null).find(found => found !== null);
         if (app)
             top.add_child(
-                textButton('Abrir Monitor do Sistema', () => {
+                textButton(t.performance.openMonitor, () => {
                     app.activate();
                     island.close();
                 }),
             );
         this.actor.add_child(top);
 
-        const name = label('Processo', 'frodo-perf-col-name');
+        const name = label(t.performance.process, 'frodo-perf-col-name');
         name.x_expand = true;
         this.#headers.add_child(name);
         for (const {id, label: text} of SORTS) {
@@ -97,7 +98,7 @@ export class ProcessTable implements Component {
     reset(): void {
         this.#session++;
         this.#closeConfirm();
-        this.#setFooter(IDLE_FOOTER, null);
+        this.#setFooter(t.performance.footer, null);
     }
 
     #paintHeaders(): void {
@@ -124,7 +125,7 @@ export class ProcessTable implements Component {
         const value = SORT_VALUE[this.#sort];
         const top = topProcesses(snapshot.processes, this.#sort);
         this.#empty.visible = top.length === 0;
-        this.#empty.text = snapshot.gpu ? GPU_IDLE : GPU_UNREADABLE;
+        this.#empty.text = snapshot.gpu ? t.performance.gpuIdle : t.performance.gpuUnreadable;
         const max = Math.max(1e-9, ...top.map(value));
         this.#lines.forEach((line, index) => {
             const process = top[index];
@@ -170,7 +171,7 @@ export class ProcessTable implements Component {
         void this.#monitor.kill(process.pid).then(killed => {
             if (session !== this.#session) return;
             this.#setFooter(
-                killed ? `${name} (pid ${process.pid}) foi encerrado.` : `Não deu para encerrar ${name}.`,
+                killed ? t.performance.ended(name, process.pid) : t.performance.couldNotEnd(name),
                 killed ? 'frodo-perf-footer-ok' : 'frodo-perf-footer-error',
             );
         });

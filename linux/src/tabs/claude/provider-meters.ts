@@ -6,13 +6,13 @@ import type {Meter} from '../../shared/meter.types.js';
 import {column, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {MeterRow} from './meter-row.js';
-import {ESTIMATED} from './provider-meters.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class ProviderMeters implements Component {
     readonly actor = column('frodo-provider-meters');
     readonly #provider: AiProvider;
     readonly #empty: St.Label;
-    readonly #estimated = wrappedLabel(ESTIMATED, 'frodo-meter-note');
+    readonly #estimated = wrappedLabel(t.ai.estimated, 'frodo-meter-note');
     readonly #rows: MeterRow[] = [];
 
     constructor(provider: AiProvider, empty: St.Label) {
@@ -36,7 +36,7 @@ export class ProviderMeters implements Component {
         meters.forEach((meter, index) => {
             const shown = shownMeterPercent(meter.percent, remaining);
             this.#rows[index]?.show({
-                name: `${meter.label}${remaining ? ' · restante' : ''}`,
+                name: remaining ? t.meters.left(meter.label) : meter.label,
                 percent: shown,
                 fillClass: meter.level === 'ok' ? fill : `${fill} ${levelClass(meter.level)}`,
                 note: meter.note,

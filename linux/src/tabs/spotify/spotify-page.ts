@@ -20,28 +20,14 @@ import {NowPlayingCard} from './now-playing-card.js';
 import {PlaylistList} from './playlist-list.js';
 import {ResultRow} from './result-row.js';
 import {SpotifySearch} from './spotify-search.js';
-import {
-    ACCOUNT_TEXT,
-    ACCOUNT_TONE,
-    DEVICE_TYPES,
-    GATE,
-    KIND_OPTIONS,
-    LOADING_MORE,
-    LOCAL_NAME,
-    LOCAL_SETUP,
-    LOCAL_SUB,
-    LOGIN_EXPIRES,
-    MORE_RESULTS,
-    NO_RESULTS,
-    OTHER_DEVICE,
-    PLAY_FAILED,
-    PLAY_PREFIX,
-    PLAYING_NOW,
-    RECONNECT_TEXT,
-    SEARCH_FAILED,
-    SEARCHING,
-} from './spotify-page.const.js';
+import {ACCOUNT_TONE, KINDS} from './spotify-page.const.js';
 import type {SpotifyPageDependencies} from './spotify-page.types.js';
+import {t} from '../../shared/i18n/i18n.js';
+
+function deviceType(type: string): string {
+    const names: Partial<Record<string, string>> = t.spotify.deviceTypes;
+    return names[type] ?? t.spotify.otherDevice;
+}
 
 export class SpotifyPage implements Component {
     readonly actor = row('frodo-section frodo-spotify');
@@ -55,7 +41,7 @@ export class SpotifyPage implements Component {
     readonly #banner = new FaultBanner();
     readonly #entry = new St.Entry({
         style_class: 'frodo-entry frodo-spotify-search',
-        hint_text: 'Pesquisar músicas, artistas, álbuns e playlists',
+        hint_text: t.spotify.search,
         primary_icon: new St.Icon({gicon: frodoIcon('search'), style_class: 'frodo-spotify-search-icon'}),
         can_focus: true,
         x_expand: true,
@@ -63,13 +49,18 @@ export class SpotifyPage implements Component {
     readonly #clear = new St.Icon({
         gicon: frodoIcon('close'),
         style_class: 'frodo-spotify-search-clear',
-        accessible_name: 'Limpar pesquisa',
+        accessible_name: t.spotify.clearSearch,
         track_hover: true,
     });
-    readonly #kinds = new Segmented<SpotifyKind>(KIND_OPTIONS, 'track', 'frodo-filters', true);
+    readonly #kinds = new Segmented<SpotifyKind>(
+        KINDS.map(id => ({id, label: t.spotify.kinds[id]})),
+        'track',
+        'frodo-filters',
+        true,
+    );
     readonly #resultsBox = column('frodo-spotify-results');
     readonly #resultList = column('frodo-spotify-list');
-    readonly #resultEmpty = emptyState(NO_RESULTS);
+    readonly #resultEmpty = emptyState(t.spotify.noResults);
     readonly #more: St.Button;
     readonly #playlists: PlaylistList;
     readonly #gate: St.BoxLayout;
@@ -78,7 +69,7 @@ export class SpotifyPage implements Component {
     readonly #gateBody = wrappedLabel('', 'frodo-gate-body');
     readonly #gatePrimary: St.Button;
     readonly #gateCancel: St.Button;
-    readonly #gateStatus = wrappedLabel(LOGIN_EXPIRES, 'frodo-settings-subtitle');
+    readonly #gateStatus = wrappedLabel(t.spotify.loginExpires, 'frodo-settings-subtitle');
     readonly #now: NowPlayingCard;
     readonly #devices: DevicePicker;
     readonly #avatar = label('', 'frodo-github-avatar');
@@ -130,7 +121,7 @@ export class SpotifyPage implements Component {
                 this.#renderResults();
             }),
         );
-        this.#more = textButton(MORE_RESULTS, () => {
+        this.#more = textButton(t.spotify.moreResults, () => {
             void this.#search.more(this.#kind);
         });
         this.#more.x_align = Clutter.ActorAlign.START;
@@ -143,13 +134,13 @@ export class SpotifyPage implements Component {
         });
 
         this.#gatePrimary = textButton(
-            GATE.signedOut.primary,
+            t.spotify.gate.signedOut.primary,
             () => {
                 this.#onGate();
             },
             'primary',
         );
-        this.#gateCancel = textButton('Cancelar', () => {
+        this.#gateCancel = textButton(t.common.cancel, () => {
             spotify.cancelConnect();
         });
         this.#gate = gate(this.#gateIcon, this.#gateTitle, this.#gateBody, [this.#gatePrimary, this.#gateCancel]);
@@ -182,7 +173,7 @@ export class SpotifyPage implements Component {
         accountRow.add_child(
             iconButton(
                 frodoIcon('gear'),
-                'Configurações do Spotify',
+                t.spotify.settings,
                 () => {
                     actions.openSettings();
                 },
@@ -234,7 +225,7 @@ export class SpotifyPage implements Component {
     #onSearch(): void {
         this.#syncBanner();
         this.#syncMode();
-        setButtonText(this.#more, this.#search.loadingMore ? LOADING_MORE : MORE_RESULTS);
+        setButtonText(this.#more, this.#search.loadingMore ? t.spotify.loadingMore : t.spotify.moreResults);
         if (this.#search.results !== this.#rendered) this.#renderResults();
     }
 
@@ -248,7 +239,7 @@ export class SpotifyPage implements Component {
                 meta,
                 imageUrl: item.imageUrl,
                 round: item.kind === 'artist',
-                accessibleName: `${PLAY_PREFIX[item.kind]} ${name}`,
+                accessibleName: t.spotify.playItem[item.kind](name),
             },
             () => this.#play(playTargetFor(item)),
         );
@@ -304,12 +295,17 @@ export class SpotifyPage implements Component {
         const localName = this.#soloist.deviceName;
         const choices: DeviceChoice[] = devices.map(device => ({
             id: device.id,
-            name: device.name === localName ? LOCAL_NAME : device.name,
-            subtitle: device.active ? PLAYING_NOW : (DEVICE_TYPES[device.type] ?? OTHER_DEVICE),
+            name: device.name === localName ? t.spotify.thisComputer : device.name,
+            subtitle: device.active ? t.spotify.playingNow : deviceType(device.type),
             active: device.active,
         }));
         if (!devices.some(device => device.name === localName)) {
-            choices.push({id: null, name: LOCAL_NAME, subtitle: this.#soloist.ready ? LOCAL_SUB : LOCAL_SETUP, active: false});
+            choices.push({
+                id: null,
+                name: t.spotify.thisComputer,
+                subtitle: this.#soloist.ready ? t.spotify.localPlayer : t.spotify.localPlayerSetup,
+                active: false,
+            });
         }
         return choices;
     }
@@ -336,7 +332,7 @@ export class SpotifyPage implements Component {
         this.#resultsBox.visible = searching;
         this.#playlists.actor.visible = ready && !searching;
         this.#gate.visible = !ready;
-        this.#note.text = pending ? SEARCHING : searching ? `Resultados para “${query}”` : '';
+        this.#note.text = pending ? t.spotify.searching : searching ? t.spotify.resultsFor(query) : '';
         this.#note.visible = this.#note.text !== '';
         if (ready && !searching && !pending) void this.#playlists.load();
     }
@@ -352,7 +348,11 @@ export class SpotifyPage implements Component {
             }
         }
         const gate =
-            spotify.status === 'connecting' ? GATE.connecting : spotify.status === 'no-client-id' ? GATE.noClientId : GATE.signedOut;
+            spotify.status === 'connecting'
+                ? t.spotify.gate.connecting
+                : spotify.status === 'no-client-id'
+                  ? t.spotify.gate.noClientId
+                  : t.spotify.gate.signedOut;
         this.#gateIcon.gicon = frodoIcon(spotify.status === 'connecting' ? 'app-window' : 'music');
         this.#gateTitle.text = gate.title;
         this.#gateBody.text = spotify.error ?? gate.body;
@@ -367,7 +367,7 @@ export class SpotifyPage implements Component {
         this.#accountName.text = ready ? name : 'Spotify';
         this.#avatar.text = ready ? nameInitials(name) : '?';
         const reconnect = spotify.status === 'ready' && spotify.missingScopes().length > 0;
-        this.#accountSub.text = spotify.error ?? (reconnect ? RECONNECT_TEXT : ACCOUNT_TEXT[spotify.status]);
+        this.#accountSub.text = spotify.error ?? (reconnect ? t.spotify.reconnectForLiked : t.spotify.account[spotify.status]);
         this.#accountSub.style_class = `frodo-settings-subtitle ${reconnect ? 'frodo-status-warn' : (ACCOUNT_TONE[spotify.status] ?? '')}`;
 
         const active = spotify.devices.find(device => device.active) ?? spotify.player?.device ?? null;
@@ -383,11 +383,11 @@ export class SpotifyPage implements Component {
         if (notice !== null) {
             this.#banner.show({
                 tone: 'warn',
-                title: PLAY_FAILED,
+                title: t.spotify.playFailed,
                 body: notice,
-                primary: {label: 'Configurações do Spotify', run: this.#openSettings},
+                primary: {label: t.spotify.settings, run: this.#openSettings},
                 secondary: {
-                    label: 'Fechar',
+                    label: t.common.close,
                     run: () => {
                         this.#spotify.dismissNotice();
                     },
@@ -399,16 +399,16 @@ export class SpotifyPage implements Component {
         if (failed !== null) {
             this.#banner.show({
                 tone: 'warn',
-                title: SEARCH_FAILED,
+                title: t.spotify.searchFailed,
                 body: failed,
                 primary: {
-                    label: 'Tentar de novo',
+                    label: t.common.retry,
                     run: () => {
                         void this.#search.run();
                     },
                 },
                 secondary: {
-                    label: 'Fechar',
+                    label: t.common.close,
                     run: () => {
                         this.#search.dismissError();
                     },

@@ -5,6 +5,7 @@ import type {Mixer} from '../../features/system/mixer-service.js';
 import {contentButton} from '../../shared/ui/buttons.js';
 import {column, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class RecorderRow implements Component {
     readonly actor = row('frodo-mixer-recorder');
@@ -36,13 +37,11 @@ export class RecorderRow implements Component {
         this.#stream = stream;
         this.#icon.icon_name = stream.iconName;
         this.#name.text = stream.name;
-        this.#state.text = stream.muted ? 'Silenciado aqui' : 'Ouvindo agora';
+        this.#state.text = stream.muted ? t.mixer.mutedHere : t.mixer.listening;
         if (stream.muted) this.#state.add_style_class_name('frodo-mixer-recorder-off');
         else this.#state.remove_style_class_name('frodo-mixer-recorder-off');
-        this.#buttonLabel.text = stream.muted ? 'Ativar' : 'Silenciar';
-        this.#button.accessible_name = stream.muted
-            ? `Ativar o microfone para ${stream.name}`
-            : `Silenciar o microfone para ${stream.name}`;
+        this.#buttonLabel.text = stream.muted ? t.mixer.unmute : t.mixer.mute;
+        this.#button.accessible_name = stream.muted ? t.mixer.unmuteMicrophoneFor(stream.name) : t.mixer.muteMicrophoneFor(stream.name);
         if (stream.muted) this.#button.add_style_class_name('frodo-mixer-muted');
         else this.#button.remove_style_class_name('frodo-mixer-muted');
     }

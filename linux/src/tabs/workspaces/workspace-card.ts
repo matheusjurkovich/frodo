@@ -7,6 +7,7 @@ import {setSourceColor} from '../../shared/ui/cairo.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {THUMB_WIDTH, THUMB_HEIGHT, SCREEN_X, SCREEN_Y, DASH_WIDTH, DASH_RADIUS, DASH_PATTERN} from './workspace-card.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class WorkspaceCard implements Component {
     readonly actor: St.Button;
@@ -54,7 +55,7 @@ export class WorkspaceCard implements Component {
             this.#title.text = info.title;
             this.#apps.text = info.apps;
             this.actor.checked = info.active;
-            const area = `Área ${info.index + 1}`;
+            const area = t.workspaces.numbered(info.index + 1);
             this.actor.accessible_name = `${info.title === area ? area : `${area}, ${info.title}`}: ${info.apps}`;
             if (info.active) this.#badge.add_style_class_name('frodo-workspace-badge-active');
             else this.#badge.remove_style_class_name('frodo-workspace-badge-active');
@@ -105,7 +106,7 @@ function dashedOutline(): St.DrawingArea {
 }
 
 export function newWorkspaceCard(onAdd: () => void): St.Button {
-    const caption = label('Nova área', 'frodo-workspace-new-label');
+    const caption = label(t.workspaces.create, 'frodo-workspace-new-label');
     caption.x_align = Clutter.ActorAlign.CENTER;
     const content = column('frodo-workspace-new-content');
     content.set({x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER});
@@ -116,5 +117,5 @@ export function newWorkspaceCard(onAdd: () => void): St.Button {
     cell.add_child(dashedOutline());
     cell.add_child(content);
 
-    return contentButton('frodo-workspace-new', cell, onAdd, {x_expand: true, y_expand: true, accessible_name: 'Nova área'});
+    return contentButton('frodo-workspace-new', cell, onAdd, {x_expand: true, y_expand: true, accessible_name: t.workspaces.create});
 }

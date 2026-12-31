@@ -7,6 +7,7 @@ import {column, dimLabel, label, row} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {BARS, SPEAKER} from './mixer-page.const.js';
 import {VolumeControl} from './volume-control.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class AppRow implements Component {
     readonly actor = column('frodo-mixer-app');
@@ -14,7 +15,7 @@ export class AppRow implements Component {
     readonly #name = label('', 'frodo-mixer-app-name');
     readonly #detail = dimLabel();
     readonly #bars = row('frodo-mixer-bars');
-    readonly #muted = label('Silenciado', 'frodo-mixer-muted-label');
+    readonly #muted = label(t.mixer.silenced, 'frodo-mixer-muted-label');
     readonly #control: VolumeControl;
 
     constructor(mixer: Mixer) {
@@ -26,7 +27,7 @@ export class AppRow implements Component {
         text.add_child(this.#detail);
         this.#bars.x_expand = false;
         this.#bars.y_align = Clutter.ActorAlign.CENTER;
-        this.#bars.accessible_name = 'Com som aberto';
+        this.#bars.accessible_name = t.mixer.playing;
         for (let index = 0; index < BARS; index++)
             this.#bars.add_child(new St.Widget({style_class: `frodo-mixer-bar frodo-mixer-bar-${index}`, y_align: Clutter.ActorAlign.END}));
         const head = row('frodo-mixer-app-head');

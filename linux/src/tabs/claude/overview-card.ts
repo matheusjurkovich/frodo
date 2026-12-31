@@ -16,6 +16,7 @@ import {VISIBLE_METERS} from './overview-card.const.js';
 import {providerUsage} from './provider-usage.js';
 import type {ProviderUsage, UsageSources} from './provider-usage.types.js';
 import {renderWhileMapped} from './render-while-mapped.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class OverviewCard implements Component {
     readonly actor: St.Button;
@@ -70,9 +71,10 @@ export class OverviewCard implements Component {
         const meters = this.#usage.meters(Date.now()).slice(0, VISIBLE_METERS);
         const remaining = this.#settings.claudeShowRemaining;
         const summary = meters.map(meter => `${meter.short} ${percentLabel(shownMeterPercent(meter.percent, remaining))}`).join(' · ');
-        this.#summary.text = summary || 'Sem dados de cota';
-        const detail = summary ? `${summary}${remaining ? ', restante' : ''}` : this.#usage.empty();
-        this.actor.accessible_name = `Ver detalhes do ${PROVIDER_NAMES[this.#provider]}: ${detail}`;
+        this.#summary.text = summary || t.ai.noQuotaData;
+        const known = remaining ? t.meters.leftAloud(summary) : summary;
+        const detail = summary ? known : this.#usage.empty();
+        this.actor.accessible_name = t.ai.seeDetails(PROVIDER_NAMES[this.#provider], detail);
     }
 
     destroy(): void {

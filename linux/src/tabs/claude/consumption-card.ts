@@ -14,7 +14,8 @@ import {BarChart} from './bar-chart.js';
 import {ConsumptionLegend} from './consumption-legend.js';
 import {ProjectList} from './project-list.js';
 import {renderWhileMapped} from './render-while-mapped.js';
-import {STATS, ORDER, PERIODS} from './consumption-card.const.js';
+import {STATS, ORDER} from './consumption-card.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function section(title: string): St.BoxLayout {
     const box = column('frodo-consumption-section');
@@ -32,10 +33,10 @@ export class ConsumptionCard implements Component {
     readonly #chartTitle = label('', 'frodo-chart-title');
     readonly #chartTotal = label('', 'frodo-chart-total');
     readonly #chart = new BarChart();
-    readonly #modelsSection = section('Por modelo');
+    readonly #modelsSection = section(t.ai.byModel);
     readonly #modelBar = new SegmentBar('frodo-model-bar');
     readonly #legend = new ConsumptionLegend();
-    readonly #projectsSection = section('Por projeto');
+    readonly #projectsSection = section(t.ai.byProject);
     readonly #projects: ProjectList;
     readonly #disposables = new Disposables();
     #selected: Period = 'today';
@@ -45,12 +46,12 @@ export class ConsumptionCard implements Component {
         this.#projects = new ProjectList(provider);
         this.#chart.actor.add_style_class_name(`frodo-chart-${provider}`);
         this.#period = new Segmented(
-            ORDER.map(id => ({id, label: PERIODS[id].label})),
+            ORDER.map(id => ({id, label: t.ai.periods[id].label})),
             this.#selected,
             '',
         );
 
-        const title = cardHeading('Consumo');
+        const title = cardHeading(t.ai.consumption);
         title.x_expand = true;
         const header = row('frodo-consumption-header');
         header.add_child(title);
@@ -58,9 +59,9 @@ export class ConsumptionCard implements Component {
 
         const stats = row('frodo-stats');
         stats.layout_manager.homogeneous = true;
-        for (const {name, value} of this.#stats) {
+        for (const {id, value} of this.#stats) {
             const tile = column('frodo-stat');
-            tile.add_child(label(name, 'frodo-stat-name'));
+            tile.add_child(label(t.ai.stats[id], 'frodo-stat-name'));
             tile.add_child(value);
             stats.add_child(tile);
         }
@@ -119,7 +120,7 @@ export class ConsumptionCard implements Component {
         this.#body.visible = !reading;
         if (reading) return;
 
-        const period = PERIODS[this.#selected];
+        const period = t.ai.periods[this.#selected];
         for (const {text, value} of this.#stats) value.text = text(summary);
         this.#chartTitle.text = period.chart;
         this.#chartTotal.text = `${period.label}: ${formatTokens(summary.total)}`;

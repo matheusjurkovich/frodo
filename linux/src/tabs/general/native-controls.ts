@@ -30,6 +30,7 @@ import type {IslandHandle} from '../../shared/island-handle.types.js';
 import {TILE_SPACING, TILE_COLUMNS, OVERLAY_BINDINGS} from './native-controls.const.js';
 import {MenuTransition} from './menu-transition.js';
 import type {SliderSlots, Toggle} from './native-controls.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function sliderSlots(): SliderSlots {
     return {
@@ -93,7 +94,7 @@ export class NativeControls {
         this.#transition = new MenuTransition(page, content, scrollToTop);
 
         const header = row('frodo-more-content');
-        header.add_child(label('Mais ajustes', 'frodo-more-title'));
+        header.add_child(label(t.general.moreSettings, 'frodo-more-title'));
         this.#moreSummary.set({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         header.add_child(this.#moreSummary);
         header.add_child(this.#moreCaret);
@@ -103,7 +104,7 @@ export class NativeControls {
             () => {
                 this.#setMoreOpen(!this.#moreOpen);
             },
-            {x_expand: true, accessible_name: 'Mais ajustes', visible: false},
+            {x_expand: true, accessible_name: t.general.moreSettings, visible: false},
         );
         this.#moreCaret.set_pivot_point(0.5, 0.5);
         this.#moreGrid.visible = false;
@@ -196,7 +197,8 @@ export class NativeControls {
             const shown = toggles.filter(toggle => toggle.visible);
             this.#more.visible = shown.length > 0;
             const on = shown.filter(toggle => toggle.checked).map(toggle => toggle.title ?? '');
-            this.#moreSummary.text = on.length > 0 ? `Ligado: ${on.join(' · ')}` : shown.map(toggle => toggle.title ?? '').join(' · ');
+            this.#moreSummary.text =
+                on.length > 0 ? t.general.turnedOn(on.join(' · ')) : shown.map(toggle => toggle.title ?? '').join(' · ');
         };
         const ids = toggles.map(
             toggle =>
@@ -228,22 +230,19 @@ export class NativeControls {
                 shown = network;
                 banner.show({
                     tone: 'danger',
-                    title: `Não deu para conectar em ${network}`,
-                    body:
-                        failure.reason === 'password'
-                            ? 'A rede recusou a senha. Confira a senha com quem administra a rede e tente de novo.'
-                            : 'A conexão falhou antes de terminar. Tente de novo ou escolha outra rede.',
+                    title: t.general.wifi.failed(network),
+                    body: failure.reason === 'password' ? t.general.wifi.wrongPassword : t.general.wifi.dropped,
                     primary: {
-                        label: 'Digitar a senha de novo',
+                        label: t.general.wifi.retypePassword,
                         run: () => {
                             wifi.retry();
                         },
                     },
                     secondary: {
-                        label: 'Esquecer a rede',
+                        label: t.general.wifi.forgetNetwork,
                         confirm: {
-                            text: `Esquecer ${network}? A senha salva é apagada e o Ubuntu para de conectar nela sozinho.`,
-                            label: 'Esquecer',
+                            text: t.general.wifi.forgetQuestion(network),
+                            label: t.general.wifi.forget,
                         },
                         run: () => {
                             void wifi.forget();
@@ -253,9 +252,8 @@ export class NativeControls {
                 return;
             }
             const resolution = wifi.resolution;
-            if (shown !== null && resolution === 'connected') banner.done(`Conectado a ${shown}.`);
-            else if (shown !== null && resolution === 'forgotten')
-                banner.done(`${shown} foi esquecida. Para voltar, escolha a rede e digite a senha.`);
+            if (shown !== null && resolution === 'connected') banner.done(t.general.wifi.connected(shown));
+            else if (shown !== null && resolution === 'forgotten') banner.done(t.general.wifi.forgotten(shown));
             else banner.show(null);
             shown = null;
         };
@@ -304,7 +302,7 @@ export class NativeControls {
         let fallback: string | null = null;
         const sync = (): void => {
             if (toggle.subtitle && toggle.subtitle !== fallback) return;
-            fallback = toggle.checked ? 'Ligado' : 'Desligado';
+            fallback = toggle.checked ? t.general.on : t.general.off;
             if (toggle.subtitle !== fallback) toggle.subtitle = fallback;
         };
         const ids = [toggle.connect('notify::checked', sync), toggle.connect('notify::subtitle', sync)];
@@ -348,7 +346,7 @@ export class NativeControls {
         if (!(layout instanceof Clutter.GridLayout)) return;
         const back = iconButton(
             frodoIcon('arrow-left'),
-            'Voltar',
+            t.common.back,
             () => {
                 menu.close(PopupAnimation.FULL);
             },
