@@ -24,23 +24,23 @@ export class Avatar implements Component {
     }
 
     #paint(): void {
-        const cr = this.#corners.get_context();
+        const context = this.#corners.get_context();
         const node = this.#corners.get_theme_node();
-        const [w, h] = this.#corners.get_surface_size();
-        const r = Math.min(node.get_border_radius(St.Corner.TOPLEFT), w / 2, h / 2);
-        cr.rectangle(0, 0, w, h);
-        cr.moveTo(r, 0);
-        cr.arcNegative(r, r, r, -Math.PI / 2, Math.PI);
-        cr.lineTo(0, h - r);
-        cr.arcNegative(r, h - r, r, Math.PI, Math.PI / 2);
-        cr.lineTo(w - r, h);
-        cr.arcNegative(w - r, h - r, r, Math.PI / 2, 0);
-        cr.lineTo(w, r);
-        cr.arcNegative(w - r, r, r, 0, -Math.PI / 2);
-        cr.closePath();
-        setSourceColor(cr, node.get_foreground_color());
-        cr.fill();
-        cr.$dispose();
+        const [width, height] = this.#corners.get_surface_size();
+        const radius = Math.min(node.get_border_radius(St.Corner.TOPLEFT), width / 2, height / 2);
+        context.rectangle(0, 0, width, height);
+        context.moveTo(radius, 0);
+        context.arcNegative(radius, radius, radius, -Math.PI / 2, Math.PI);
+        context.lineTo(0, height - radius);
+        context.arcNegative(radius, height - radius, radius, Math.PI, Math.PI / 2);
+        context.lineTo(width - radius, height);
+        context.arcNegative(width - radius, height - radius, radius, Math.PI / 2, 0);
+        context.lineTo(width, radius);
+        context.arcNegative(width - radius, radius, radius, 0, -Math.PI / 2);
+        context.closePath();
+        setSourceColor(context, node.get_foreground_color());
+        context.fill();
+        context.$dispose();
     }
 
     destroy(): void {
