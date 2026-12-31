@@ -54,6 +54,22 @@ describe('ClaudeSessions', () => {
         sessions.destroy();
     });
 
+    it('remover o hook limpa o settings.json, guarda cópia e volta a faltar', async () => {
+        const claudeDir = `${tmp()}/.claude`;
+        GLib.mkdir_with_parents(claudeDir, 0o700);
+        GLib.file_set_contents(`${claudeDir}/settings.json`, '{"model":"opus"}');
+        const sessions = new ClaudeSessions({settings, root: tmp(), claudeDir});
+        await sessions.installAgentHooks('claude');
+        expect(await sessions.agentHooksInstalled('claude')).toBeTrue();
+        expect(await sessions.uninstallAgentHooks('claude')).toBeTrue();
+        expect(await sessions.agentHooksInstalled('claude')).toBeFalse();
+        expect(sessions.hookMissing()).toBeTrue();
+        const read = (name: string): string => new TextDecoder().decode(GLib.file_get_contents(`${claudeDir}/${name}`)[1]);
+        expect(JSON.parse(read('settings.json'))).toEqual({model: 'opus'});
+        expect(read('settings.json.frodo.bak')).toContain('claude-session.sh claude');
+        sessions.destroy();
+    });
+
     it('hook do provedor mostrado: cada um olha o próprio arquivo e Todos aceita qualquer um ligado', async () => {
         const codexHome = tmp();
         const before = GLib.getenv('CODEX_HOME');

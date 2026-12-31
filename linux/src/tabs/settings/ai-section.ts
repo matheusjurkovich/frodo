@@ -155,20 +155,22 @@ export class AiSection implements SettingsSection {
             status.style_class = `frodo-settings-subtitle frodo-status-${tone}`;
             status.visible = true;
         };
+        let installed = false;
         const button = textButton('Instalar hook', () => {
-            void this.#deps.sessions.installAgentHooks(agent).then(ok => {
+            const {sessions} = this.#deps;
+            const installing = !installed;
+            void (installing ? sessions.installAgentHooks(agent) : sessions.uninstallAgentHooks(agent)).then(ok => {
                 if (this.#destroyed) return;
-                if (ok) void refresh(true);
-                else show(`Não deu para mesclar ${HOOK_PATHS[agent]}. Confira se o arquivo é JSON válido.`, 'danger');
+                if (ok) void refresh(installing);
+                else show(`Não deu para alterar ${HOOK_PATHS[agent]}. Confira se o arquivo é JSON válido.`, 'danger');
             });
         });
         const refresh = async (justInstalled = false): Promise<void> => {
-            const installed = await this.#deps.sessions.agentHooksInstalled(agent);
+            installed = await this.#deps.sessions.agentHooksInstalled(agent);
             if (this.#destroyed) return;
-            setButtonText(button, installed ? 'Instalado' : 'Instalar hook');
-            button.reactive = !installed;
-            button.can_focus = !installed;
+            setButtonText(button, installed ? 'Remover hook' : 'Instalar hook');
             if (installed) show(hookText(agent, justInstalled), 'ok');
+            else status.visible = false;
         };
         void refresh();
         const text = column('frodo-settings-line-text');

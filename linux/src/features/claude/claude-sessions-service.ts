@@ -199,6 +199,10 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
         return this.#hooks.install(agent);
     }
 
+    uninstallAgentHooks(agent: HookedAgent): Promise<boolean> {
+        return this.#hooks.uninstall(agent);
+    }
+
     async #readPending(file: Gio.File): Promise<boolean> {
         const key = jsonKey(file);
         const text = await readTextFile(file.get_path() ?? '');
