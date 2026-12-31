@@ -170,6 +170,10 @@ export function parseShortstat(text: string): DiffStat | null {
     return {files: Number(files[1]), added: count(/(\d+) insertions?\(\+\)/), removed: count(/(\d+) deletions?\(-\)/)};
 }
 
+export function diffFiles({files}: DiffStat): string {
+    return `· ${t.github.files(files)}`;
+}
+
 function toolInputOf(input: unknown): Record<string, unknown> {
     return isRecord(input) && isRecord(input.tool_input) ? input.tool_input : {};
 }

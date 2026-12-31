@@ -4,6 +4,7 @@ import {
     contextUsage,
     countByStatus,
     decisionJson,
+    diffFiles,
     displayStatus,
     doneMessage,
     finishedSessions,
@@ -399,5 +400,14 @@ describe('session texts per language', () => {
         expect(inLanguage('en', () => sessionMeta(state, null, 'idle', at + 4 * 60e3))).toBe('idle for 4 min');
         expect(inLanguage('en', () => sessionsHint('codex', true))).toBe('Open Codex in the terminal and the session shows up here.');
         expect(inLanguage('en', () => contextUsage(150_000)?.text)).toBe('150K of 200K tokens');
+    });
+
+    it('counts the changed files in the current language', () => {
+        const changed = (files: number) => () => diffFiles({files, added: 12, removed: 4});
+        expect(changed(1)()).toBe('· 1 arquivo');
+        expect(changed(3)()).toBe('· 3 arquivos');
+        expect(inLanguage('en', changed(1))).toBe('· 1 file');
+        expect(inLanguage('en', changed(3))).toBe('· 3 files');
+        expect(inLanguage('ja', changed(3))).toBe('· 3ファイル');
     });
 });

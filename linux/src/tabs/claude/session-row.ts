@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import type {SessionStats} from '../../features/claude/claude-index.types.js';
-import {contextUsage, sessionMeta, sessionStep, stepLabel, toolLabel} from '../../features/claude/claude-sessions.js';
+import {contextUsage, diffFiles, sessionMeta, sessionStep, stepLabel, toolLabel} from '../../features/claude/claude-sessions.js';
 import type {DiffStat, PendingRequest, SessionState, SessionStatus} from '../../features/claude/claude-sessions.types.js';
 import {formatTokens, percentLabel} from '../../shared/format.js';
 import type {Disposer} from '../../shared/disposables.types.js';
@@ -228,7 +228,7 @@ export class SessionRow implements Component {
         if (diff) {
             this.#added.text = `+${diff.added}`;
             this.#removed.text = `−${diff.removed}`;
-            this.#fileCount.text = `· ${diff.files} ${diff.files === 1 ? 'arquivo' : 'arquivos'}`;
+            this.#fileCount.text = diffFiles(diff);
         }
         this.#toolField.visible = state.tool !== null && state.tool !== '';
         this.#facts.visible = this.#tokensField.visible || this.#filesField.visible || this.#toolField.visible;
