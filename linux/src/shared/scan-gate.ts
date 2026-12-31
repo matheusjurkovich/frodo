@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import {Disposables} from './disposables.js';
 import {Timer} from './timer.js';
 import type {ScanGateOptions} from './scan-gate.types.js';
@@ -6,10 +7,10 @@ export class ScanGate {
     readonly #disposables = new Disposables();
     readonly #timer = this.#disposables.own(new Timer());
     readonly #options: ScanGateOptions;
+    readonly #cancellable = new Gio.Cancellable();
     #running: Promise<void> | null = null;
     #lastRun = 0;
     #wanted = 0;
-    #destroyed = false;
 
     constructor(options: ScanGateOptions) {
         this.#options = options;
@@ -28,14 +29,14 @@ export class ScanGate {
         this.#lastRun = Date.now();
         this.#running = this.#options.task().finally(() => {
             this.#running = null;
-            if (!this.#destroyed) this.#options.onChange();
+            if (!this.#cancellable.is_cancelled()) this.#options.onChange();
         });
         if (this.#options.announceStart) this.#options.onChange();
         return this.#running;
     }
 
     setWanted(wanted: boolean, everySeconds: number): void {
-        if (this.#destroyed) return;
+        if (this.#cancellable.is_cancelled()) return;
         const before = this.#wanted;
         this.#wanted = Math.max(0, before + (wanted ? 1 : -1));
         if (this.#wanted === 0) {
@@ -58,7 +59,7 @@ export class ScanGate {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         this.#disposables.dispose();
     }
 }

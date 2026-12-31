@@ -4,13 +4,13 @@ import {Emitter} from '../../shared/emitter.js';
 import {needingAttention} from './calendar-accounts.js';
 import {ACCOUNT_IFACE, CALENDAR_IFACE, GOA_NAME, GOA_PATH} from './calendar-accounts-service.const.js';
 import type {AccountInfo, CalendarFault} from './calendar-accounts.types.js';
+import {logUnlessCancelled} from '../../shared/log.js';
 
 export class CalendarAccounts extends Emitter<{changed: []}> {
     readonly #cancellable = new Gio.Cancellable();
     #manager: Gio.DBusObjectManager | null = null;
     #signals: number[] = [];
     #attention: CalendarFault | null = null;
-    #destroyed = false;
 
     constructor(connection: Gio.DBusConnection = Gio.DBus.session) {
         super();
@@ -22,11 +22,11 @@ export class CalendarAccounts extends Emitter<{changed: []}> {
             null,
             this.#cancellable,
             (_source, result) => {
-                if (this.#destroyed) return;
+                if (this.#cancellable.is_cancelled()) return;
                 try {
                     this.#attach(Gio.DBusObjectManagerClient.new_finish(result));
-                } catch {
-                    return;
+                } catch (error) {
+                    logUnlessCancelled(error, this.#cancellable);
                 }
             },
         );
@@ -37,7 +37,6 @@ export class CalendarAccounts extends Emitter<{changed: []}> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
         this.#cancellable.cancel();
         const manager = this.#manager;
         if (manager) for (const id of this.#signals) GObject.signal_handler_disconnect(manager, id);

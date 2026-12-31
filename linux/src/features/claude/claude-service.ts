@@ -34,7 +34,6 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
     #running: {entries: Entry[]; promise: Promise<void>} | null = null;
     #lastRefresh = 0;
     #lastFailed = false;
-    #destroyed = false;
 
     constructor(settings: FrodoSettings, transport?: Transport) {
         super();
@@ -51,7 +50,7 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
             }),
         );
         void ensureProfiles(settings).then(profiles => {
-            if (!this.#destroyed && this.#entries.length === 0) this.#rebuild(profiles);
+            if (!this.#cancellable.is_cancelled() && this.#entries.length === 0) this.#rebuild(profiles);
         });
         this.#schedule();
     }
@@ -94,7 +93,7 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
 
     async #refreshAll(entries: Entry[]): Promise<void> {
         await Promise.all(entries.map(entry => this.#refreshEntry(entry)));
-        if (this.#destroyed || entries !== this.#entries) return;
+        if (entries !== this.#entries) return;
         this.#lastFailed = entries.length > 0 && entries.every(entry => entry.usage.status === 'error');
         this.emit('changed');
     }
@@ -118,7 +117,7 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
 
     #update(entry: Entry, changes: Partial<ProfileUsage>): void {
         entry.usage = {...entry.usage, ...changes};
-        if (!this.#destroyed) this.emit('changed');
+        this.emit('changed');
     }
 
     async #refreshEntry(entry: Entry): Promise<void> {
@@ -127,7 +126,6 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
             this.#update(entry, {tier: tierLabel(credentials.subscriptionType, credentials.rateLimitTier)});
 
         const [usage, profile] = await Promise.allSettled([entry.client.fetchUsage(credentials), entry.client.fetchProfile(credentials)]);
-        if (this.#destroyed) return;
 
         if (usage.status === 'rejected') {
             this.#applyError(entry, usage.reason);
@@ -160,9 +158,8 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
     }
 
     destroy(): void {
-        this.#destroyed = true;
-        this.#disposables.dispose();
         this.#cancellable.cancel();
+        this.#disposables.dispose();
         this.#session.abort();
         this.clearListeners();
     }

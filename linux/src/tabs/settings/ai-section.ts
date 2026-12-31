@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 import type {HookedAgent} from '../../features/claude/agent-hooks.types.js';
@@ -36,7 +37,7 @@ export class AiSection implements SettingsSection {
         'Pasta de outro perfil',
     );
     readonly #folderError = fieldError(this.#newProfile);
-    #destroyed = false;
+    readonly #cancellable = new Gio.Cancellable();
 
     constructor(deps: AiSectionDependencies) {
         this.#deps = deps;
@@ -160,14 +161,14 @@ export class AiSection implements SettingsSection {
             const {sessions} = this.#deps;
             const installing = !installed;
             void (installing ? sessions.installAgentHooks(agent) : sessions.uninstallAgentHooks(agent)).then(ok => {
-                if (this.#destroyed) return;
+                if (this.#cancellable.is_cancelled()) return;
                 if (ok) void refresh(installing);
                 else show(`Não deu para alterar ${HOOK_PATHS[agent]}. Confira se o arquivo é JSON válido.`, 'danger');
             });
         });
         const refresh = async (justInstalled = false): Promise<void> => {
             installed = await this.#deps.sessions.agentHooksInstalled(agent);
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             setButtonText(button, installed ? 'Remover hook' : 'Instalar hook');
             if (installed) show(hookText(agent, justInstalled), 'ok');
             else status.visible = false;
@@ -226,7 +227,7 @@ export class AiSection implements SettingsSection {
             rename(settings.claudeProfiles.find(({id}) => id === profile.id)?.label ?? profile.label);
         };
         const save = (): void => {
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             const profiles = settings.claudeProfiles;
             const renamed = renamedProfiles(profiles, profile.id, name.text);
             if (renamed) settings.claudeProfiles = renamed;
@@ -259,7 +260,7 @@ export class AiSection implements SettingsSection {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         this.#disposables.dispose();
         this.actor.destroy();
     }

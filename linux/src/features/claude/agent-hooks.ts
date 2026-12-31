@@ -1,5 +1,5 @@
 import {HOOK_SCRIPT_NAME, PLANS} from './agent-hooks.const.js';
-import {isRecord} from '../../shared/json.js';
+import {isRecord, parseJson} from '../../shared/json.js';
 import type {HookedAgent} from './agent-hooks.types.js';
 
 export function hasFrodoHooks(text: string | null): boolean {
@@ -7,14 +7,7 @@ export function hasFrodoHooks(text: string | null): boolean {
 }
 
 function parseConfig(text: string | null): {config: Record<string, unknown>; hooks: Record<string, unknown>} | null {
-    let config: unknown = {};
-    if (text !== null && text.trim() !== '') {
-        try {
-            config = JSON.parse(text);
-        } catch {
-            return null;
-        }
-    }
+    const config = text === null || text.trim() === '' ? {} : parseJson(text);
     if (!isRecord(config)) return null;
     const hooks = config.hooks ?? {};
     return isRecord(hooks) ? {config, hooks} : null;

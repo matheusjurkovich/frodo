@@ -15,7 +15,6 @@ export class SystemState extends Emitter<SystemStateEvents> {
     #memory: MemoryInfo | null = null;
     #fast = false;
     #epoch = 0;
-    #destroyed = false;
 
     constructor(battery = new BatteryMonitor()) {
         super();
@@ -47,13 +46,13 @@ export class SystemState extends Emitter<SystemStateEvents> {
     async #readMemory(): Promise<void> {
         const epoch = this.#epoch;
         const memory = await readMemory();
-        if (this.#destroyed || epoch !== this.#epoch) return;
+        if (epoch !== this.#epoch) return;
         this.#memory = memory;
         this.emit('memory');
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#epoch++;
         this.#disposables.dispose();
         this.#battery.destroy();
         this.clearListeners();

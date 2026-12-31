@@ -1,6 +1,13 @@
-import {count, isObject, isRecord, optionalString, text} from './json.js';
+import {count, isObject, isRecord, optionalString, parseJson, text} from './json.js';
 
 describe('json', () => {
+    it('parseJson devolve o valor ou null quando o texto não é JSON', () => {
+        expect(parseJson('{"a":[1]}')).toEqual({a: [1]});
+        expect(parseJson('{"a":')).toBeNull();
+        expect(parseJson('')).toBeNull();
+        expect(parseJson(null)).toBeNull();
+    });
+
     it('isObject aceita objeto e array, rejeita nulo e primitivo', () => {
         expect(isObject({})).toBeTrue();
         expect(isObject([])).toBeTrue();

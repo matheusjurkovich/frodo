@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
@@ -21,11 +22,11 @@ export class PlaylistList implements Component {
     readonly #empty = emptyState(NO_PLAYLISTS);
     readonly #error = wrappedLabel('', 'frodo-github-error');
     readonly #skeleton = new Skeleton(SKELETON_ROWS, 'frodo-spotify-row frodo-spotify-skeleton');
+    readonly #cancellable = new Gio.Cancellable();
     #rows: {playlist: SpotifyPlaylist; row: ResultRow}[] = [];
     #savedRow: ResultRow | null = null;
     #loaded = false;
     #loading = false;
-    #destroyed = false;
 
     constructor(deps: PlaylistListDependencies) {
         this.#deps = deps;
@@ -57,17 +58,17 @@ export class PlaylistList implements Component {
                 this.#deps.spotify.playlists(),
                 this.#deps.spotify.savedTracks().catch(() => null),
             ]);
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             this.#loaded = true;
             this.#error.visible = false;
             this.#render(playlists, saved);
         } catch (error) {
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             this.#error.text = error instanceof Error ? error.message : String(error);
             this.#error.visible = true;
         } finally {
             this.#loading = false;
-            if (!this.#destroyed) this.#skeleton.actor.visible = false;
+            if (!this.#cancellable.is_cancelled()) this.#skeleton.actor.visible = false;
         }
     }
 
@@ -201,7 +202,7 @@ export class PlaylistList implements Component {
         const note = (text: string): void => {
             box.add_child(wrappedLabel(text, 'frodo-spotify-row-subtitle frodo-spotify-tracks-note'));
         };
-        const gone = (): boolean => this.#destroyed || !this.#rows.some(entry => entry.playlist === playlist);
+        const gone = (): boolean => !this.#rows.some(entry => entry.playlist === playlist);
         note(LOADING_TRACKS);
         void this.#deps.spotify.playlistItems(playlist).then(
             tracks => {
@@ -229,7 +230,7 @@ export class PlaylistList implements Component {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         this.#clear();
         this.#skeleton.destroy();
         this.actor.destroy();

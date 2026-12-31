@@ -14,7 +14,7 @@ import {
     PENDING_FILE,
     SUMMARY_CHARS,
 } from './claude-sessions.const.js';
-import {isRecord, optionalString, text as nonEmpty} from '../../shared/json.js';
+import {isRecord, optionalString, parseJson, text as nonEmpty} from '../../shared/json.js';
 import type {HookEvent, SessionState, SessionStatus, ContextUsage, DiffStat, PendingRequest, Decision} from './claude-sessions.types.js';
 
 function basename(path: string): string {
@@ -22,12 +22,7 @@ function basename(path: string): string {
 }
 
 export function parseHookEvent(text: string): HookEvent | null {
-    let data: unknown;
-    try {
-        data = JSON.parse(text);
-    } catch {
-        return null;
-    }
+    const data = parseJson(text);
     if (!isRecord(data) || !isRecord(data.event)) return null;
     const {session_id: sessionId, cwd, hook_event_name: name} = data.event;
     if (typeof sessionId !== 'string' || sessionId === '' || typeof cwd !== 'string' || typeof name !== 'string') return null;
@@ -195,12 +190,7 @@ export function requestDetail(input: unknown, tool = ''): string | null {
 export function parsePending(fileName: string, text: string): PendingRequest | null {
     const name = PENDING_FILE.exec(fileName);
     if (!name) return null;
-    let data: unknown;
-    try {
-        data = JSON.parse(text);
-    } catch {
-        return null;
-    }
+    const data = parseJson(text);
     if (!isRecord(data)) return null;
     const {pid, tool, since} = data;
     if (typeof pid !== 'number' || !Number.isSafeInteger(pid) || pid <= 0) return null;

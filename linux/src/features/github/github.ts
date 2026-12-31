@@ -1,4 +1,4 @@
-import {count, isRecord, optionalString, text} from '../../shared/json.js';
+import {count, isRecord, optionalString, parseJson, text} from '../../shared/json.js';
 import {formatAgo} from '../../shared/format.js';
 import type {GitHubScope} from '../../settings/schema-values.types.js';
 import {
@@ -96,14 +96,6 @@ function parsePull(value: unknown, reviewRequested: boolean): PullRequest | null
         behindBy: null,
         reviewRequested,
     };
-}
-
-function parseJson(body: string): unknown {
-    try {
-        return JSON.parse(body) as unknown;
-    } catch {
-        return null;
-    }
 }
 
 export function parsePage(body: string, reviewRequested: boolean): GitHubPage {

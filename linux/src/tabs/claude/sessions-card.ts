@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {countByStatus, displayStatus, sessionsHint} from '../../features/claude/claude-sessions.js';
@@ -47,13 +48,13 @@ export class SessionsCard implements Component {
     readonly #tick = this.#disposables.own(new Timer());
     readonly #island: IslandHandle;
     readonly #guard = new AllowGuard();
+    readonly #cancellable = new Gio.Cancellable();
     #selected: Filter = 'all';
     #provider: AiProvider | null = null;
     #expanded: string | null = null;
     #diff: {readonly id: string; readonly stat: DiffStat | null} | null = null;
     #diffStatus: SessionStatus | null = null;
     #hooked = false;
-    #destroyed = false;
 
     constructor(sessions: ClaudeSessions, transcripts: ClaudeTranscripts, island: IslandHandle, close: () => void) {
         this.#island = island;
@@ -149,7 +150,7 @@ export class SessionsCard implements Component {
     async #checkHook(): Promise<void> {
         const provider = this.#provider;
         const hooked = await this.#sessions.hookReady(provider);
-        if (this.#destroyed || provider !== this.#provider || hooked === this.#hooked) return;
+        if (this.#cancellable.is_cancelled() || provider !== this.#provider || hooked === this.#hooked) return;
         this.#hooked = hooked;
         if (this.actor.mapped) this.#render();
     }
@@ -251,13 +252,13 @@ export class SessionsCard implements Component {
 
     async #loadDiff(id: string): Promise<void> {
         const stat = await this.#sessions.diffStat(id);
-        if (this.#destroyed || this.#expanded !== id) return;
+        if (this.#cancellable.is_cancelled() || this.#expanded !== id) return;
         this.#diff = {id, stat};
         if (this.actor.mapped) this.#render();
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         this.#disposables.dispose();
         for (const existing of this.#rows.values()) existing.destroy();
         this.#rows.clear();

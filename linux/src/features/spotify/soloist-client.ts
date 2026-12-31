@@ -14,6 +14,8 @@ import {
 } from './soloist-client.const.js';
 import type {SoloistChild, SoloistChildHandlers, SoloistHost, SoloistSocket} from './soloist-client.types.js';
 import {hasSession} from './soloist.js';
+import {readTextFileSync} from '../../shared/files.js';
+import {logUnlessCancelled} from '../../shared/log.js';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_check_async', 'wait_check_finish');
@@ -30,18 +32,13 @@ async function readLines(stream: Gio.InputStream, onLine: (line: string) => void
             if (line === null) return;
             onLine(new TextDecoder().decode(line));
         }
-    } catch {
-        return;
+    } catch (error) {
+        logUnlessCancelled(error, cancellable);
     }
 }
 
 function readText(path: string): string {
-    try {
-        const [ok, bytes] = GLib.file_get_contents(path);
-        return ok ? new TextDecoder().decode(bytes).trim() : '';
-    } catch {
-        return '';
-    }
+    return readTextFileSync(path)?.trim() ?? '';
 }
 
 function isExecutable(path: string): boolean {
@@ -49,8 +46,10 @@ function isExecutable(path: string): boolean {
 }
 
 function removeTree(file: Gio.File): void {
+    const type = file.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+    if (type === Gio.FileType.UNKNOWN) return;
     try {
-        if (file.query_file_type(Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null) === Gio.FileType.DIRECTORY) {
+        if (type === Gio.FileType.DIRECTORY) {
             const children = file.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
             for (let info = children.next_file(null); info !== null; info = children.next_file(null)) {
                 removeTree(file.get_child(info.get_name()));
@@ -58,8 +57,8 @@ function removeTree(file: Gio.File): void {
             children.close(null);
         }
         file.delete(null);
-    } catch {
-        return;
+    } catch (error) {
+        logError(error);
     }
 }
 
@@ -83,7 +82,8 @@ export class SoloistClient implements SoloistHost {
             const process = Gio.Subprocess.new(['uname', '-m'], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
             const [stdout] = await process.communicate_utf8_async(null, this.#cancellable);
             return stdout.trim();
-        } catch {
+        } catch (error) {
+            logUnlessCancelled(error, this.#cancellable);
             return '';
         }
     }
@@ -98,13 +98,7 @@ export class SoloistClient implements SoloistHost {
     }
 
     installedVersion(): string | null {
-        if (!this.ownBinary()) return null;
-        try {
-            const [ok, bytes] = GLib.file_get_contents(this.#versionPath);
-            return ok ? new TextDecoder().decode(bytes).trim() || null : null;
-        } catch {
-            return null;
-        }
+        return this.ownBinary() ? readText(this.#versionPath) || null : null;
     }
 
     hasApiKey(): boolean {
@@ -147,7 +141,8 @@ export class SoloistClient implements SoloistHost {
                 offset += chunk.length;
             }
             return all;
-        } catch {
+        } catch (error) {
+            logUnlessCancelled(error, this.#cancellable);
             return null;
         }
     }
@@ -170,7 +165,8 @@ export class SoloistClient implements SoloistHost {
             Gio.File.new_for_path(extracted).move(Gio.File.new_for_path(this.#ownPath), Gio.FileCopyFlags.OVERWRITE, null, null);
             GLib.file_set_contents(this.#versionPath, `${version}\n`);
             return version;
-        } catch {
+        } catch (error) {
+            logUnlessCancelled(error, this.#cancellable);
             return null;
         } finally {
             if (dir !== null) removeTree(Gio.File.new_for_path(dir));
@@ -186,7 +182,8 @@ export class SoloistClient implements SoloistHost {
             );
             await process.communicate_utf8_async(`${key}\n`, this.#cancellable);
             return process.get_successful() && this.hasApiKey();
-        } catch {
+        } catch (error) {
+            logUnlessCancelled(error, this.#cancellable);
             return false;
         }
     }
@@ -223,7 +220,8 @@ export class SoloistClient implements SoloistHost {
                     process.force_exit();
                 },
             };
-        } catch {
+        } catch (error) {
+            logError(error);
             return null;
         }
     }

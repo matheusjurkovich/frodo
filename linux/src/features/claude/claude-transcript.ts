@@ -1,4 +1,4 @@
-import {count, isObject, text} from '../../shared/json.js';
+import {count, isObject, parseJson, text} from '../../shared/json.js';
 import {ASSISTANT_MARK, SYNTHETIC_MODEL, NEWLINE, SMALL_WINDOW, LARGE_WINDOW} from './claude-transcript.const.js';
 import type {Json, TranscriptEntry, ModelFamily} from './claude-transcript.types.js';
 
@@ -17,12 +17,7 @@ function todosOf(content: unknown): TranscriptEntry['todos'] {
 
 export function parseAssistantLine(line: string): TranscriptEntry | null {
     if (!line.includes(ASSISTANT_MARK)) return null;
-    let data: unknown;
-    try {
-        data = JSON.parse(line);
-    } catch {
-        return null;
-    }
+    const data = parseJson(line);
     if (!isObject(data) || data.type !== 'assistant' || !isObject(data.message) || !isObject(data.message.usage)) return null;
     const {message} = data;
     const usage = message.usage as Json;

@@ -6,6 +6,7 @@ import {readTextFile} from '../../shared/files.js';
 import {BETA_HEADER, API_VERSION, USAGE_URL, PROFILE_URL} from './claude-client.const.js';
 import type {Credentials} from './claude-credentials.types.js';
 import type {Transport} from './claude-client.types.js';
+import {isObject, optionalString, parseJson} from '../../shared/json.js';
 
 Gio._promisify(Soup.Session.prototype, 'send_and_read_async');
 
@@ -21,12 +22,9 @@ export class ClaudeApiError extends Error {
     }
 
     static #messageFrom(body: string): string | null {
-        try {
-            const parsed = JSON.parse(body) as {error?: {message?: unknown}} | null;
-            return typeof parsed?.error?.message === 'string' ? parsed.error.message : null;
-        } catch {
-            return null;
-        }
+        const parsed = parseJson(body);
+        const error = isObject(parsed) ? parsed.error : null;
+        return isObject(error) ? optionalString(error.message) : null;
     }
 }
 
@@ -65,10 +63,6 @@ export function soupTransport(session: Soup.Session, cancellable: Gio.Cancellabl
     };
 }
 
-function parseJson(body: string): unknown {
-    return body === '' ? {} : JSON.parse(body);
-}
-
 export class ClaudeClient {
     readonly #configDir: string;
     readonly #transport: Transport;
@@ -95,6 +89,6 @@ export class ClaudeClient {
         if (needsRefresh(credentials.expiresAt, Date.now())) throw new ExpiredTokenError();
         const response = await this.#transport({method: 'GET', url, token: credentials.accessToken});
         if (response.status < 200 || response.status >= 300) throw new ClaudeApiError(response.status, response.body);
-        return parseJson(response.body);
+        return response.body === '' ? {} : (JSON.parse(response.body) as unknown);
     }
 }

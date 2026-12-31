@@ -7,8 +7,9 @@ import {completeLines, parseAssistantLine} from './claude-transcript.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
-import {isObject} from '../../shared/json.js';
-import {listDirectory, modifiedMs, readTextFile} from '../../shared/files.js';
+import {isObject, parseJson} from '../../shared/json.js';
+import {listIfPresent} from '../../shared/scan-files.js';
+import {modifiedMs, readTextFile} from '../../shared/files.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {
     VERSION,
@@ -33,12 +34,7 @@ function emptyCache(): Cache {
 }
 
 function parseCache(text: string | null): Cache {
-    let data: unknown;
-    try {
-        data = JSON.parse(text ?? '');
-    } catch {
-        return emptyCache();
-    }
+    const data = parseJson(text);
     if (!isObject(data) || data.version !== VERSION || !isObject(data.files)) return emptyCache();
     const index = ClaudeIndex.fromJSON(data.index);
     if (!index) return emptyCache();
@@ -66,12 +62,8 @@ function subagentsDir(session: string): string {
     return GLib.build_filenamev([session, 'subagents']);
 }
 
-async function children(dir: string, cancellable: Gio.Cancellable): Promise<Gio.FileInfo[] | null> {
-    try {
-        return await listDirectory(dir, ATTRIBUTES, {batch: BATCH, cancellable});
-    } catch (error) {
-        return error instanceof GLib.Error && error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.NOT_FOUND) ? [] : null;
-    }
+function children(dir: string, cancellable: Gio.Cancellable): Promise<Gio.FileInfo[] | null> {
+    return listIfPresent(dir, ATTRIBUTES, {batch: BATCH, cancellable});
 }
 
 export class ClaudeTranscripts extends Emitter<{changed: []}> {
@@ -84,7 +76,6 @@ export class ClaudeTranscripts extends Emitter<{changed: []}> {
     #offsets: Map<string, number> | null = null;
     #running: Promise<void> | null = null;
     #dirty = false;
-    #destroyed = false;
     #sinceGc = 0;
     #wanted = 0;
     #savedAt = -Infinity;
@@ -108,7 +99,7 @@ export class ClaudeTranscripts extends Emitter<{changed: []}> {
     }
 
     setWanted(wanted: boolean): void {
-        if (this.#destroyed) return;
+        if (this.#cancellable.is_cancelled()) return;
         const before = this.#wanted;
         this.#wanted = Math.max(0, before + (wanted ? 1 : -1));
         if (this.#wanted === 0) {
@@ -127,7 +118,7 @@ export class ClaudeTranscripts extends Emitter<{changed: []}> {
         if (this.#running) return this.#running;
         const running = this.#run().finally(() => {
             this.#running = null;
-            if (!this.#destroyed) this.emit('changed');
+            this.emit('changed');
         });
         this.#running = running;
         this.emit('changed');
@@ -140,10 +131,10 @@ export class ClaudeTranscripts extends Emitter<{changed: []}> {
         const index = this.#index;
         const {found, roots} = await this.#list();
         for (const [path, {size}] of [...found].sort((a, b) => a[1].modified - b[1].modified)) {
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             await this.#read(path, size, offsets, index).catch(() => undefined);
         }
-        if (this.#destroyed) return;
+        if (this.#cancellable.is_cancelled()) return;
         for (const path of offsets.keys()) {
             if (found.has(path) || !roots.some(root => path.startsWith(root))) continue;
             offsets.delete(path);
@@ -198,7 +189,7 @@ export class ClaudeTranscripts extends Emitter<{changed: []}> {
             let rest: Uint8Array = new Uint8Array(0);
             for (;;) {
                 const chunk = (await stream.read_bytes_async(CHUNK_BYTES, GLib.PRIORITY_LOW, this.#cancellable)).toArray();
-                if (chunk.length === 0 || this.#destroyed) return;
+                if (chunk.length === 0 || this.#cancellable.is_cancelled()) return;
                 const bytes = concat(rest, chunk);
                 const {text, consumed} = completeLines(bytes);
                 for (const entry of text.split('\n').map(parseAssistantLine)) if (entry) index.add(entry);
@@ -233,15 +224,15 @@ export class ClaudeTranscripts extends Emitter<{changed: []}> {
                 Gio.FileCreateFlags.PRIVATE,
                 null,
             );
-        } catch {
+        } catch (error) {
             this.#dirty = true;
+            logError(error);
         }
     }
 
     destroy(): void {
-        this.#destroyed = true;
-        this.#disposables.dispose();
         this.#cancellable.cancel();
+        this.#disposables.dispose();
         if (this.#dirty) void this.#save();
         this.clearListeners();
     }

@@ -42,7 +42,6 @@ export class MediaCard implements Component {
     #coverUrl = '';
     #position: number | null = null;
     #mapped = false;
-    #destroyed = false;
 
     constructor(media: MediaService) {
         this.#media = media;
@@ -167,13 +166,12 @@ export class MediaCard implements Component {
 
     async #readPosition(): Promise<void> {
         const position = await this.#media.position();
-        if (this.#destroyed) return;
+        if (!this.#mapped) return;
         this.#position = position;
         this.#renderProgress();
     }
 
     destroy(): void {
-        this.#destroyed = true;
         this.#disposables.dispose();
         this.actor.destroy();
     }

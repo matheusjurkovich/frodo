@@ -1,8 +1,9 @@
 import {clamp} from '../../shared/geometry.js';
+import {optionalString} from '../../shared/json.js';
 import {PLAYERCTLD} from './media.const.js';
 import type {TrackMetadata, PlayerCandidate} from './media.types.js';
 
-const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+const text = (value: unknown): string => optionalString(value) ?? '';
 
 function artists(value: unknown): string {
     if (Array.isArray(value)) return value.filter((artist): artist is string => typeof artist === 'string').join(', ');

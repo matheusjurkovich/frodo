@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Timer} from '../../shared/timer.js';
@@ -36,6 +37,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
     readonly #now: () => number;
     readonly #disposables = new Disposables();
     readonly #idleTimer = this.#disposables.own(new Timer());
+    readonly #cancellable = new Gio.Cancellable();
     #status: SoloistStatus = 'missing';
     #error: string | null = null;
     #progress = 0;
@@ -48,7 +50,6 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
     #log: string[] = [];
     #playing = false;
     #lastActive = 0;
-    #destroyed = false;
 
     constructor({settings, host, now}: SoloistServiceDependencies) {
         super();
@@ -90,10 +91,6 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         return this.#child !== null;
     }
 
-    #gone(): boolean {
-        return this.#destroyed;
-    }
-
     #set(status: SoloistStatus, error: string | null = null): void {
         this.#status = status;
         this.#error = error;
@@ -119,7 +116,6 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         this.#progress = 0;
         this.#set('installing');
         const url = assetUrl(await this.#host.machine());
-        if (this.#gone()) return false;
         if (url === null) {
             this.#set('unsupported', UNSUPPORTED);
             return false;
@@ -128,13 +124,11 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
             this.#progress = fraction;
             this.emit('changed');
         });
-        if (this.#gone()) return false;
         if (bytes === null) {
             this.#set(this.#idleStatus(), DOWNLOAD_FAILED);
             return false;
         }
         const version = await this.#host.install(bytes);
-        if (this.#gone()) return false;
         this.#exits = [];
         this.#set(this.#idleStatus(), version === null ? INSTALL_FAILED : null);
         return version !== null;
@@ -146,13 +140,12 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         if (binary === null || clean === '') return false;
         await this.stop();
         const ok = await this.#host.saveApiKey(setupKeyArgs(binary, this.#host.dataDir), clean);
-        if (this.#gone()) return false;
         this.#set(this.#idleStatus(), ok ? null : KEY_FAILED);
         return ok;
     }
 
     async start(): Promise<boolean> {
-        if (this.#gone()) return false;
+        if (this.#cancellable.is_cancelled()) return false;
         if (this.#child !== null) return true;
         if (this.#stopping !== null) await this.#stopping;
         if (isExpired(this.#host.installedVersion(), this.#now())) {
@@ -216,7 +209,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
             .then(opened => {
                 this.#opening = false;
                 socket = opened;
-                if (opened !== null && (this.#child !== child || this.#destroyed)) opened.close();
+                if (opened !== null && this.#child !== child) opened.close();
                 else this.#socket = opened;
             });
     }
@@ -254,7 +247,6 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         this.#playing = false;
         this.#closeSocket();
         this.#idleTimer.stop();
-        if (this.#destroyed) return;
         if (this.#stopped === child) {
             this.#stopped = null;
             this.#set(this.#idleStatus());
@@ -298,12 +290,11 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         await this.stop();
         await this.#host.remove();
         this.#exits = [];
-        if (this.#destroyed) return;
         this.#set(this.#idleStatus());
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         const child = this.#child;
         this.#child = null;
         this.#closeSocket();

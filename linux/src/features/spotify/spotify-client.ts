@@ -105,11 +105,7 @@ export class SpotifyClient implements SpotifyBackend {
     }
 
     openUri(uri: string): void {
-        try {
-            Gio.AppInfo.launch_default_for_uri(uri, null);
-        } catch {
-            return;
-        }
+        Gio.AppInfo.launch_default_for_uri(uri, null);
     }
 
     destroy(): void {

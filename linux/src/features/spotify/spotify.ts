@@ -1,4 +1,4 @@
-import {count, isRecord, text} from '../../shared/json.js';
+import {count, isRecord, parseJson, text} from '../../shared/json.js';
 import {
     DEFAULT_RETRY_SECONDS,
     ERROR_TEXT,
@@ -262,14 +262,6 @@ export function playBody(target: PlayTarget): string {
 
 export function playTargetFor(item: SpotifyItem): PlayTarget {
     return item.kind === 'track' ? {kind: 'tracks', uris: [item.uri]} : {kind: 'context', uri: item.uri};
-}
-
-function parseJson(body: string): unknown {
-    try {
-        return JSON.parse(body) as unknown;
-    } catch {
-        return null;
-    }
 }
 
 function errorKind(status: number, json: unknown): SpotifyErrorKind {

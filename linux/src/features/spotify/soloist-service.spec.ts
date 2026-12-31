@@ -301,6 +301,13 @@ describe('SoloistService', () => {
         expect(await created.start()).toBeTrue();
     });
 
+    it('depois de destruído não liga o player', async () => {
+        const created = paired();
+        created.destroy();
+        expect(await created.start()).toBeFalse();
+        expect(host.spawned).toEqual([]);
+    });
+
     it('build expirado sai com código 10 e pede atualização', async () => {
         const created = paired();
         await created.start();

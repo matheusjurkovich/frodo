@@ -44,7 +44,6 @@ export class GeminiUsage extends Emitter<{changed: []}> implements ConsumptionSo
     #cells: UsageCell[] = [];
     #times: number[] = [];
     #available = false;
-    #destroyed = false;
 
     constructor(settings: FrodoSettings, root = GLib.build_filenamev([GLib.get_home_dir(), '.gemini'])) {
         super();
@@ -132,11 +131,11 @@ export class GeminiUsage extends Emitter<{changed: []}> implements ConsumptionSo
         this.#available = GLib.file_test(this.#tmpDir, GLib.FileTest.IS_DIR);
         const {found, complete} = await this.#list(since);
         for (const file of found) {
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             const loaded = await this.#read(file, this.#files.get(file.path));
             if (loaded) this.#files.set(file.path, loaded);
         }
-        if (this.#destroyed) return;
+        if (this.#cancellable.is_cancelled()) return;
         const oldest = dayStart(Date.now(), KEPT_DAYS - 1);
         const paths = new Set(found.map(file => file.path));
         for (const [path, {modified}] of this.#files)
@@ -223,9 +222,8 @@ export class GeminiUsage extends Emitter<{changed: []}> implements ConsumptionSo
     }
 
     destroy(): void {
-        this.#destroyed = true;
-        this.#disposables.dispose();
         this.#cancellable.cancel();
+        this.#disposables.dispose();
         this.clearListeners();
     }
 }

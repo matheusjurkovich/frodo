@@ -9,11 +9,11 @@ const DisplayDeviceProxy = Gio.DBusProxy.makeProxyWrapper<DisplayDevice>(loadInt
 const PowerSupplyProxy = Gio.DBusProxy.makeProxyWrapper<PowerSupply>(loadInterfaceXML('org.freedesktop.UPower'));
 
 export class BatteryMonitor extends Emitter<{changed: []}> {
+    readonly #cancellable = new Gio.Cancellable();
     #battery: BatteryInfo | null = null;
     #signalId = 0;
     #powerSignalId = 0;
     #deviceReady = false;
-    #destroyed = false;
     readonly #proxy: DisplayDevice & Gio.DBusProxy;
     readonly #power: PowerSupply & Gio.DBusProxy;
 
@@ -24,7 +24,7 @@ export class BatteryMonitor extends Emitter<{changed: []}> {
             'org.freedesktop.UPower',
             '/org/freedesktop/UPower/devices/DisplayDevice',
             (_proxy, error) => {
-                if (this.#destroyed) return;
+                if (this.#cancellable.is_cancelled()) return;
                 this.#deviceReady = true;
                 if (!error)
                     this.#signalId = this.#proxy.connect('g-properties-changed', () => {
@@ -32,14 +32,21 @@ export class BatteryMonitor extends Emitter<{changed: []}> {
                     });
                 this.#sync();
             },
+            this.#cancellable,
         );
-        this.#power = PowerSupplyProxy(bus, 'org.freedesktop.UPower', '/org/freedesktop/UPower', (_proxy, error) => {
-            if (this.#destroyed || error) return;
-            this.#powerSignalId = this.#power.connect('g-properties-changed', () => {
+        this.#power = PowerSupplyProxy(
+            bus,
+            'org.freedesktop.UPower',
+            '/org/freedesktop/UPower',
+            (_proxy, error) => {
+                if (this.#cancellable.is_cancelled() || error) return;
+                this.#powerSignalId = this.#power.connect('g-properties-changed', () => {
+                    if (this.#deviceReady) this.#sync();
+                });
                 if (this.#deviceReady) this.#sync();
-            });
-            if (this.#deviceReady) this.#sync();
-        });
+            },
+            this.#cancellable,
+        );
     }
 
     get battery(): BatteryInfo | null {
@@ -77,7 +84,7 @@ export class BatteryMonitor extends Emitter<{changed: []}> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
+        this.#cancellable.cancel();
         if (this.#signalId) this.#proxy.disconnect(this.#signalId);
         if (this.#powerSignalId) this.#power.disconnect(this.#powerSignalId);
         this.clearListeners();

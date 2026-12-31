@@ -77,6 +77,14 @@ export function waitFor(source: Pick<Emitter<{changed: []}>, 'on'>, ready: () =>
     });
 }
 
+export async function waitUntil(ready: () => boolean, ms = 2000): Promise<void> {
+    const deadline = Date.now() + ms;
+    while (!ready()) {
+        if (Date.now() > deadline) throw new Error(`condição não aconteceu em ${String(ms)} ms`);
+        await settle(5);
+    }
+}
+
 export function tmpDir(dirs: string[]): string {
     const dir = GLib.dir_make_tmp('frodo-spec-XXXXXX');
     dirs.push(dir);

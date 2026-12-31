@@ -40,7 +40,6 @@ export class CodexUsage extends Emitter<{changed: []}> implements ConsumptionSou
     #sessions = new Map<string, CodexSession>();
     #limits: CodexLimits | null = null;
     #available = false;
-    #destroyed = false;
 
     constructor(settings: FrodoSettings, root = GLib.build_filenamev([GLib.get_home_dir(), '.codex'])) {
         super();
@@ -119,7 +118,7 @@ export class CodexUsage extends Emitter<{changed: []}> implements ConsumptionSou
         this.#available = GLib.file_test(this.#sessionsDir, GLib.FileTest.IS_DIR);
         const visited = new Map<string, Cached<CodexLimits | null>>();
         const limits = await this.#newestLimits(visited);
-        if (this.#destroyed) return;
+        if (this.#cancellable.is_cancelled()) return;
         this.#tails = visited;
         if (limits) this.#limits = newer(this.#limits, limits);
     }
@@ -140,7 +139,7 @@ export class CodexUsage extends Emitter<{changed: []}> implements ConsumptionSou
     async #limitsIn(dir: string, infos: Gio.FileInfo[], visited: Map<string, Cached<CodexLimits | null>>): Promise<CodexLimits | null> {
         const files = infos.filter(info => isRollout(info.get_name())).sort((a, b) => modifiedMs(b) - modifiedMs(a));
         for (const info of files) {
-            if (this.#destroyed) return null;
+            if (this.#cancellable.is_cancelled()) return null;
             const path = GLib.build_filenamev([dir, info.get_name()]);
             const size = info.get_size();
             const key = `${modifiedMs(info)}:${size}`;
@@ -161,10 +160,10 @@ export class CodexUsage extends Emitter<{changed: []}> implements ConsumptionSou
     async #scan(): Promise<void> {
         const {found, complete} = await this.#list(dayStart(Date.now(), KEPT_DAYS - 1));
         for (const file of found) {
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             await this.#load(file);
         }
-        if (this.#destroyed) return;
+        if (this.#cancellable.is_cancelled()) return;
         if (complete) {
             const paths = new Set(found.map(file => file.path));
             for (const path of this.#rollouts.keys()) if (!paths.has(path)) this.#rollouts.delete(path);
@@ -183,7 +182,7 @@ export class CodexUsage extends Emitter<{changed: []}> implements ConsumptionSou
         const parser = resume ? known.parser : new RolloutParser();
         const start = resume ? known.offset : 0;
         const bytes = await readRange(path, start, size - start, this.#cancellable).catch(() => null);
-        if (bytes === null || this.#destroyed) return;
+        if (bytes === null || this.#cancellable.is_cancelled()) return;
         const offset = start + consumeLines(bytes, parser);
         this.#rollouts.set(path, {key, offset, parser, value: parser.result()});
     }
@@ -230,9 +229,8 @@ export class CodexUsage extends Emitter<{changed: []}> implements ConsumptionSou
     }
 
     destroy(): void {
-        this.#destroyed = true;
-        this.#disposables.dispose();
         this.#cancellable.cancel();
+        this.#disposables.dispose();
         this.clearListeners();
     }
 }

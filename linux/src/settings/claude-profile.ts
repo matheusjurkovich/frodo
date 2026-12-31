@@ -1,18 +1,14 @@
 import type {ClaudeProfile} from './claude-profile.types.js';
+import {isObject, optionalString, parseJson, text} from '../shared/json.js';
 
 export function parseProfiles(json: string): ClaudeProfile[] {
-    let list: unknown;
-    try {
-        list = JSON.parse(json);
-    } catch {
-        return [];
-    }
+    const list = parseJson(json);
     if (!Array.isArray(list)) return [];
     return list.flatMap((item: unknown) => {
-        if (typeof item !== 'object' || item === null) return [];
-        const {id, label, configDir} = item as Record<string, unknown>;
-        if (typeof configDir !== 'string' || configDir === '') return [];
-        return [{id: typeof id === 'string' ? id : configDir, label: typeof label === 'string' ? label : 'Claude', configDir}];
+        if (!isObject(item)) return [];
+        const configDir = text(item.configDir);
+        if (configDir === null) return [];
+        return [{id: optionalString(item.id) ?? configDir, label: optionalString(item.label) ?? 'Claude', configDir}];
     });
 }
 

@@ -5,6 +5,7 @@ import {parseMetadata, pickPlayer} from './media.js';
 import {Emitter} from '../../shared/emitter.js';
 import {PLAYER_INTERFACE, PLAYER_PATH, BUS_NAME, BUS_PATH, PLAYER_PREFIX} from './media-service.const.js';
 import type {PlayerApp, PlayerControls, MediaTrack} from './media-service.types.js';
+import {logUnlessCancelled} from '../../shared/log.js';
 
 Gio._promisify(Gio.DBusConnection.prototype, 'call', 'call_finish');
 
@@ -18,7 +19,6 @@ class Player {
     readonly #controls: PlayerControls & Gio.DBusProxy;
     #signalId = 0;
     #ready = false;
-    #destroyed = false;
 
     constructor(
         readonly name: string,
@@ -30,7 +30,7 @@ class Player {
             name,
             PLAYER_PATH,
             () => {
-                if (!this.#destroyed) onChange();
+                if (!this.#cancellable.is_cancelled()) onChange();
             },
             this.#cancellable,
         );
@@ -39,7 +39,7 @@ class Player {
             name,
             PLAYER_PATH,
             (_proxy, error) => {
-                if (this.#destroyed || error) return;
+                if (this.#cancellable.is_cancelled() || error) return;
                 this.#signalId = this.#controls.connect('g-properties-changed', onChange);
                 this.#ready = true;
                 onChange();
@@ -85,7 +85,6 @@ class Player {
     }
 
     destroy(): void {
-        this.#destroyed = true;
         this.#cancellable.cancel();
         if (this.#signalId) this.#controls.disconnect(this.#signalId);
     }
@@ -96,7 +95,6 @@ export class MediaService extends Emitter<{changed: []}> {
     readonly #cancellable = new Gio.Cancellable();
     readonly #players = new Map<string, Player>();
     readonly #subscription: number;
-    #destroyed = false;
 
     constructor(bus = Gio.DBus.session) {
         super();
@@ -173,16 +171,16 @@ export class MediaService extends Emitter<{changed: []}> {
                 -1,
                 this.#cancellable,
             );
-            if (this.#destroyed) return;
+            if (this.#cancellable.is_cancelled()) return;
             const [names] = reply.deepUnpack<[string[]]>();
             for (const name of names) if (name.startsWith(PLAYER_PREFIX)) this.#add(name);
-        } catch {
-            return;
+        } catch (error) {
+            logUnlessCancelled(error, this.#cancellable);
         }
     }
 
     #add(name: string): void {
-        if (this.#destroyed || !name.startsWith(PLAYER_PREFIX) || this.#players.has(name)) return;
+        if (this.#cancellable.is_cancelled() || !name.startsWith(PLAYER_PREFIX) || this.#players.has(name)) return;
         this.#players.set(
             name,
             new Player(name, this.#bus, () => {
@@ -200,7 +198,6 @@ export class MediaService extends Emitter<{changed: []}> {
     }
 
     destroy(): void {
-        this.#destroyed = true;
         this.#cancellable.cancel();
         this.#bus.signal_unsubscribe(this.#subscription);
         for (const player of this.#players.values()) player.destroy();
