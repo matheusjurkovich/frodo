@@ -2,7 +2,7 @@ import {language, t} from './i18n/i18n.js';
 import {LOCALES} from './i18n/language.const.js';
 
 const numbers = new Map<string, Intl.NumberFormat>();
-const dates = new Map<string, Intl.DateTimeFormat>();
+const clocks = new Map<string, Intl.DateTimeFormat>();
 let hour12 = false;
 
 export function setHour12(value: boolean): void {
@@ -22,20 +22,24 @@ function number(value: number, options: Intl.NumberFormatOptions): string {
     return plain(cached(numbers, options, locale => new Intl.NumberFormat(locale, options)).format(value));
 }
 
-function dateParts(date: Date, options: Intl.DateTimeFormatOptions): string {
-    return plain(cached(dates, options, locale => new Intl.DateTimeFormat(locale, options)).format(date));
+function clock12(time: readonly [number, number, number], shown: Intl.DateTimeFormatOptions): string {
+    const options = {...shown, hour: 'numeric', hour12: true, timeZone: 'UTC'} as const;
+    return plain(cached(clocks, options, locale => new Intl.DateTimeFormat(locale, options)).format(Date.UTC(2000, 0, 1, ...time)));
 }
 
 export const pad = (n: number): string => String(n).padStart(2, '0');
 
 export function formatClock(date = new Date(), showSeconds = false): string {
-    if (hour12) return dateParts(date, {hour: 'numeric', minute: '2-digit', ...(showSeconds ? {second: '2-digit'} : {}), hour12: true});
-    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-    return showSeconds ? `${time}:${pad(date.getSeconds())}` : time;
+    const parts = [date.getHours(), date.getMinutes(), date.getSeconds()] as const;
+    if (hour12) return clock12(parts, {minute: '2-digit', ...(showSeconds ? {second: '2-digit'} : {})});
+    return parts
+        .slice(0, showSeconds ? 3 : 2)
+        .map(pad)
+        .join(':');
 }
 
 export function formatHour(hour: number): string {
-    return hour12 ? dateParts(new Date(2000, 0, 1, hour), {hour: 'numeric', hour12: true}) : t.format.hour(pad(hour));
+    return hour12 ? clock12([hour, 0, 0], {}) : t.format.hour(pad(hour));
 }
 
 export function formatDayMonth(date: Date): string {
