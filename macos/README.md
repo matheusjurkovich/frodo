@@ -51,7 +51,10 @@ O app não é um port do código do Linux: no GNOME o Frodo roda dentro do `gnom
 
 Baixe o `Frodo-<versão>.dmg` da [página de releases](https://github.com/matheusjurkovich/frodo/releases) (tags `macos-v*`), abra e arraste o Frodo para Aplicativos.
 
-Enquanto a release não for notarizada, o macOS bloqueia a primeira abertura: clique com o botão direito no app, Abrir, e confirme.
+Enquanto a release não for notarizada, o macOS bloqueia a primeira abertura. O caminho para liberar depende da versão:
+
+- **macOS 14:** clique com o botão direito no app, escolha Abrir e confirme.
+- **macOS 15 em diante:** tente abrir o app e feche o aviso. Depois, em Ajustes do Sistema › Privacidade e Segurança, na parte Segurança, clique em Abrir Mesmo Assim e confirme com a sua senha. O botão fica disponível por cerca de uma hora depois da tentativa.
 
 ## Sessões de IA
 
