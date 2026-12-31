@@ -24,7 +24,7 @@ Guia do monorepo para o Claude Code. Cada plataforma tem o próprio guia; leia o
 - Workflow de CI filtra por `paths`: só roda quando a pasta da plataforma (ou o próprio workflow) muda.
 - Mudança grande começa por spec e plano em `docs/superpowers/`.
 - Visual segue o `DESIGN.md`: canvas, `linux/stylesheet.css` e macOS usam só os tokens dele. Valor novo entra primeiro lá; `linux/tools/design-tokens.test.sh` (no `npm run check`) recusa cor, fonte ou raio do CSS fora dele.
-- O site só apresenta: texto e telas dele acompanham o app, e requisitos e guias ficam no README. O teste do site recusa comando ou `.dmg` diferente do `README.md`. O texto fica todo no `site/index.html`, que também funciona sem JavaScript.
+- O site só apresenta: texto e telas dele acompanham o app, e requisitos e guias ficam no README. O teste do site recusa comando ou `.dmg` diferente do `README.md`. O `site/index.html` é o modelo, com `{{area.chave}}` no lugar do texto, e o build monta uma página por idioma, que também funciona sem JavaScript. Frase da página mora em `site/i18n/<idioma>.js`; texto da pílula e da ilha vem direto de `linux/src/shared/i18n/` por `site/app-texts.js`, então idioma novo do site precisa existir antes na extensão.
 - Mudou comportamento visível ou estrutura: atualize o `README.md` e o `CLAUDE.md` da plataforma (no Linux, estrutura e scripts ficam no `linux/CONTRIBUTING.md`), e o da raiz quando a mudança aparecer aqui.
 
 ## Domínio
@@ -65,7 +65,7 @@ Dentro de `linux/`: `npm ci`, `npm run check`, `npm test`, `npm run build`, `npm
 
 Dentro de `macos/`: `swift test`, `swift build`, `swift run Frodo --demo`, `sh scripts/bundle.sh` (detalhes em `macos/CLAUDE.md`).
 
-Dentro de `site/`: `npm test` e `npm run build` (monta `site/dist/`, com os ícones de `shared/icons/`). Para ver a página, sirva `site/dist/` por HTTP (`python3 -m http.server -d dist`); aberta como arquivo, ela não carrega os módulos.
+Dentro de `site/`: `npm test` e `npm run build` (monta `site/dist/`, uma página por idioma, com os ícones de `shared/icons/`). Para ver a página, sirva `site/dist/` por HTTP (`python3 -m http.server -d dist`); aberta como arquivo, ela não carrega os módulos.
 
 Na raiz: `sh shared/hooks/claude-session.test.sh` testa o protocolo do hook.
 
