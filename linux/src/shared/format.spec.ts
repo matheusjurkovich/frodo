@@ -178,6 +178,21 @@ describe('formats per language', () => {
         }
     });
 
+    const cases = [
+        ['ja', '12月31日(木)', ['18万', '150万', '21億'], '午後3:42', '午後2時'],
+        ['de', 'Do., 31. Dez.', ['182.000', '1,5 Mio.', '2,1 Mrd.'], '3:42 PM', '2 PM'],
+        ['fr', 'Jeu. 31 déc.', ['182 k', '1,5 M', '2,1 Md'], '3:42 PM', '2 PM'],
+        ['ko', '12월 31일 (목)', ['18만', '150만', '21억'], '오후 3:42', '오후 2시'],
+    ] as const;
+    for (const [code, date, tokens, clock, hour] of cases)
+        it(`formats dates, tokens and time in ${code}`, () => {
+            setHour12(true);
+            expect(inLanguage(code, () => formatDate(afternoon))).toBe(date);
+            expect(inLanguage(code, () => [182_000, 1_500_000, 2_100_000_000].map(formatTokens))).toEqual([...tokens]);
+            expect(inLanguage(code, () => formatClock(afternoon))).toBe(clock);
+            expect(inLanguage(code, () => formatHour(14))).toBe(hour);
+        });
+
     it('groups and splits numbers per language', () => {
         expect(formatNumber(1500)).toBe('1.500');
         expect(inLanguage('en', () => formatNumber(1500))).toBe('1,500');

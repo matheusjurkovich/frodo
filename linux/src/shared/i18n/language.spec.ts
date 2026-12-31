@@ -6,6 +6,7 @@ describe('language', () => {
         expect(resolveLanguage('auto', ['pt_PT', 'pt', 'C'])).toBe('pt');
         expect(resolveLanguage('auto', ['it_IT', 'it', 'es_ES', 'es', 'C'])).toBe('es');
         expect(resolveLanguage('auto', ['pt_BR.UTF-8@latin', ''])).toBe('pt');
+        expect(['ja_JP.UTF-8', 'de_AT', 'fr_CA', 'ko_KR'].map(name => resolveLanguage('auto', [name]))).toEqual(['ja', 'de', 'fr', 'ko']);
     });
 
     it('falls back to english', () => {

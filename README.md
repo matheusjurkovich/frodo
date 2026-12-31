@@ -2,7 +2,7 @@
 
 Uma dynamic island para o seu desktop. Aprove o que o Claude Code pede, acompanhe suas cotas de IA e controle o sistema sem trocar de janela.
 
-> **English:** Frodo is a dynamic island for GNOME Shell 50 (Wayland) and macOS 14+. Approve Claude Code and Codex requests, track your Claude Code, Codex and Gemini CLI quotas, and control your system from a small pill on your screen. The GNOME extension speaks English, Portuguese and Spanish; the macOS app is in Brazilian Portuguese. [Install](#instalar)
+> **English:** Frodo is a dynamic island for GNOME Shell 50 (Wayland) and macOS 14+. Approve Claude Code and Codex requests, track your Claude Code, Codex and Gemini CLI quotas, and control your system from a small pill on your screen. The GNOME extension speaks English, Portuguese, Spanish, Japanese, German, French and Korean; the macOS app is in Brazilian Portuguese. [Install](#instalar)
 
 <p align="center"><img src="linux/docs/demo.gif" alt="O Claude pede para rodar um comando, a pílula mostra Negar e Permitir uma vez e confirma; depois a ilha abre nas abas IA e GitHub" width="800"></p>
 
