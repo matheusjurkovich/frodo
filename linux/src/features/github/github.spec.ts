@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {
     alertTitle,
     classify,
@@ -11,7 +12,6 @@ import {
     mergePulls,
     parseCompare,
     parsePage,
-    plural,
     prDetail,
     prLines,
     prMeta,
@@ -22,6 +22,7 @@ import {
     updatedText,
 } from './github.js';
 import type {ClassifiedPr, PullRequest} from './github.types.js';
+import {plural} from '../../shared/i18n/plural.js';
 
 function node(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
@@ -363,5 +364,33 @@ describe('github', () => {
         expect(initials('matheusjurkovich')).toBe('MA');
         expect(initials('@rafa')).toBe('RA');
         expect(initials('')).toBe('?');
+    });
+});
+
+describe('github texts per language', () => {
+    const en = <T>(run: () => T): T => inLanguage('en', run);
+
+    it('explains what each pull request needs', () => {
+        const behind = (n: number): string => prDetail(classified({kind: 'conflict', behindBy: n})).body;
+        expect(en(() => [behind(1), behind(3)])).toEqual([
+            'master got 1 commit after the PR was opened.',
+            'master got 3 commits after the PR was opened.',
+        ]);
+        expect(en(() => prDetail(classified({kind: 'review', author: 'ana', files: 1})))).toEqual({
+            title: '@ana asked for your review',
+            body: '1 file changed. Checks passed.',
+            command: null,
+        });
+        expect(en(() => primaryAction(classified({kind: 'ci'})).label)).toBe('View CI logs');
+    });
+
+    it('titles alerts and sums up the pull request', () => {
+        expect(en(() => alertTitle(classified({kind: 'conflict'})))).toBe('frodo#42 has a conflict');
+        expect(en(() => alertTitle(classified({kind: 'review', author: 'ana'})))).toBe('@ana asked for your review on frodo#42');
+        const now = Date.UTC(2026, 10, 17, 12);
+        const meta = (): string => prMeta(classified({files: 14, comments: 1, updatedAt: now - 12 * 60e3}), true, now);
+        expect(en(meta)).toBe('14 files · 1 comment · 12 min ago · alerts muted');
+        expect(en(() => updatedText(now, false, now))).toBe('Updated now');
+        expect(en(() => updatedText(now - 3600e3, true, now))).toBe('Offline · updated 1 h ago');
     });
 });

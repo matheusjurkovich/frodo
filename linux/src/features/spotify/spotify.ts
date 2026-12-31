@@ -2,7 +2,6 @@ import {formatNumber} from '../../shared/format.js';
 import {count, isRecord, parseJson, text} from '../../shared/json.js';
 import {
     DEFAULT_RETRY_SECONDS,
-    ERROR_TEXT,
     IMAGE_MIN_WIDTH,
     MPRIS_TRACK_PATH,
     PLAYLIST_ITEMS_LIMIT,
@@ -31,6 +30,8 @@ import type {
     SpotifyKind,
     SpotifyPlaylist,
 } from './spotify.types.js';
+import {language, t} from '../../shared/i18n/i18n.js';
+import {LOCALES} from '../../shared/i18n/language.const.js';
 
 function field(value: unknown, ...path: string[]): unknown {
     let current = value;
@@ -63,20 +64,29 @@ export function pickImage(images: unknown, minWidth = IMAGE_MIN_WIDTH): string |
     return [...all].sort((a, b) => b.width - a.width)[0]?.url ?? null;
 }
 
-function base(kind: SpotifyKind, value: unknown): {id: string; uri: string; title: string} | null {
+function base(value: unknown): {id: string; uri: string; name: string | null} | null {
     const id = text(field(value, 'id'));
     const uri = text(field(value, 'uri'));
     if (id === null || uri === null) return null;
-    return {id, uri, title: text(field(value, 'name')) ?? (kind === 'track' ? 'Faixa sem nome' : 'Sem nome')};
+    return {id, uri, name: text(field(value, 'name'))};
+}
+
+function named(value: unknown): {id: string; uri: string; title: string} | null {
+    const head = base(value);
+    return head && {id: head.id, uri: head.uri, title: head.name ?? t.spotify.untitled};
 }
 
 export function parseTrack(value: unknown): SpotifyItem | null {
-    const head = base('track', value);
+    const head = base(value);
     if (head === null) return null;
     const artist = names(field(value, 'artists'));
     const album = text(field(value, 'album', 'name'));
+    const {name, ...ids} = head;
     return {
-        ...head,
+        ...ids,
+        get title() {
+            return name ?? t.spotify.untitledTrack;
+        },
         kind: 'track',
         subtitle: [artist, album].filter(Boolean).join(' · '),
         durationMs: duration(field(value, 'duration_ms')),
@@ -87,19 +97,19 @@ export function parseTrack(value: unknown): SpotifyItem | null {
 }
 
 function parseArtist(value: unknown): SpotifyItem | null {
-    const head = base('artist', value);
+    const head = named(value);
     if (head === null) return null;
-    return {...head, kind: 'artist', subtitle: 'Artista', durationMs: null, imageUrl: pickImage(field(value, 'images'))};
+    return {...head, kind: 'artist', subtitle: t.spotify.artist, durationMs: null, imageUrl: pickImage(field(value, 'images'))};
 }
 
 function parseAlbum(value: unknown): SpotifyItem | null {
-    const head = base('album', value);
+    const head = named(value);
     if (head === null) return null;
     const year = text(field(value, 'release_date'))?.slice(0, 4) ?? null;
     return {
         ...head,
         kind: 'album',
-        subtitle: ['Álbum', names(field(value, 'artists')), year].filter(Boolean).join(' · '),
+        subtitle: [t.spotify.album, names(field(value, 'artists')), year].filter(Boolean).join(' · '),
         durationMs: null,
         imageUrl: pickImage(field(value, 'images')),
     };
@@ -110,14 +120,14 @@ function playlistTotal(value: unknown): number {
 }
 
 export function parsePlaylist(value: unknown): SpotifyPlaylist | null {
-    const head = base('playlist', value);
+    const head = named(value);
     if (head === null) return null;
     const owner = text(field(value, 'owner', 'display_name')) ?? text(field(value, 'owner', 'id')) ?? '';
     const total = playlistTotal(value);
     return {
         ...head,
         kind: 'playlist',
-        subtitle: [countLabel(total, 'faixa', 'faixas'), owner && `de ${owner}`].filter(Boolean).join(' · '),
+        subtitle: [trackCount(total), owner && t.spotify.by(owner)].filter(Boolean).join(' · '),
         durationMs: null,
         imageUrl: pickImage(field(value, 'images')),
         ownerId: text(field(value, 'owner', 'id')) ?? '',
@@ -282,9 +292,19 @@ export function classifyError(status: number, body: string, retryAfter: string |
     const seconds = Number.parseInt(retryAfter ?? '', 10);
     return {
         kind,
-        message: ERROR_TEXT[kind],
+        get message() {
+            return t.spotify.errors[kind];
+        },
         retryAfterSeconds: kind === 'rate-limited' ? (Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_RETRY_SECONDS) : null,
     };
+}
+
+export function callbackPage(): string {
+    return [
+        `<!doctype html><html lang="${LOCALES[language()]}"><meta charset="utf-8"><title>Frodo</title>`,
+        '<body style="font-family:sans-serif;padding:48px;background:#0a0a0b;color:#f4f4f5">',
+        `<h1>${t.spotify.loginDone}</h1><p>${t.spotify.loginDoneHint}</p></body></html>`,
+    ].join('');
 }
 
 export function formatDuration(ms: number | null): string {
@@ -293,20 +313,19 @@ export function formatDuration(ms: number | null): string {
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-export function countLabel(n: number, one: string, many: string): string {
-    return `${formatNumber(n)} ${n === 1 ? one : many}`;
+export function trackCount(n: number): string {
+    return t.spotify.tracks(n, formatNumber(n));
 }
 
 export function savedSubtitle(total: number): string {
-    const count = countLabel(total, 'faixa', 'faixas');
-    return total > SAVED_LIMIT ? `${count} · toca as ${String(SAVED_LIMIT)} mais recentes` : count;
+    const count = trackCount(total);
+    return total > SAVED_LIMIT ? t.spotify.latestOnly(count, SAVED_LIMIT) : count;
 }
 
-export function playlistNote(trackCount: number, shown: number): string | null {
-    if (shown === 0) return trackCount === 0 ? 'Esta playlist está vazia.' : 'O Spotify não mostra as faixas desta playlist.';
-    if (trackCount <= PLAYLIST_ITEMS_LIMIT) return null;
-    const total = countLabel(trackCount, 'faixa', 'faixas');
-    return `Aqui aparecem as ${String(PLAYLIST_ITEMS_LIMIT)} primeiras de ${total}. Ao tocar, a playlist vai até o fim.`;
+export function playlistNote(total: number, shown: number): string | null {
+    if (shown === 0) return total === 0 ? t.spotify.emptyPlaylist : t.spotify.hiddenTracks;
+    if (total <= PLAYLIST_ITEMS_LIMIT) return null;
+    return t.spotify.firstTracks(PLAYLIST_ITEMS_LIMIT, trackCount(total));
 }
 
 export function nameInitials(name: string): string {

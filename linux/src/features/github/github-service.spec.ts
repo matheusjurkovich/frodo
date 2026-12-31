@@ -1,7 +1,7 @@
 import {GitHubService} from './github-service.js';
 import type {GitHubBackend, GitHubHttpResponse} from './github-client.types.js';
 import type {ClassifiedPr} from './github.types.js';
-import {createSettings, settle, waitFor} from '../../../tests/fixtures.js';
+import {createSettings, settle, waitFor, inLanguage} from '../../../tests/fixtures.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Timer} from '../../shared/timer.js';
 
@@ -207,6 +207,7 @@ describe('GitHubService', () => {
         await cycle(github);
         expect(github.status).toBe('error');
         expect(github.errorMessage).toBe('repositório não encontrado');
+        expect(inLanguage('en', () => github.errorMessage)).toBe('repositório não encontrado');
         expect(github.pulls.length).toBe(1);
     });
 
@@ -443,6 +444,14 @@ describe('GitHubService', () => {
             new Timer().once(30, resolve);
         });
         expect(backend.posts.filter(body => body.includes('author:@me')).length).toBe(1);
+    });
+
+    it('words an answer nobody understands in the current language', async () => {
+        backend.mine = {status: 200, body: '{}'};
+        const github = start();
+        await waitFor(github, () => github.status === 'error');
+        expect(github.errorMessage).toBe('resposta inesperada');
+        expect(inLanguage('en', () => github.errorMessage)).toBe('unexpected response');
     });
 
     it('HTTP 403 vira erro com o código, não falta de conexão', async () => {

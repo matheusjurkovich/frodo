@@ -4,16 +4,7 @@ import {Emitter} from '../../shared/emitter.js';
 import {Timer} from '../../shared/timer.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import type {SoloistChild, SoloistHost, SoloistSocket} from './soloist-client.types.js';
-import {
-    DOWNLOAD_FAILED,
-    EXPIRED,
-    GAVE_UP,
-    IDLE_CHECK_SECONDS,
-    INSTALL_FAILED,
-    KEY_FAILED,
-    STOP_GRACE_MS,
-    UNSUPPORTED,
-} from './soloist-service.const.js';
+import {IDLE_CHECK_SECONDS, STOP_GRACE_MS} from './soloist-service.const.js';
 import type {SoloistServiceDependencies, SoloistServiceEvents, SoloistStatus} from './soloist-service.types.js';
 import {
     assetUrl,
@@ -29,6 +20,8 @@ import {
 } from './soloist.js';
 import {DEVICE_NAME, EXIT_LIMIT, EXPIRED_EXIT_CODE} from './soloist.const.js';
 import type {SoloistCommand} from './soloist.types.js';
+import {t} from '../../shared/i18n/i18n.js';
+import type {Message} from '../../shared/i18n/catalog.types.js';
 
 export class SoloistService extends Emitter<SoloistServiceEvents> {
     readonly deviceName = DEVICE_NAME;
@@ -39,7 +32,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
     readonly #idleTimer = this.#disposables.own(new Timer());
     readonly #cancellable = new Gio.Cancellable();
     #status: SoloistStatus = 'missing';
-    #error: string | null = null;
+    #error: Message | null = null;
     #progress = 0;
     #child: SoloistChild | null = null;
     #socket: SoloistSocket | null = null;
@@ -64,7 +57,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
     }
 
     get error(): string | null {
-        return this.#error;
+        return this.#error?.() ?? null;
     }
 
     get progress(): number {
@@ -91,7 +84,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         return this.#child !== null;
     }
 
-    #set(status: SoloistStatus, error: string | null = null): void {
+    #set(status: SoloistStatus, error: Message | null = null): void {
         this.#status = status;
         this.#error = error;
         this.emit('changed');
@@ -117,7 +110,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         this.#set('installing');
         const url = assetUrl(await this.#host.machine());
         if (url === null) {
-            this.#set('unsupported', UNSUPPORTED);
+            this.#set('unsupported', () => t.spotify.player.unsupported);
             return false;
         }
         const bytes = await this.#host.download(url, fraction => {
@@ -125,12 +118,12 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
             this.emit('changed');
         });
         if (bytes === null) {
-            this.#set(this.#idleStatus(), DOWNLOAD_FAILED);
+            this.#set(this.#idleStatus(), () => t.spotify.player.downloadFailed);
             return false;
         }
         const version = await this.#host.install(bytes);
         this.#exits = [];
-        this.#set(this.#idleStatus(), version === null ? INSTALL_FAILED : null);
+        this.#set(this.#idleStatus(), version === null ? (): string => t.spotify.player.installFailed : null);
         return version !== null;
     }
 
@@ -140,7 +133,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         if (binary === null || clean === '') return false;
         await this.stop();
         const ok = await this.#host.saveApiKey(setupKeyArgs(binary, this.#host.dataDir), clean);
-        this.#set(this.#idleStatus(), ok ? null : KEY_FAILED);
+        this.#set(this.#idleStatus(), ok ? null : (): string => t.spotify.player.keyFailed);
         return ok;
     }
 
@@ -149,7 +142,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         if (this.#child !== null) return true;
         if (this.#stopping !== null) await this.#stopping;
         if (isExpired(this.#host.installedVersion(), this.#now())) {
-            this.#set('expired', EXPIRED);
+            this.#set('expired', () => t.spotify.player.expired);
             return false;
         }
         const binary = this.#host.binary();
@@ -170,7 +163,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
             },
         });
         if (child === null) {
-            this.#set(this.#idleStatus(), INSTALL_FAILED);
+            this.#set(this.#idleStatus(), () => t.spotify.player.installFailed);
             return false;
         }
         this.#child = child;
@@ -236,9 +229,9 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
         if (idleExpired(this.#lastActive, this.#now(), this.#settings.soloistIdleMinutes)) void this.stop();
     }
 
-    #failure(): string {
+    #failure(): Message {
         const tail = this.#log.slice(-3).join('\n');
-        return tail ? `${GAVE_UP}\n${tail}` : GAVE_UP;
+        return () => (tail ? `${t.spotify.player.gaveUp}\n${tail}` : t.spotify.player.gaveUp);
     }
 
     #onExit(child: SoloistChild | null, code: number): void {
@@ -253,7 +246,7 @@ export class SoloistService extends Emitter<SoloistServiceEvents> {
             return;
         }
         if (code === EXPIRED_EXIT_CODE) {
-            this.#set('expired', EXPIRED);
+            this.#set('expired', () => t.spotify.player.expired);
             return;
         }
         const record = recordExit(this.#exits, this.#now());

@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {batteryAlert} from './battery.js';
 import type {BatteryAlertLevel, BatteryInfo} from './battery.types.js';
 
@@ -58,5 +59,14 @@ describe('batteryAlert', () => {
     it('volta a avisar carregada depois de tirar da tomada e encher de novo', () => {
         const full = {percent: 100, charging: false, full: true, plugged: true};
         expect(run([full, on(95), {percent: 99, charging: true, full: false, plugged: true}, full]).length).toBe(2);
+    });
+});
+
+describe('battery notice per language', () => {
+    it('warns in the current language', () => {
+        expect(inLanguage('en', () => run([on(20), on(5)]))).toEqual([
+            ['Low battery', '20% left.'],
+            ['Critical battery', '5% left. Plug in now.'],
+        ]);
     });
 });

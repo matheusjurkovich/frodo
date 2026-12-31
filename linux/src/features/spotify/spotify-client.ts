@@ -4,8 +4,10 @@ import Secret from 'gi://Secret';
 import Soup from 'gi://Soup?version=3.0';
 import {settle} from '../../shared/settle.js';
 import {CALLBACK_PATH, CALLBACK_PORT} from './spotify-auth.const.js';
-import {CALLBACK_PAGE, HTTP_TIMEOUT_SECONDS, SECRET_ATTRIBUTES, SECRET_LABEL, SECRET_SCHEMA_NAME} from './spotify-client.const.js';
+import {HTTP_TIMEOUT_SECONDS, SECRET_ATTRIBUTES, SECRET_SCHEMA_NAME} from './spotify-client.const.js';
 import type {HttpMethod, SpotifyBackend, SpotifyHttpResponse} from './spotify-client.types.js';
+import {t} from '../../shared/i18n/i18n.js';
+import {callbackPage} from './spotify.js';
 
 Gio._promisify(Soup.Session.prototype, 'send_and_read_async');
 
@@ -55,7 +57,7 @@ export class SpotifyClient implements SpotifyBackend {
                 this.#schema,
                 SECRET_ATTRIBUTES,
                 Secret.COLLECTION_DEFAULT,
-                SECRET_LABEL,
+                t.spotify.secretLabel,
                 token,
                 this.#cancellable,
                 callback,
@@ -87,7 +89,7 @@ export class SpotifyClient implements SpotifyBackend {
         const server = new Soup.Server({});
         server.add_handler(CALLBACK_PATH, (_server, message) => {
             message.set_status(200, null);
-            message.set_response('text/html; charset=utf-8', Soup.MemoryUse.COPY, CALLBACK_PAGE);
+            message.set_response('text/html; charset=utf-8', Soup.MemoryUse.COPY, callbackPage());
             onQuery(message.get_uri().get_query());
         });
         try {

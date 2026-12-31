@@ -1,7 +1,6 @@
 import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
-import {KIND_LABELS} from '../../features/github/github.const.js';
 import {prDetail, primaryAction, prLines, prMeta} from '../../features/github/github.js';
 import {Timer} from '../../shared/timer.js';
 import {contentButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
@@ -11,6 +10,7 @@ import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Wrap} from '../../shared/ui/wrap.js';
 import {CHECK_ICONS, CHECK_LABELS, COPIED_MS} from './pr-row.const.js';
 import type {PrRowOptions} from './pr-row.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class PrRow implements Component {
     readonly actor: St.BoxLayout;
@@ -39,7 +39,7 @@ export class PrRow implements Component {
         const ref = label(`${pr.repo.split('/').pop() ?? pr.repo}#${String(pr.number)} · ${pr.head} → ${pr.base}`, 'frodo-dim frodo-mono');
         ref.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const tags = row('frodo-github-pr-tags');
-        tags.add_child(label(KIND_LABELS[pr.kind], 'frodo-github-kind-label'));
+        tags.add_child(label(t.github.kinds[pr.kind], 'frodo-github-kind-label'));
         tags.add_child(label(prLines(pr), 'frodo-dim frodo-mono'));
         const meta = label(`· ${prMeta(pr, muted, now)}`, 'frodo-dim');
         meta.clutter_text.ellipsize = Pango.EllipsizeMode.END;
@@ -59,7 +59,7 @@ export class PrRow implements Component {
             () => {
                 actions.toggle(pr.key);
             },
-            {x_expand: true, accessible_name: `${pr.title}, ${KIND_LABELS[pr.kind]}`, checked: expanded},
+            {x_expand: true, accessible_name: `${pr.title}, ${t.github.kinds[pr.kind]}`, checked: expanded},
         );
         this.actor.add_child(this.#toggle);
         if (!expanded) return;

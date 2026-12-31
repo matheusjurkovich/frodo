@@ -4,14 +4,6 @@ export const GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql';
 
 export const PR_KINDS: readonly PrKind[] = ['conflict', 'changes', 'ci', 'review', 'ready'];
 
-export const KIND_LABELS: Record<PrKind, string> = {
-    conflict: 'Conflito',
-    changes: 'Alterações pedidas',
-    ci: 'CI falhou',
-    review: 'Revisão pedida a você',
-    ready: 'Pronto para merge',
-};
-
 export const MERGEABLE: readonly Mergeable[] = ['MERGEABLE', 'CONFLICTING', 'UNKNOWN'];
 
 export const DECISIONS: readonly ReviewDecision[] = ['APPROVED', 'CHANGES_REQUESTED', 'REVIEW_REQUIRED'];

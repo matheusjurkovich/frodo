@@ -1,6 +1,7 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
-import {initials, isRepoName, plural} from '../../features/github/github.js';
+import {initials, isRepoName} from '../../features/github/github.js';
+import {plural} from '../../shared/i18n/plural.js';
 import {Disposables} from '../../shared/disposables.js';
 import {iconButton, textButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';

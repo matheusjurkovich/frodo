@@ -8,6 +8,8 @@ import {classifyAll, compareBody, GitHubResponseError, mergePulls, parseCompare,
 import {MAX_PAGES} from './github.const.js';
 import type {ClassifiedPr, PrKind, PullRequest, SearchKind} from './github.types.js';
 import type {GitHubServiceDependencies, GitHubServiceEvents, GitHubStatus} from './github-service.types.js';
+import {t} from '../../shared/i18n/i18n.js';
+import type {Message} from '../../shared/i18n/catalog.types.js';
 
 class UnauthorizedError extends Error {}
 
@@ -21,7 +23,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
     #pulls: ClassifiedPr[] = [];
     #previous: Map<string, PrKind> | null = null;
     #updatedAt: number | null = null;
-    #errorMessage: string | null = null;
+    #errorMessage: Message | null = null;
     #focused: string | null = null;
     #token: string | null = null;
     #askKeyring = true;
@@ -71,7 +73,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
     }
 
     get errorMessage(): string | null {
-        return this.#errorMessage;
+        return this.#errorMessage?.() ?? null;
     }
 
     get alertCount(): number {
@@ -196,7 +198,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
                 return;
             }
             this.#status = error instanceof GitHubResponseError ? 'error' : 'offline';
-            this.#errorMessage = error instanceof GitHubResponseError ? error.message : null;
+            this.#errorMessage = error instanceof GitHubResponseError ? (): string => error.detail ?? t.github.unexpectedResponse : null;
             this.emit('changed');
             return;
         }
@@ -227,7 +229,7 @@ export class GitHubService extends Emitter<GitHubServiceEvents> {
                 requestBody(kind, this.#settings.githubScope, this.#settings.githubRepos, after),
             );
             if (response.status === 401) throw new UnauthorizedError();
-            if (response.status >= 500) throw new Error(`GitHub respondeu HTTP ${String(response.status)}`);
+            if (response.status >= 500) throw new Error(`GitHub answered HTTP ${String(response.status)}`);
             if (response.status !== 200) throw new GitHubResponseError(`HTTP ${String(response.status)}`);
             const page = parsePage(response.body, kind === 'review');
             login = page.login;

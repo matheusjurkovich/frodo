@@ -6,6 +6,7 @@ import {levelChange, levelOf, streamDetail} from './mixer.js';
 import type {AudioStream} from './mixer.types.js';
 import {CONTROL_SIGNALS, STREAM_SIGNALS} from './mixer-service.const.js';
 import type {AudioDevice} from './mixer-service.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class Mixer extends Emitter<{changed: []}> {
     readonly #control = getMixerControl();
@@ -33,7 +34,7 @@ export class Mixer extends Emitter<{changed: []}> {
 
     get system(): AudioStream | null {
         const stream = this.#control.get_event_sink_input() as Gvc.MixerStream | null;
-        return stream ? {...this.#describe(stream), name: 'Sons do sistema', detail: 'Alertas e avisos'} : null;
+        return stream ? {...this.#describe(stream), name: t.system.systemSounds, detail: t.system.alertSounds} : null;
     }
 
     get recorders(): AudioStream[] {

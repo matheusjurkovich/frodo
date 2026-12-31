@@ -6,8 +6,9 @@ import {readTextFile} from '../../shared/files.js';
 import {settle} from '../../shared/settle.js';
 import type {GitHubAuthMode} from '../../settings/schema-values.types.js';
 import {graphqlUrl, tokenFromHostsYaml} from './github.js';
-import {GH_SECRET_ATTRIBUTES, POST_TIMEOUT_SECONDS, TOKEN_ATTRIBUTES, TOKEN_LABEL, TOKEN_SCHEMA_NAME} from './github-client.const.js';
+import {GH_SECRET_ATTRIBUTES, POST_TIMEOUT_SECONDS, TOKEN_ATTRIBUTES, TOKEN_SCHEMA_NAME} from './github-client.const.js';
 import type {GitHubBackend, GitHubHttpResponse} from './github-client.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 Gio._promisify(Soup.Session.prototype, 'send_and_read_async');
 
@@ -36,7 +37,7 @@ export class GitHubClient implements GitHubBackend {
                 this.#schema,
                 TOKEN_ATTRIBUTES,
                 Secret.COLLECTION_DEFAULT,
-                TOKEN_LABEL,
+                t.github.secretLabel,
                 token.trim(),
                 this.#cancellable,
                 callback,

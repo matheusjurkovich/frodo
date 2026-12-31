@@ -1,9 +1,8 @@
-import {NO_DEVICE} from './spotify-service.const.js';
 import {SpotifyService} from './spotify-service.js';
 import type {HttpMethod, SpotifyBackend, SpotifyHttpResponse} from './spotify-client.types.js';
 import type {LocalPlayer} from './spotify-service.types.js';
 import type {SoloistCommand} from './soloist.types.js';
-import {createSettings, settle, waitFor} from '../../../tests/fixtures.js';
+import {createSettings, settle, waitFor, inLanguage} from '../../../tests/fixtures.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Timer} from '../../shared/timer.js';
 
@@ -364,8 +363,17 @@ describe('SpotifyService', () => {
         };
         const created = await ready(failing);
         expect(await created.play({kind: 'tracks', uris: ['spotify:track:1']})).toBeNull();
-        expect(created.notice).toBe(NO_DEVICE);
+        expect(created.notice).toBe('Não deu para ligar o player do frodo. Confira em Configurações › Spotify.');
         expect(backend.paths()).not.toContain('/me/player/play?device_id=d4');
+    });
+
+    it('shows an existing notice in the new language', async () => {
+        backend.route = call =>
+            call.url.includes('/me/player/play') ? ok({error: {status: 403, reason: 'PREMIUM_REQUIRED'}}, 403) : ok({devices: []});
+        const created = await ready();
+        await created.play({kind: 'tracks', uris: ['spotify:track:1']});
+        expect(created.notice).toBe('O Spotify só deixa controlar o player com Premium.');
+        expect(inLanguage('en', () => created.notice)).toBe('Spotify only lets you control the player with Premium.');
     });
 
     it('aviso fechado volta quando o mesmo erro acontece de novo', async () => {
@@ -384,7 +392,7 @@ describe('SpotifyService', () => {
         created.dismissNotice();
         expect(changed).toHaveBeenCalledTimes(1);
         await created.play({kind: 'tracks', uris: ['spotify:track:1']});
-        expect(created.notice).toBe(NO_DEVICE);
+        expect(created.notice).toBe('Não deu para ligar o player do frodo. Confira em Configurações › Spotify.');
     });
 
     it('play sem dispositivo ativo usa o frodo já ligado sem ligar de novo', async () => {
