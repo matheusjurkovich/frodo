@@ -5,7 +5,6 @@ import type {FrodoIconName} from '../shared/ui/icons.types.js';
 export interface TabSpec {
     readonly id: TabId;
     readonly icon: FrodoIconName;
-    readonly label: string;
 }
 
 export interface TabItem {

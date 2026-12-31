@@ -4,6 +4,7 @@ import St from 'gi://St';
 import {frodoIcon} from './icons.js';
 import {textButton} from './buttons.js';
 import {column, label, row} from './layout.js';
+import {t} from '../i18n/i18n.js';
 
 export function card(styleClass = ''): St.BoxLayout {
     return column(`frodo-card ${styleClass}`.trim());
@@ -35,7 +36,7 @@ export function gate(icon: St.Icon, title: St.Label, body: St.Label, buttons: re
 
 export function backHeader(title: string, onBack: () => void): St.BoxLayout {
     const header = row('frodo-back-header');
-    const back = textButton('Voltar', onBack, 'control', frodoIcon('arrow-left'));
+    const back = textButton(t.common.back, onBack, 'control', frodoIcon('arrow-left'));
     back.add_style_class_name('frodo-back-button');
     header.add_child(back);
     const heading = label(title, 'frodo-back-title');

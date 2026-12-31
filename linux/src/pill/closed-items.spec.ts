@@ -1,7 +1,8 @@
+import {inLanguage} from '../../tests/fixtures.js';
 import type {ClosedItem} from '../settings/schema-values.types.js';
 import type {AiProvider} from '../shared/ai-provider.types.js';
 import {QUOTA_ITEMS} from './closed-items.const.js';
-import {closedItemsFor, quotaItemShown, rotatingItems} from './closed-items.js';
+import {closedItemsFor, quotaItemShown, quotaSuffix, rotatingItems} from './closed-items.js';
 import type {QuotaItem} from './closed-items.types.js';
 
 describe('closedItemsFor', () => {
@@ -53,13 +54,9 @@ describe('quotaItemShown', () => {
     });
 });
 
-describe('QUOTA_ITEMS', () => {
-    it('o anel e o texto rotativo mostram o período da cota semanal', () => {
-        expect(QUOTA_ITEMS['claude-session'].ringSuffix).toBe('');
-        expect(QUOTA_ITEMS['claude-weekly'].ringSuffix).toBe(' · 7d');
-        expect(QUOTA_ITEMS['codex-weekly'].ringSuffix).toBe(' · 7d');
-        expect(QUOTA_ITEMS['gemini-daily'].ringSuffix).toBe(' hoje');
-        expect(QUOTA_ITEMS['claude-weekly'].suffix).toBe(' · 7d');
-        expect(QUOTA_ITEMS['codex-weekly'].suffix).toBe(' · 7d');
+describe('quotaSuffix', () => {
+    it('diz o período quando não é a sessão', () => {
+        expect((Object.keys(QUOTA_ITEMS) as QuotaItem[]).map(quotaSuffix)).toEqual(['', ' · 7d', '', ' · 7d', ' hoje']);
+        expect(inLanguage('en', () => quotaSuffix('gemini-daily'))).toBe(' today');
     });
 });

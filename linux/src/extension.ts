@@ -17,6 +17,7 @@ import {isScreenLocked, onSessionModeChanged, showOsd} from './shared/shell-inte
 import {frodoIcon, setIconsDirectory} from './shared/ui/icons.js';
 import {shownRequest} from './pill/shown-request.js';
 import {TOGGLE_KEYBINDING, CLAUDE_KEYBINDING, ALLOW_KEYBINDING, DENY_KEYBINDING, PILL_MODE_KEYBINDING} from './extension.const.js';
+import {t} from './shared/i18n/i18n.js';
 
 export default class FrodoExtension extends Extension {
     #disposables: Disposables | null = null;
@@ -127,7 +128,7 @@ export default class FrodoExtension extends Extension {
                 (): void => {
                     const settings = services.settings;
                     settings.alwaysShowPill = !settings.alwaysShowPill;
-                    showOsd(frodoIcon('pill'), settings.alwaysShowPill ? 'Pílula sempre à mostra' : 'Lingueta com janela maximizada');
+                    showOsd(frodoIcon('pill'), settings.alwaysShowPill ? t.pill.alwaysShown : t.pill.sliverWhenMaximized);
                 },
             ],
         ] as const) {

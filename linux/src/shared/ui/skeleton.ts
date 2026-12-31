@@ -5,6 +5,7 @@ import {column, row} from './layout.js';
 import {whileMapped} from './lifecycle.js';
 import type {Component} from './lifecycle.types.js';
 import {PULSE_MS, PULSE_OPACITY} from './skeleton.const.js';
+import {t} from '../i18n/i18n.js';
 
 function block(styleClass: string): St.Widget {
     return new St.Widget({
@@ -19,7 +20,7 @@ export class Skeleton implements Component {
     readonly #disposables = new Disposables();
 
     constructor(rows: number, rowClass: string) {
-        this.actor.accessible_name = 'Carregando';
+        this.actor.accessible_name = t.common.loading;
         for (let index = 0; index < rows; index++) {
             const line = row(`frodo-skeleton-row ${rowClass}`);
             const text = column('frodo-skeleton-text');

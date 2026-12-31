@@ -10,7 +10,7 @@ export class ActorLoan {
 
     constructor(actor: Clutter.Actor, target: Clutter.Actor) {
         const parent = actor.get_parent();
-        if (!parent) throw new Error('ator sem pai não pode ser emprestado');
+        if (!parent) throw new Error('An actor without a parent cannot be lent');
         this.#actor = actor;
         this.#parent = parent;
         this.#index = parent.get_children().indexOf(actor);

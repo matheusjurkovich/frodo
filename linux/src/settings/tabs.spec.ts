@@ -1,5 +1,6 @@
+import {inLanguage} from '../../tests/fixtures.js';
 import {TAB_IDS} from './schema-values.const.js';
-import {orderedTabs, tabToOpen, visibleTabs} from './tabs.js';
+import {orderedTabs, tabBarLabel, tabLabel, tabToOpen, visibleTabs} from './tabs.js';
 
 describe('abas', () => {
     it('mostra as não ocultas na ordem fixa', () => {
@@ -52,5 +53,23 @@ describe('abas', () => {
     it('abre a primeira visível quando a pedida está oculta', () => {
         expect(tabToOpen('claude', ['general', 'claude'])).toBe('claude');
         expect(tabToOpen('claude', ['calendar', 'notifications'])).toBe('calendar');
+    });
+});
+
+describe('tab names', () => {
+    it('are short only in the tab bar', () => {
+        expect([tabLabel('workspaces'), tabBarLabel('workspaces')]).toEqual(['Áreas de trabalho', 'Áreas']);
+        expect([tabLabel('mixer'), tabBarLabel('mixer')]).toEqual(['Volume por app', 'Volume']);
+        expect(inLanguage('en', () => TAB_IDS.map(tabBarLabel))).toEqual([
+            'General',
+            'Calendar',
+            'Workspaces',
+            'AI',
+            'Notifications',
+            'Performance',
+            'Volume',
+            'GitHub',
+            'Spotify',
+        ]);
     });
 });

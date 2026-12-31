@@ -1,6 +1,7 @@
 import type {PillActivity} from './activity-feed.types.js';
 import {KIND_POLICIES} from './activity-kinds.const.js';
-import {QUEUE_NAMES} from './activity-queue.const.js';
+import {PROVIDER_NAMES} from '../shared/ai-provider.const.js';
+import {t} from '../shared/i18n/i18n.js';
 
 export function queued(unseen: readonly PillActivity[], current: PillActivity | null): PillActivity[] {
     return unseen.filter(activity => activity !== current && !KIND_POLICIES[activity.kind].overlay);
@@ -13,24 +14,23 @@ function name(activity: PillActivity): string {
         case 'decision':
             return '';
         case 'recording':
-            return QUEUE_NAMES.recording(activity);
+            return t.pill.queue.recording;
         case 'claude-permission':
-            return QUEUE_NAMES['claude-permission'](activity);
         case 'claude-waiting':
-            return QUEUE_NAMES['claude-waiting'](activity);
+            return t.pill.queue.waiting(PROVIDER_NAMES[activity.session.provider]);
         case 'fault':
-            return QUEUE_NAMES.fault(activity);
+            return t.pill.queue.fault;
         case 'meeting':
-            return QUEUE_NAMES.meeting(activity);
+            return t.pill.queue.meeting;
         case 'github':
-            return QUEUE_NAMES.github(activity);
+            return t.pill.queue.github;
         case 'media':
-            return QUEUE_NAMES.media(activity);
+            return t.pill.queue.media;
         case 'claude-working':
-            return QUEUE_NAMES['claude-working'](activity);
+            return t.pill.queue.working(PROVIDER_NAMES[activity.session.provider]);
     }
 }
 
 export function queueLabel(items: readonly PillActivity[]): string {
-    return `Mais ${items.length} na fila: ${items.map(name).join(', ')}`;
+    return t.pill.inLine(items.length, items.map(name).join(', '));
 }

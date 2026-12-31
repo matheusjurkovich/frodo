@@ -8,6 +8,7 @@ import {frodoIcon} from '../shared/ui/icons.js';
 import type {IslandHandle} from '../shared/island-handle.types.js';
 import {ENTRIES} from './power-menu.const.js';
 import type {Entry} from './power-menu.types.js';
+import {t} from '../shared/i18n/i18n.js';
 
 export class PowerMenu {
     readonly #menu: PopupMenu.PopupMenu;
@@ -22,7 +23,7 @@ export class PowerMenu {
             const item = new PopupMenu.PopupBaseMenuItem();
             item.add_style_class_name('frodo-power-item');
             if (entry.danger) item.add_style_class_name('frodo-danger');
-            const text = label(entry.text, 'frodo-power-text');
+            const text = label(t.app.power[entry.id], 'frodo-power-text');
             item.add_child(new St.Icon({gicon: frodoIcon(entry.icon), style_class: 'frodo-power-icon'}));
             item.add_child(text);
             item.label_actor = text;
@@ -36,7 +37,7 @@ export class PowerMenu {
 
         this.#note = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
         this.#note.add_style_class_name('frodo-power-note');
-        const note = wrappedLabel('Programas abertos serão fechados ao encerrar a sessão, reiniciar ou desligar.', 'frodo-power-note-text');
+        const note = wrappedLabel(t.app.powerNote, 'frodo-power-note-text');
         note.x_expand = true;
         this.#note.add_child(note);
         this.#menu.addMenuItem(this.#note);
