@@ -37,6 +37,14 @@ gnome-extensions enable frodo@matheusjurkovich.github.io
 
 O `frodo-linux-X.Y.Z.zip` do `npm run pack` é o que se envia em [extensions.gnome.org/upload](https://extensions.gnome.org/upload/). Leva só o que roda, mais `LICENSE` e `CREDITS.md`. O `tools/pack.sh` recusa o que a [revisão](https://gjs.guide/extensions/review-guidelines/review-guidelines.html) recusaria: logo de terceiro, schema compilado, módulo só de tipos, linha com mais de 200 caracteres, falta de licença ou crédito, `disable()` sem o comentário do `unlock-dialog` e descrição que não declara a área de transferência.
 
+Antes de enviar, rode no zip o [Shexli](https://pypi.org/project/shexli/), o analisador que o site indica:
+
+```bash
+python3 -m venv .build/shexli && .build/shexli/bin/pip install -U shexli && .build/shexli/bin/shexli frodo-linux-X.Y.Z.zip
+```
+
+Dois achados são esperados: a área de transferência (só escrita, por clique, e declarada na descrição) e a leitura síncrona em `shared/files.js`, usada em `/proc/<pid>/stat` e no arquivo `alive` ao desligar, que são locais e minúsculos.
+
 O que explicar ao revisor:
 
 - **Hook em shell** (`hooks/claude-session.sh`): quem executa é o Claude Code, o Codex ou o Gemini CLI, a cada evento da sessão, não a extensão. O usuário instala e remove por botão.
