@@ -12,7 +12,7 @@ fail() {
 [ -L "$DEST" ] && fail "instalação de desenvolvimento em $DEST; atualize com o install.sh ou apague o link"
 
 JSON="$(curl -fsSL "$RELEASES")" || fail "não consegui ler as releases em $RELEASES"
-URL="$(printf '%s' "$JSON" | grep -o '"browser_download_url": *"[^"]*/linux-v[^/"]*/frodo-linux-[^/"]*\.zip"' | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/')"
+URL="$(printf '%s' "$JSON" | grep -o '"browser_download_url": *"[^"]*/linux-v[^/"]*/frodo-linux-[^/"]*\.zip"' | sed 's/.*"\([^"]*\)"$/\1/' | sort -V | tail -n 1)"
 [ -n "$URL" ] || fail "nenhuma release linux encontrada"
 ZIP_NAME="${URL##*/}"
 VERSION="${ZIP_NAME#frodo-linux-}"
