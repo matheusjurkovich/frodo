@@ -16,11 +16,12 @@ import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, dimLabel, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {providerTile} from '../../shared/ui/provider-tile.js';
 import {keepFocus} from './keep-focus.js';
-import {Bindings, fieldError, group, line, named} from './settings-rows.js';
+import {Bindings, fieldError, group, line, named, numberOptions} from './settings-rows.js';
 import type {SettingsSection} from './settings-rows.types.js';
-import {POLL_MINUTES, HOOK_PATHS} from './ai-section.const.js';
-import {folderProblem, hookText, renamedProfiles} from './ai-section-rules.js';
+import {POLL_MINUTES, HOOK_AGENT_NAMES, HOOK_PATHS} from './ai-section.const.js';
+import {folderProblem, geminiLimitHint, hookText, renamedProfiles} from './ai-section-rules.js';
 import type {AiSectionDependencies} from './ai-section.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function homePath(path: string): string {
     const home = GLib.get_home_dir();
@@ -36,7 +37,7 @@ export class AiSection implements SettingsSection {
     readonly #rows = new Map<string, {readonly remove: St.Button; readonly rename: (label: string) => void}>();
     readonly #newProfile = named(
         new St.Entry({style_class: 'frodo-entry frodo-mono', hint_text: '~/.claude-trabalho', can_focus: true, x_expand: true}),
-        'Pasta de outro perfil',
+        t.settings.ai.otherProfileFolder,
     );
     readonly #folderError = fieldError(this.#newProfile);
     readonly #cancellable = new Gio.Cancellable();
@@ -48,12 +49,8 @@ export class AiSection implements SettingsSection {
         this.actor.add_child(this.#usage());
         this.actor.add_child(this.#notices());
         this.actor.add_child(
-            group('Permissões', [
-                this.#bindings.toggleLine(
-                    'Permitir e negar pela pílula',
-                    'Desligado, o pedido de permissão da IA fica só no terminal e não prende a pílula',
-                    'pillDecisions',
-                ),
+            group(t.settings.ai.permissions, [
+                this.#bindings.toggleLine(t.settings.ai.decideOnPill, t.settings.ai.decideOnPillHint, 'pillDecisions'),
             ]),
         );
         this.actor.add_child(this.#claude());
@@ -75,17 +72,17 @@ export class AiSection implements SettingsSection {
 
     #usage(): St.BoxLayout {
         const bindings = this.#bindings;
-        return group('Uso', [
-            bindings.stepperLine('Atualizar uso a cada', POLL_MINUTES, 'min', 'claudePollMinutes'),
-            bindings.toggleLine('Mostrar uso restante em vez do usado', null, 'claudeShowRemaining'),
+        return group(t.settings.ai.usage, [
+            bindings.stepperLine(t.settings.ai.pollEvery, POLL_MINUTES, t.format.minutes, 'claudePollMinutes'),
+            bindings.toggleLine(t.settings.ai.showRemaining, null, 'claudeShowRemaining'),
         ]);
     }
 
     #notices(): St.BoxLayout {
         const bindings = this.#bindings;
-        return group('Avisos', [
-            bindings.toggleLine('Avisar quando terminar', 'Notificação quando Claude, Codex ou Gemini termina a resposta', 'notifyDone'),
-            bindings.toggleLine('Avisar cota alta', 'E quando a cota renova', 'notifyQuota'),
+        return group(t.settings.ai.notices, [
+            bindings.toggleLine(t.settings.ai.notifyDone, t.settings.ai.notifyDoneHint, 'notifyDone'),
+            bindings.toggleLine(t.settings.ai.notifyQuota, t.settings.ai.notifyQuotaHint, 'notifyQuota'),
         ]);
     }
 
@@ -114,40 +111,32 @@ export class AiSection implements SettingsSection {
         this.#newProfile.clutter_text.connect('activate', add);
         const adder = row('frodo-settings-row');
         adder.add_child(this.#newProfile);
-        adder.add_child(textButton('Adicionar perfil', add, 'control', frodoIcon('plus')));
+        adder.add_child(textButton(t.settings.ai.addProfile, add, 'control', frodoIcon('plus')));
         const profiles = column('frodo-settings-line frodo-settings-stack');
-        profiles.add_child(label('Perfis', 'frodo-settings-text'));
+        profiles.add_child(label(t.settings.ai.profiles, 'frodo-settings-text'));
         profiles.add_child(this.#profiles);
         profiles.add_child(adder);
         profiles.add_child(this.#folderError.actor);
         return group('Claude Code', [
-            this.#follow('claude', 'Acompanhar o Claude Code', 'Cotas pela conta, sessões pelo hook em ~/.claude/settings.json'),
-            this.#hookLine('claude', 'Sessões e permissões', 'Mostra o status e deixa aprovar ou negar pedidos pela ilha'),
+            this.#follow('claude', t.settings.ai.follow(HOOK_AGENT_NAMES.claude), t.settings.ai.claudeSource),
+            this.#hookLine('claude', t.settings.ai.sessionsAndPermissions, t.settings.ai.sessionsAndPermissionsHint),
             profiles,
         ]);
     }
 
     #codex(): St.BoxLayout {
         return group('Codex', [
-            this.#follow('codex', 'Acompanhar o Codex', 'Cotas e consumo lidos de ~/.codex/sessions'),
-            this.#hookLine('codex', 'Sessões e permissões', 'Mostra o status e deixa aprovar ou negar pedidos pela ilha'),
+            this.#follow('codex', t.settings.ai.follow(HOOK_AGENT_NAMES.codex), t.settings.ai.codexSource),
+            this.#hookLine('codex', t.settings.ai.sessionsAndPermissions, t.settings.ai.sessionsAndPermissionsHint),
         ]);
     }
 
     #gemini(): St.BoxLayout {
-        const limits = GEMINI_DAILY_LIMITS.map(limit => ({id: limit, label: formatNumber(limit)}));
+        const limits = numberOptions(GEMINI_DAILY_LIMITS, formatNumber);
         return group('Gemini CLI', [
-            this.#follow('gemini', 'Acompanhar o Gemini CLI', 'Tokens e sessões lidos de ~/.gemini/tmp'),
-            line(
-                'Limite diário de pedidos',
-                'O Gemini CLI não informa a cota; a ilha conta os pedidos do dia. 1.000 no login com Google, 1.500 no Code Assist Standard, 2.000 no Enterprise.',
-                this.#bindings.numbers(limits, 'geminiDailyLimit').actor,
-            ),
-            this.#hookLine(
-                'gemini',
-                'Status das sessões',
-                'O Gemini CLI não deixa responder pedidos por hook: a ilha avisa e abre o terminal',
-            ),
+            this.#follow('gemini', t.settings.ai.follow(HOOK_AGENT_NAMES.gemini), t.settings.ai.geminiSource),
+            line(t.settings.ai.dailyLimit, geminiLimitHint(), this.#bindings.numbers(limits, 'geminiDailyLimit').actor),
+            this.#hookLine('gemini', t.settings.ai.sessionStatus, t.settings.ai.sessionStatusHint),
         ]);
     }
 
@@ -160,19 +149,19 @@ export class AiSection implements SettingsSection {
             status.visible = true;
         };
         let installed = false;
-        const button = textButton('Instalar hook', () => {
+        const button = textButton(t.common.installHook, () => {
             const {sessions} = this.#deps;
             const installing = !installed;
             void (installing ? sessions.installAgentHooks(agent) : sessions.uninstallAgentHooks(agent)).then(ok => {
                 if (this.#cancellable.is_cancelled()) return;
                 if (ok) void refresh(installing);
-                else show(`Não deu para alterar ${HOOK_PATHS[agent]}. Confira se o arquivo é JSON válido.`, 'danger');
+                else show(t.settings.ai.hookFailed(HOOK_PATHS[agent]), 'danger');
             });
         });
         const refresh = async (justInstalled = false): Promise<void> => {
             installed = await this.#deps.sessions.agentHooksInstalled(agent);
             if (this.#cancellable.is_cancelled()) return;
-            setButtonText(button, installed ? 'Remover hook' : 'Instalar hook');
+            setButtonText(button, installed ? t.settings.ai.removeHook : t.common.installHook);
             if (installed) show(hookText(agent, justInstalled), 'ok');
             else status.visible = false;
         };
@@ -196,7 +185,7 @@ export class AiSection implements SettingsSection {
                 this.#profiles.destroy_all_children();
                 const defaultDir = defaultConfigDir();
                 for (const profile of profiles) this.#profiles.add_child(this.#profileRow(profile, isActiveProfile(profile, defaultDir)));
-                if (profiles.length === 0) this.#profiles.add_child(dimLabel('Abra a aba IA uma vez para detectar os perfis'));
+                if (profiles.length === 0) this.#profiles.add_child(dimLabel(t.settings.ai.noProfiles));
             },
         );
     }
@@ -204,8 +193,8 @@ export class AiSection implements SettingsSection {
     #profileRow(profile: ClaudeProfile, active: boolean): St.BoxLayout {
         const settings = this.#deps.settings;
         const name = named(
-            new St.Entry({style_class: 'frodo-entry', hint_text: 'Nome do perfil', can_focus: true, x_expand: true}),
-            'Nome do perfil',
+            new St.Entry({style_class: 'frodo-entry', hint_text: t.settings.ai.profileName, can_focus: true, x_expand: true}),
+            t.settings.ai.profileName,
         );
         this.#typing(name, () => {
             restore();
@@ -222,7 +211,7 @@ export class AiSection implements SettingsSection {
         );
         const rename = (text: string): void => {
             if (name.text !== text) name.text = text;
-            remove.accessible_name = `Remover perfil ${text}`;
+            remove.accessible_name = t.settings.ai.removeProfile(text);
         };
         rename(profile.label);
         this.#rows.set(profile.id, {remove, rename});
@@ -244,7 +233,7 @@ export class AiSection implements SettingsSection {
         text.add_child(label(homePath(profile.configDir), 'frodo-integration-subtitle frodo-mono'));
         const item = row('frodo-settings-profile-row');
         item.add_child(text);
-        if (active) item.add_child(chip('ativo', 'accent'));
+        if (active) item.add_child(chip(t.ai.active, 'accent'));
         item.add_child(remove);
         return item;
     }

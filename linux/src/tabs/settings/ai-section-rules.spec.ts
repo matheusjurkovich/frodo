@@ -1,4 +1,5 @@
-import {folderProblem, hookText, renamedProfiles} from './ai-section-rules.js';
+import {inLanguage} from '../../../tests/fixtures.js';
+import {folderProblem, geminiLimitHint, hookText, renamedProfiles} from './ai-section-rules.js';
 
 const PROFILES = [
     {id: 'a', label: 'Pessoal', configDir: '/home/demo/.claude'},
@@ -29,5 +30,17 @@ describe('regras da seção IA', () => {
     it('pede para reiniciar o assistente só logo depois de instalar o hook', () => {
         expect(hookText('claude', false)).toBe('Hook em ~/.claude/settings.json.');
         expect(hookText('codex', true)).toBe('Hook em ~/.codex/hooks.json. Reinicie o Codex para valer.');
+    });
+});
+
+describe('AI section rules per language', () => {
+    it('explains the folder and the hook in the current language', () => {
+        expect(inLanguage('en', () => folderProblem('', false, PROFILES))).toBe('That folder was not found. Check the path.');
+        expect(inLanguage('en', () => hookText('codex', true))).toBe('Hook in ~/.codex/hooks.json. Restart Codex for it to take effect.');
+    });
+
+    it('writes the gemini limits with the numbers of each language', () => {
+        expect(geminiLimitHint()).toContain('1.000 no login com Google');
+        expect(inLanguage('en', geminiLimitHint)).toContain('1,000 with a Google sign-in');
     });
 });
