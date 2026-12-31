@@ -1,6 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
   <schema id="org.gnome.shell.extensions.frodo" path="/org/gnome/shell/extensions/frodo/">
+    <key name="language" type="s">
+      <choices>
+        <choice value="auto"/>
+        <choice value="en"/>
+        <choice value="pt"/>
+        <choice value="es"/>
+      </choices>
+      <default>'auto'</default>
+    </key>
     <key name="closed-mode" type="s">
       <choices>
         <choice value="minimal"/>

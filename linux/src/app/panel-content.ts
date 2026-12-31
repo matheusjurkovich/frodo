@@ -16,6 +16,7 @@ import type {Component} from '../shared/ui/lifecycle.types.js';
 import {Header} from './header.js';
 import {PowerMenu} from './power-menu.js';
 import {SettingsPage} from '../tabs/settings/settings-page.js';
+import type {SectionId} from '../tabs/settings/settings-page.types.js';
 import {TabBar} from './tab-bar.js';
 import {createTabPages} from './tab-pages.js';
 import {IdleView} from '../pill/idle-view.js';
@@ -154,6 +155,14 @@ export class PanelContent {
                 this.#revealFocus();
             }),
         );
+    }
+
+    get settingsOpen(): boolean {
+        return this.#view.kind === 'settings';
+    }
+
+    showSettings(section: SectionId): void {
+        this.show({kind: 'settings', section});
     }
 
     #revealFocus(): void {

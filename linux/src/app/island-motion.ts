@@ -74,7 +74,7 @@ export class IslandMotion {
         this.#disposables.signal(panel, panel.connect('notify::height', follow));
     }
 
-    open(): void {
+    open(animate: boolean): void {
         const panel = this.#panel;
         const pill = this.#pill;
         const backdrop = this.#backdrop;
@@ -103,6 +103,13 @@ export class IslandMotion {
             backdrop.set_size(anchor.width, anchor.height);
             backdrop.show();
         }
+        if (!animate) {
+            panel.set_scale(1, 1);
+            panel.opacity = 255;
+            pill.opacity = 0;
+            this.#followPanel();
+            return;
+        }
         panel.set_scale(CONTENT_OPEN_SCALE, CONTENT_OPEN_SCALE);
         this.#clipping = true;
         this.#clipToBackdrop();
@@ -113,7 +120,7 @@ export class IslandMotion {
             panel.remove_transition('scale-x');
             panel.remove_transition('scale-y');
             panel.set_scale(1, 1);
-            backdrop.add_constraint_with_name(FOLLOW, new Clutter.BindConstraint({source: panel, coordinate: Clutter.BindCoordinate.ALL}));
+            this.#followPanel();
         });
         panel.ease({opacity: 255, duration: CONTENT_FADE_IN_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
         pill.ease({opacity: 0, duration: FADE_OUT_MS, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
@@ -191,6 +198,11 @@ export class IslandMotion {
                 if (to === 0) panel.remove_effect_by_name(BLUR);
             },
         });
+    }
+
+    #followPanel(): void {
+        const constraint = new Clutter.BindConstraint({source: this.#panel, coordinate: Clutter.BindCoordinate.ALL});
+        this.#backdrop.add_constraint_with_name(FOLLOW, constraint);
     }
 
     #pinBackdrop(): void {

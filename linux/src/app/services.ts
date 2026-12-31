@@ -1,4 +1,3 @@
-import type Gio from 'gi://Gio';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {ClaudeService} from '../features/claude/claude-service.js';
 import {ClaudeSessions} from '../features/claude/claude-sessions-service.js';
@@ -28,15 +27,14 @@ import {VolumeWatch} from '../features/system/volume-service.js';
 import {WifiFailure} from '../features/system/wifi-failure-service.js';
 import {Workspaces} from '../features/workspaces/workspaces-service.js';
 import {ActivityFeed} from '../pill/activity-feed.js';
-import {FrodoSettings} from '../settings/frodo-settings.js';
+import type {FrodoSettings} from '../settings/frodo-settings.js';
 import type {Disposables} from '../shared/disposables.js';
 import {ProviderNotifier} from '../shared/ui/provider-notifier.js';
 import {GitHubNotifier} from './github-notifier.js';
 import {QuotaAlerts} from './quota-alerts.js';
 import type {FrodoServices} from './services.types.js';
 
-export function createServices(gsettings: Gio.Settings, disposables: Disposables): FrodoServices {
-    const settings = new FrodoSettings(gsettings);
+export function createServices(settings: FrodoSettings, disposables: Disposables): FrodoServices {
     const state = disposables.own(new SystemState());
     const claude = disposables.own(new ClaudeService(settings));
     const transcripts = disposables.own(new ClaudeTranscripts(settings));

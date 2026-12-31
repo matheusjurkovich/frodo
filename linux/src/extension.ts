@@ -1,13 +1,18 @@
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {IslandManager} from './app/island-manager.js';
+import {Localization} from './app/localization.js';
 import {createServices} from './app/services.js';
 import type {FrodoServices} from './app/services.types.js';
 import {TopBarVisibility} from './app/top-bar-visibility.js';
+import {FrodoSettings} from './settings/frodo-settings.js';
+import {INTERFACE_SCHEMA} from './shared/desktop-interface.const.js';
 import {Disposables} from './shared/disposables.js';
+import {Timer} from './shared/timer.js';
 import {isScreenLocked, onSessionModeChanged, showOsd} from './shared/shell-internals.js';
 import {frodoIcon, setIconsDirectory} from './shared/ui/icons.js';
 import {shownRequest} from './pill/shown-request.js';
@@ -42,10 +47,23 @@ export default class FrodoExtension extends Extension {
             setIconsDirectory(null);
         });
 
-        const services = createServices(this.getSettings(), disposables);
+        const settings = new FrodoSettings(this.getSettings());
         let ui: Disposables | null = null;
+        let rebuildUi: (() => void) | null = null;
+        disposables.own(
+            new Localization({
+                settings,
+                interfaceSettings: new Gio.Settings({schema_id: INTERFACE_SCHEMA}),
+                systemNames: () => GLib.get_language_names(),
+                changed: () => {
+                    rebuildUi?.();
+                },
+            }),
+        );
+        const services = createServices(settings, disposables);
         let shellUiGone = false;
         const stopUi = (): void => {
+            rebuildUi = null;
             ui?.dispose();
             ui = null;
         };
@@ -53,7 +71,7 @@ export default class FrodoExtension extends Extension {
             if (shellUiGone || isScreenLocked()) stopUi();
             else if (!ui) {
                 ui = new Disposables();
-                this.#startUi(services, ui);
+                rebuildUi = this.#startUi(services, ui);
             }
         };
         disposables.add(onSessionModeChanged(sync));
@@ -69,9 +87,10 @@ export default class FrodoExtension extends Extension {
         sync();
     }
 
-    #startUi(services: FrodoServices, disposables: Disposables): void {
+    #startUi(services: FrodoServices, disposables: Disposables): () => void {
         disposables.own(new TopBarVisibility(services.settings));
         const islands = disposables.own(new IslandManager(services));
+        const rebuild = disposables.own(new Timer());
 
         const decideShown = (decision: 'allow' | 'deny'): void => {
             const request = shownRequest(services.feed.current, islands.peeking);
@@ -123,5 +142,10 @@ export default class FrodoExtension extends Extension {
                 Main.wm.removeKeybinding(name);
             });
         }
+        return () => {
+            rebuild.once(0, () => {
+                islands.rebuild();
+            });
+        };
     }
 }

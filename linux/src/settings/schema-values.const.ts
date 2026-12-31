@@ -1,3 +1,7 @@
+import {LANGUAGES} from '../shared/i18n/language.const.js';
+
+export const LANGUAGE_CHOICES = ['auto', ...LANGUAGES] as const;
+
 export const CLOSED_MODES = ['minimal', 'compact', 'rotating'] as const;
 
 export const CLOSED_ITEMS = [

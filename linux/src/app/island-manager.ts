@@ -47,6 +47,15 @@ export class IslandManager {
         );
     }
 
+    rebuild(): void {
+        const monitor = this.#entries.find(({island, content}) => island.isOpen && content.settingsOpen)?.island.monitorIndex;
+        this.#rebuild();
+        const entry = this.#entries.find(({island}) => island.monitorIndex === monitor);
+        if (!entry) return;
+        entry.island.open('key', false);
+        entry.content.showSettings('general');
+    }
+
     #currentEntry(): Entry | undefined {
         const current = global.display.get_current_monitor();
         return this.#entries.find(entry => entry.island.monitorIndex === current) ?? this.#entries[0];
