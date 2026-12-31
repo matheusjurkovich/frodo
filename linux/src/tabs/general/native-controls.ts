@@ -302,6 +302,7 @@ export class NativeControls {
         const {icon, menu} = quickSliderButtons(slider);
         this.#lend(icon, slots.icon);
         this.#lend(menu, slots.menu);
+        for (const button of [icon, menu]) this.#relabel(button);
         this.#forwardIcon(menu);
     }
 

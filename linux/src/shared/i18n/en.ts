@@ -803,7 +803,7 @@ export const en = {
             pairHint: 'Choose “frodo” among the devices in the Spotify app (phone or computer, same network). Only once.',
             app: 'Spotify app',
             steps:
-                '1. Create an app in the Spotify developer dashboard and check Web API.\n' +
+                '1. Create an app in the Spotify dashboard and check Web API.\n' +
                 '2. Under Redirect URIs, add the return address below.\n' +
                 '3. Copy the Client ID of the app and paste it here.',
             redirect: 'Return address',
