@@ -14,13 +14,14 @@ import {
 } from './soloist-client.const.js';
 import type {SoloistChild, SoloistChildHandlers, SoloistHost, SoloistSocket} from './soloist-client.types.js';
 import {hasSession} from './soloist.js';
-import {readTextFileSync} from '../../shared/files.js';
+import {readTextFile} from '../../shared/files.js';
 import {logUnlessCancelled} from '../../shared/log.js';
 
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
 Gio._promisify(Gio.Subprocess.prototype, 'wait_check_async', 'wait_check_finish');
 Gio._promisify(Gio.DataInputStream.prototype, 'read_line_async', 'read_line_finish');
 Gio._promisify(Gio.InputStream.prototype, 'read_bytes_async', 'read_bytes_finish');
+Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_contents_finish');
 Gio._promisify(Soup.Session.prototype, 'send_async', 'send_finish');
 Gio._promisify(Soup.Session.prototype, 'websocket_connect_async', 'websocket_connect_finish');
 
@@ -37,8 +38,13 @@ async function readLines(stream: Gio.InputStream, onLine: (line: string) => void
     }
 }
 
-function readText(path: string): string {
-    return readTextFileSync(path)?.trim() ?? '';
+async function readText(path: string): Promise<string> {
+    return (await readTextFile(path))?.trim() ?? '';
+}
+
+async function writeBytes(path: string, bytes: Uint8Array, cancellable: Gio.Cancellable | null): Promise<void> {
+    const file = Gio.File.new_for_path(path);
+    await file.replace_contents_bytes_async(new GLib.Bytes(bytes), null, false, Gio.FileCreateFlags.NONE, cancellable);
 }
 
 function isExecutable(path: string): boolean {
@@ -63,11 +69,23 @@ function removeTree(file: Gio.File): void {
 }
 
 export class SoloistClient implements SoloistHost {
-    readonly dataDir = GLib.build_filenamev([GLib.get_user_data_dir(), ...DATA_SUBDIR]);
+    readonly dataDir: string;
     readonly cacheDir = GLib.build_filenamev([GLib.get_user_cache_dir(), ...DATA_SUBDIR]);
-    readonly #binDir = GLib.build_filenamev([GLib.get_user_data_dir(), ...BIN_SUBDIR]);
+    readonly #binDir: string;
     readonly #session = new Soup.Session({timeout: DOWNLOAD_TIMEOUT_SECONDS, user_agent: 'frodo'});
     readonly #cancellable = new Gio.Cancellable();
+    #version: string | null = null;
+
+    constructor(dataHome = GLib.get_user_data_dir()) {
+        this.dataDir = GLib.build_filenamev([dataHome, ...DATA_SUBDIR]);
+        this.#binDir = GLib.build_filenamev([dataHome, ...BIN_SUBDIR]);
+        void this.#loadVersion();
+    }
+
+    async #loadVersion(): Promise<void> {
+        const version = await readText(this.#versionPath);
+        this.#version ??= version || null;
+    }
 
     get #ownPath(): string {
         return GLib.build_filenamev([this.#binDir, BINARY_NAME]);
@@ -98,7 +116,7 @@ export class SoloistClient implements SoloistHost {
     }
 
     installedVersion(): string | null {
-        return this.ownBinary() ? readText(this.#versionPath) || null : null;
+        return this.ownBinary() ? this.#version : null;
     }
 
     hasApiKey(): boolean {
@@ -152,7 +170,7 @@ export class SoloistClient implements SoloistHost {
         try {
             dir = GLib.dir_make_tmp('frodo-soloist-XXXXXX');
             const archive = GLib.build_filenamev([dir, 'soloist.tar.gz']);
-            GLib.file_set_contents(archive, bytes);
+            await writeBytes(archive, bytes, this.#cancellable);
             const tar = Gio.Subprocess.new(['tar', '-xzf', archive, '-C', dir, BINARY_NAME], Gio.SubprocessFlags.STDERR_SILENCE);
             await tar.wait_check_async(this.#cancellable);
             const extracted = GLib.build_filenamev([dir, BINARY_NAME]);
@@ -163,7 +181,8 @@ export class SoloistClient implements SoloistHost {
             if (!check.get_successful() || version === '') return null;
             GLib.mkdir_with_parents(this.#binDir, 0o755);
             Gio.File.new_for_path(extracted).move(Gio.File.new_for_path(this.#ownPath), Gio.FileCopyFlags.OVERWRITE, null, null);
-            GLib.file_set_contents(this.#versionPath, `${version}\n`);
+            this.#version = version;
+            await writeBytes(this.#versionPath, new TextEncoder().encode(`${version}\n`), null);
             return version;
         } catch (error) {
             logUnlessCancelled(error, this.#cancellable);
@@ -227,8 +246,8 @@ export class SoloistClient implements SoloistHost {
     }
 
     async openSocket(onClose: () => void): Promise<SoloistSocket | null> {
-        const port = readText(GLib.build_filenamev([this.dataDir, WS_PORT_FILE]));
-        const address = readText(GLib.build_filenamev([this.dataDir, WS_ADDR_FILE])) || '127.0.0.1';
+        const port = await readText(GLib.build_filenamev([this.dataDir, WS_PORT_FILE]));
+        const address = (await readText(GLib.build_filenamev([this.dataDir, WS_ADDR_FILE]))) || '127.0.0.1';
         if (!/^\d+$/.test(port)) return null;
         try {
             const message = Soup.Message.new('GET', `ws://${address}:${port}`);
