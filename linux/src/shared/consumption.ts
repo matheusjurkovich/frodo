@@ -1,6 +1,7 @@
 import {formatDayMonth, formatHour, weekdayLabel} from './format.js';
 import {FIRST_HOUR, LAST_HOUR, MAX_HOUR_LABELS, PERIOD_DAYS, LABEL_EVERY, MAX_PROJECTS} from './consumption.const.js';
 import type {UsageCell, Share, Bar, Period, ModelGroups, ConsumptionSummary, Latest} from './consumption.types.js';
+import {t} from './i18n/i18n.js';
 
 export function hourStart(ms: number): number {
     const date = new Date(ms);
@@ -109,6 +110,6 @@ export function summarize(cells: Iterable<UsageCell>, period: Period, now: Date,
             .filter(([, tokens]) => tokens > 0)
             .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
             .slice(0, MAX_PROJECTS)
-            .map(([name, tokens]) => share(name, name, tokens, total)),
+            .map(([name, tokens]) => share(name, name === '' ? t.ai.otherProject : name, tokens, total)),
     };
 }

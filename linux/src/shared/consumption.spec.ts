@@ -1,3 +1,4 @@
+import {inLanguage} from '../../tests/fixtures.js';
 import {addCell, cellKey, dayStart, hourStart, summarize} from './consumption.js';
 import type {ModelGroups, UsageCell} from './consumption.types.js';
 import {weekdayLabel} from './format.js';
@@ -156,5 +157,13 @@ describe('consumption', () => {
         expect(summary.models).toEqual([]);
         expect(summary.projects).toEqual([]);
         expect(summary.bars.every(bar => bar.value === 0)).toBeTrue();
+    });
+});
+
+describe('consumption per language', () => {
+    it('names the project nobody knows in the current language', () => {
+        const summary = (): string | undefined => summarize([cell(today(10), {project: ''})], 'today', now, groups).projects[0]?.label;
+        expect(summary()).toBe('outro');
+        expect(inLanguage('en', summary)).toBe('other');
     });
 });

@@ -15,7 +15,7 @@ export class ClaudeApiError extends Error {
     readonly apiMessage: string | null;
 
     constructor(status: number, body: string) {
-        super(`Claude respondeu HTTP ${status}`);
+        super(`Claude answered HTTP ${status}`);
         this.name = 'ClaudeApiError';
         this.status = status;
         this.apiMessage = ClaudeApiError.#messageFrom(body);
@@ -30,14 +30,14 @@ export class ClaudeApiError extends Error {
 
 export class SignedOutError extends Error {
     constructor() {
-        super('Sem login do Claude Code neste perfil');
+        super('Not signed in to Claude Code on this profile');
         this.name = 'SignedOutError';
     }
 }
 
 export class ExpiredTokenError extends Error {
     constructor() {
-        super('Token do Claude Code vencido');
+        super('Claude Code token expired');
         this.name = 'ExpiredTokenError';
     }
 }

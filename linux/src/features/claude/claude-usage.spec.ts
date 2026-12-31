@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {
     accountSummary,
     claudeErrorMessage,
@@ -260,5 +261,29 @@ describe('conta e erros', () => {
             ['5 h', 62, 'Reinicia em 1 h'],
             ['Semana', 34, ''],
         ]);
+    });
+});
+
+describe('usage texts per language', () => {
+    it('renames windows that were already read', () => {
+        const windows = normalizeWindows({
+            limits: [
+                {kind: 'session', percent: 1},
+                {kind: 'weekly_scoped', percent: 1, scope: {model: {display_name: 'Opus'}}},
+            ],
+        });
+        expect(inLanguage('en', () => windows.map(window => window.label))).toEqual(['5 h window', 'Week · Opus']);
+        expect(inLanguage('es', () => windows.map(window => window.label))).toEqual(['Ventana de 5 h', 'Semana · Opus']);
+    });
+
+    it('rewrites extra usage that was already read', () => {
+        const spend = normalizeSpend({extra_usage: {is_enabled: true, used_credits: 1234, monthly_limit: 5000, currency: 'USD'}});
+        expect(inLanguage('en', () => [spend?.used, spend?.limit])).toEqual(['USD 12.34', 'USD 50.00']);
+    });
+
+    it('explains an error with the text the api sent, when there is one', () => {
+        expect(inLanguage('en', () => claudeErrorMessage(403, null))).toBe('This account has no active Claude subscription.');
+        expect(inLanguage('en', () => claudeErrorMessage(403, 'Conta suspensa'))).toBe('Conta suspensa');
+        expect(inLanguage('en', () => claudeErrorMessage(500, null))).toBe('Claude error (HTTP 500).');
     });
 });

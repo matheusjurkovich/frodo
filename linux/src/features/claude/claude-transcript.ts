@@ -54,12 +54,12 @@ export function modelFamily(model: string): ModelFamily {
     if (name.includes('opus')) return 'Opus';
     if (name.includes('sonnet')) return 'Sonnet';
     if (name.includes('haiku')) return 'Haiku';
-    return 'Outro';
+    return 'other';
 }
 
 export function modelDisplayName(model: string): string {
     const family = modelFamily(model);
-    if (family === 'Outro') return model;
+    if (family === 'other') return model;
     const version = model
         .replace(/\[.*\]$/, '')
         .split('-')

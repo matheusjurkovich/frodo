@@ -16,6 +16,7 @@ import {readTextFile, readTextFileSync} from '../../shared/files.js';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {SWEEP_SECONDS} from './claude-sessions-service.const.js';
+import {STEP_THINKING} from './claude-sessions.const.js';
 
 function pidAlive(pid: number): boolean {
     return GLib.file_test(`/proc/${pid}`, GLib.FileTest.EXISTS);
@@ -125,7 +126,7 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
                 ...session,
                 status: 'working',
                 since: Date.now(),
-                ...(decision === 'deny' ? {tool: null, step: 'Pensando'} : {}),
+                ...(decision === 'deny' ? {tool: null, step: STEP_THINKING} : {}),
             });
         this.#changed();
         this.emit('decided', {request, session, decision});

@@ -6,6 +6,7 @@ import {meterLevel} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
 import {PACIFIC, HASH, MINUTE_MS, DROPPED_WORDS, FAMILIES, GEMINI_PER_MINUTE_LIMIT} from './gemini-usage.const.js';
 import type {GeminiRequest, GeminiSession, GeminiQuota} from './gemini-usage.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 const pacificParts = new Intl.DateTimeFormat('en-US', {
     timeZone: PACIFIC,
@@ -90,7 +91,7 @@ export function parseProjects(content: string | null): [string, string][] {
 }
 
 export function projectName(dir: string, namesByHash: ReadonlyMap<string, string>): string {
-    return HASH.test(dir) ? (namesByHash.get(dir) ?? 'outro') : dir;
+    return HASH.test(dir) ? (namesByHash.get(dir) ?? '') : dir;
 }
 
 function pacificWall(ms: number): number[] {
@@ -143,7 +144,7 @@ function geminiFamily(model: string): string {
 }
 
 function geminiLabel(model: string): string {
-    if (!model.toLowerCase().startsWith('gemini-')) return model || 'Outro';
+    if (!model.toLowerCase().startsWith('gemini-')) return model || t.ai.otherModel;
     const [version = '', ...rest] = model.slice(7).split('-');
     const words = rest.filter(word => !DROPPED_WORDS.has(word) && !/^\d+$/.test(word)).map(capitalize);
     return ['Gemini', version, ...words].join(' ');
@@ -158,19 +159,19 @@ export function geminiMeters(quota: GeminiQuota | null): Meter[] {
     return [
         {
             key: 'daily',
-            label: 'Pedidos hoje (estimado)',
-            short: 'Hoje',
+            label: t.meters.requestsToday,
+            short: t.meters.today,
             percent: daily,
             level: meterLevel(daily),
-            note: `${formatNumber(quota.requests)} de ${formatNumber(quota.limit)} · reinicia às ${formatClock(new Date(quota.resetsAt))}`,
+            note: t.meters.dailyNote(formatNumber(quota.requests), formatNumber(quota.limit), formatClock(new Date(quota.resetsAt))),
         },
         {
             key: 'minute',
-            label: 'Pedidos por minuto (estimado)',
-            short: 'Minuto',
+            label: t.meters.requestsPerMinute,
+            short: t.meters.minute,
             percent: minute,
             level: meterLevel(minute),
-            note: `${quota.perMinute} de ${GEMINI_PER_MINUTE_LIMIT} no último minuto`,
+            note: t.meters.minuteNote(quota.perMinute, GEMINI_PER_MINUTE_LIMIT),
         },
     ];
 }

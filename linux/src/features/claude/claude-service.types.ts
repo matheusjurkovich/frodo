@@ -1,6 +1,7 @@
 import type {ClaudeProfile} from '../../settings/claude-profile.types.js';
 import type {Spend, UsageWindow} from './claude-usage.types.js';
 import type {ClaudeClient} from './claude-client.js';
+import type {Message} from '../../shared/i18n/catalog.types.js';
 
 export type ProfileStatus = 'loading' | 'ok' | 'error' | 'signed-out';
 
@@ -16,7 +17,12 @@ export interface ProfileUsage {
     readonly updatedAt: number;
 }
 
+export interface StoredUsage extends Omit<ProfileUsage, 'subtitle' | 'error'> {
+    readonly subtitle: Message | null;
+    readonly error: Message | null;
+}
+
 export interface Entry {
     readonly client: ClaudeClient;
-    usage: ProfileUsage;
+    usage: StoredUsage;
 }

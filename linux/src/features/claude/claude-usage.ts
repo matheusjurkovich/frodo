@@ -18,9 +18,9 @@ import {
     WARN_UTILIZATION,
     PROJECTION_WARN_UTILIZATION,
     MIN_ELAPSED_FRACTION,
-    SHORT_LABELS,
 } from './claude-usage.const.js';
 import type {Json, WindowRole, UsageWindow, Spend, TierIcon, LevelInput, AccountSummary} from './claude-usage.types.js';
+import type {Message} from '../../shared/i18n/catalog.types.js';
 
 function field(value: unknown, ...path: string[]): unknown {
     let current = value;
@@ -67,16 +67,16 @@ function limitLabel(entry: Json): string {
     let base: string;
     switch (entry.kind) {
         case 'session':
-            base = 'Janela de 5 h';
+            base = t.meters.window(t.format.hours(5));
             break;
         case 'weekly_all':
-            base = 'Semana';
+            base = t.meters.week;
             break;
         case 'weekly_scoped':
-            base = model ? `Semana · ${model}` : 'Semana (por modelo)';
+            base = model ? t.meters.weekOf(model) : t.meters.weekByModel;
             break;
         default:
-            base = humanize(text(entry.kind) ?? text(entry.group) ?? 'uso');
+            base = humanize(text(entry.kind) ?? text(entry.group) ?? t.meters.otherWindow);
             if (model) base += ` ${model}`;
     }
     return surface ? `${base} · ${humanize(surface)}` : base;
@@ -97,7 +97,9 @@ function fromLimit(entry: Json, utilization: number): UsageWindow {
     const fallback = role === 'session' ? FIVE_HOUR_SECONDS : role === 'other' ? null : SEVEN_DAY_SECONDS;
     return {
         key: limitKey(entry),
-        label: limitLabel(entry),
+        get label() {
+            return limitLabel(entry);
+        },
         role,
         utilization,
         resetsAt: text(entry.resets_at),
@@ -107,12 +109,14 @@ function fromLimit(entry: Json, utilization: number): UsageWindow {
     };
 }
 
-function legacyWindow(key: string, label: string, role: WindowRole, window: unknown, totalSeconds: number): UsageWindow | null {
+function legacyWindow(key: string, label: Message, role: WindowRole, window: unknown, totalSeconds: number): UsageWindow | null {
     const utilization = finite(field(window, 'utilization'));
     if (utilization === null) return null;
     return {
         key: `legacy:${key}`,
-        label,
+        get label() {
+            return label();
+        },
         role,
         utilization,
         resetsAt: text(field(window, 'resets_at')),
@@ -134,12 +138,12 @@ export function normalizeWindows(usage: unknown): UsageWindow[] {
         if (windows.length > 0) return windows.sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
     }
     const windows = [
-        legacyWindow('five_hour', 'Janela de 5 h', 'session', usage.five_hour, FIVE_HOUR_SECONDS),
-        legacyWindow('seven_day', 'Semana', 'weekly', usage.seven_day, SEVEN_DAY_SECONDS),
+        legacyWindow('five_hour', () => t.meters.window(t.format.hours(5)), 'session', usage.five_hour, FIVE_HOUR_SECONDS),
+        legacyWindow('seven_day', () => t.meters.week, 'weekly', usage.seven_day, SEVEN_DAY_SECONDS),
         ...Object.keys(usage)
             .map(key => [key, /^seven_day_(.+)$/.exec(key)?.[1]] as const)
             .filter((pair): pair is readonly [string, string] => pair[1] !== undefined)
-            .map(([key, model]) => legacyWindow(key, `Semana · ${modelLabel(model)}`, 'scoped', usage[key], SEVEN_DAY_SECONDS)),
+            .map(([key, model]) => legacyWindow(key, () => t.meters.weekOf(modelLabel(model)), 'scoped', usage[key], SEVEN_DAY_SECONDS)),
     ];
     return windows.filter((window): window is UsageWindow => window !== null);
 }
@@ -148,10 +152,24 @@ function formatAmount(amount: number, exponent: number, currency: string | null)
     return formatMoney(amount / 10 ** exponent, exponent, currency);
 }
 
-function formatMinor(money: unknown): string | null {
+function formatMinor(money: unknown): Message | null {
     const amount = finite(field(money, 'amount_minor'));
     if (amount === null) return null;
-    return formatAmount(amount, finite(field(money, 'exponent')) ?? 2, text(field(money, 'currency')));
+    const exponent = finite(field(money, 'exponent')) ?? 2;
+    return () => formatAmount(amount, exponent, text(field(money, 'currency')));
+}
+
+function spendOf(used: Message | null, limit: Message | null, percent: number | null, level: Level): Spend {
+    return {
+        get used() {
+            return used?.() ?? null;
+        },
+        get limit() {
+            return limit?.() ?? null;
+        },
+        percent,
+        level,
+    };
 }
 
 export function normalizeSpend(usage: unknown): Spend | null {
@@ -160,21 +178,20 @@ export function normalizeSpend(usage: unknown): Spend | null {
         const used = formatMinor(field(spend, 'used'));
         const limit =
             formatMinor(field(spend, 'limit')) ?? formatMinor(field(spend, 'cap', 'money')) ?? formatMinor(field(spend, 'cap', 'credits'));
-        if (used || limit)
-            return {used, limit, percent: finite(field(spend, 'percent')), level: apiSeverityLevel(field(spend, 'severity'))};
+        if (used || limit) return spendOf(used, limit, finite(field(spend, 'percent')), apiSeverityLevel(field(spend, 'severity')));
     }
 
     const extra = field(usage, 'extra_usage');
     if (field(extra, 'is_enabled') !== true) return null;
     const places = finite(field(extra, 'decimal_places')) ?? 2;
     const currency = text(field(extra, 'currency'));
-    const money = (value: number | null): string | null => (value === null ? null : formatAmount(value, places, currency));
+    const money = (value: number | null): Message | null => (value === null ? null : () => formatAmount(value, places, currency));
     const used = money(finite(field(extra, 'used_credits')));
     const monthlyLimit = finite(field(extra, 'monthly_limit'));
     const limit = monthlyLimit !== null && monthlyLimit > 0 ? money(monthlyLimit) : null;
     if (!used && !limit) return null;
     const utilization = finite(field(extra, 'utilization'));
-    return {used: used ?? money(0), limit, percent: utilization === null ? null : Math.round(utilization), level: 'ok'};
+    return spendOf(used ?? money(0), limit, utilization === null ? null : Math.round(utilization), 'ok');
 }
 
 function resetMs(resetsAt: string | null): number | null {
@@ -278,14 +295,12 @@ export function projectionNote(window: LevelInput, remaining: boolean, now: numb
     const lockout = lockoutSeconds(window, now);
     if (lockout !== null && window.totalSeconds) {
         if (lockout >= window.totalSeconds * LOCKOUT_CRIT_FRACTION)
-            return `ritmo alto: acaba em ~${humanDuration(exhaustSeconds(window, now) ?? 0)}`;
-        return 'no ritmo atual acaba pouco antes de reiniciar';
+            return t.meters.fastPace(humanDuration(exhaustSeconds(window, now) ?? 0));
+        return t.meters.runsOutJustBefore;
     }
     const projected = projectedUtilization(window, now);
     if (projected < PROJECTION_WARN_UTILIZATION || Math.round(projected) <= Math.round(window.utilization)) return '';
-    return remaining
-        ? `tendência de ~${shownMeterPercent(projected, true)}% restante até reiniciar`
-        : `tendência de ~${Math.round(projected)}% até reiniciar`;
+    return remaining ? t.meters.trendLeft(shownMeterPercent(projected, true)) : t.meters.trendUsed(Math.round(projected));
 }
 
 export function windowResetNote(resetsAt: string | null, now: number): string {
@@ -299,7 +314,7 @@ export function accountSummary(profile: unknown): AccountSummary | null {
     const who = text(account.display_name) ?? text(account.full_name);
     const application = text(field(profile, 'application', 'name')) ?? 'Claude';
     const active = field(profile, 'organization', 'subscription_status') === 'active';
-    const status = active ? `${application} · ativo` : application;
+    const status = (): string => (active ? `${application} · ${t.ai.active}` : application);
     const plan =
         text(field(profile, 'organization', 'organization_type')) ??
         (account.has_claude_max === true ? 'max' : account.has_claude_pro === true ? 'pro' : null);
@@ -307,22 +322,24 @@ export function accountSummary(profile: unknown): AccountSummary | null {
         who,
         plan,
         rateLimitTier: text(field(profile, 'organization', 'rate_limit_tier')),
-        subtitle: who ? `${who} · ${status}` : status,
+        get subtitle() {
+            return who ? `${who} · ${status()}` : status();
+        },
     };
 }
 
 export function claudeErrorMessage(status: number | null, apiMessage: string | null): string {
     switch (status) {
         case null:
-            return 'Não foi possível falar com o Claude.';
+            return t.ai.errors.unreachable;
         case 401:
-            return 'Sessão expirada. Entre de novo no Claude Code.';
+            return t.ai.errors.sessionExpired;
         case 403:
-            return apiMessage ?? 'Sem assinatura ativa do Claude nesta conta.';
+            return apiMessage ?? t.ai.errors.noSubscription;
         case 429:
-            return 'Limite de requisições do Claude; tentando de novo em breve.';
+            return t.ai.errors.rateLimited;
         default:
-            return `Erro do Claude (HTTP ${status}).`;
+            return t.ai.errors.http(status);
     }
 }
 
@@ -332,7 +349,7 @@ export function claudeMeters(windows: readonly UsageWindow[], now: number): Mete
         .map(window => ({
             key: window.role,
             label: window.label,
-            short: SHORT_LABELS[window.role] ?? window.label,
+            short: window.role === 'session' ? t.format.hours(5) : t.meters.week,
             percent: window.utilization,
             level: displayLevel(window, now),
             note: windowResetNote(window.resetsAt, now),

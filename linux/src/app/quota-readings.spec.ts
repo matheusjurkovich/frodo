@@ -1,3 +1,4 @@
+import {inLanguage} from '../../tests/fixtures.js';
 import {quotaReadings} from './quota-readings.js';
 import {codexMeters} from '../features/codex/codex-usage.js';
 import type {CodexLimits} from '../features/codex/codex-usage.types.js';
@@ -63,5 +64,27 @@ describe('leituras de cota', () => {
             nowMs: now,
         });
         expect(readings.map(({id}) => id)).toEqual(['gemini:daily']);
+    });
+});
+
+describe('quota readings per language', () => {
+    const now = Date.UTC(2026, 9, 28, 12);
+    const everyone = (): boolean => true;
+    it('names the quota period in the current language', () => {
+        const names = (): string[] =>
+            quotaReadings({
+                claude: null,
+                codex: codex({
+                    plan: null,
+                    primary: {usedPercent: 1, windowMinutes: 300, resetsAt: now + 1},
+                    secondary: {usedPercent: 1, windowMinutes: 10080, resetsAt: now + 1},
+                    at: now,
+                }),
+                gemini: gemini({requests: 1, limit: 1000, perMinute: 0, resetsAt: now + 1}),
+                enabled: everyone,
+                nowMs: now,
+            }).map(({window: period}) => period);
+        expect(inLanguage('en', names)).toEqual(['5 h', 'weekly', 'daily']);
+        expect(inLanguage('es', names)).toEqual(['de 5 h', 'semanal', 'diaria']);
     });
 });

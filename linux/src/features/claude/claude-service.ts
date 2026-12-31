@@ -3,7 +3,6 @@ import Soup from 'gi://Soup?version=3.0';
 import {isActiveProfile} from './claude-profiles.js';
 import type {ClaudeProfile} from '../../settings/claude-profile.types.js';
 import {accountSummary, claudeErrorMessage, claudeMeters, normalizeSpend, normalizeWindows, tierLabel} from './claude-usage.js';
-import {STALE_USAGE_MESSAGE} from './claude-usage.const.js';
 import type {Meter, MeterSource} from '../../shared/meter.types.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Emitter} from '../../shared/emitter.js';
@@ -13,9 +12,10 @@ import type {Transport} from './claude-client.types.js';
 import {ensureProfiles} from './claude-profiles-service.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {TIMEOUT_SECONDS, MIN_REFRESH_MS} from './claude-service.const.js';
-import type {ProfileUsage, Entry} from './claude-service.types.js';
+import type {Entry, ProfileUsage, StoredUsage} from './claude-service.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
-function initialUsage(profile: ClaudeProfile, active: boolean): ProfileUsage {
+function initialUsage(profile: ClaudeProfile, active: boolean): StoredUsage {
     return {profile, active, status: 'loading', windows: [], spend: null, tier: null, subtitle: null, error: null, updatedAt: 0};
 }
 
@@ -56,7 +56,7 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
     }
 
     get profiles(): readonly ProfileUsage[] {
-        return this.#entries.map(entry => entry.usage);
+        return this.#entries.map(({usage}) => ({...usage, subtitle: usage.subtitle?.() ?? null, error: usage.error?.() ?? null}));
     }
 
     get active(): ProfileUsage | null {
@@ -115,7 +115,7 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
         });
     }
 
-    #update(entry: Entry, changes: Partial<ProfileUsage>): void {
+    #update(entry: Entry, changes: Partial<StoredUsage>): void {
         entry.usage = {...entry.usage, ...changes};
         this.emit('changed');
     }
@@ -138,23 +138,23 @@ export class ClaudeService extends Emitter<{changed: []}> implements MeterSource
             spend: normalizeSpend(usage.value),
             error: null,
             updatedAt: Date.now(),
-            ...(account ? {subtitle: account.subtitle, tier: tierLabel(account.plan, account.rateLimitTier)} : {}),
+            ...(account ? {subtitle: () => account.subtitle, tier: tierLabel(account.plan, account.rateLimitTier)} : {}),
         });
     }
 
     #applyError(entry: Entry, error: unknown): void {
         if (error instanceof SignedOutError) {
-            this.#update(entry, {status: 'signed-out', windows: [], spend: null, error: 'Sem login do Claude Code neste perfil.'});
+            this.#update(entry, {status: 'signed-out', windows: [], spend: null, error: () => t.ai.errors.signedOut});
             return;
         }
         if (error instanceof ExpiredTokenError) {
             const hasData = entry.usage.windows.length > 0 || entry.usage.spend !== null;
-            this.#update(entry, {status: hasData ? 'ok' : 'error', error: STALE_USAGE_MESSAGE});
+            this.#update(entry, {status: hasData ? 'ok' : 'error', error: () => t.ai.errors.stale});
             return;
         }
         const {status, apiMessage} = errorStatus(error);
         if (status === 429 && entry.usage.status === 'ok') return;
-        this.#update(entry, {status: 'error', error: claudeErrorMessage(status, apiMessage)});
+        this.#update(entry, {status: 'error', error: () => claudeErrorMessage(status, apiMessage)});
     }
 
     destroy(): void {

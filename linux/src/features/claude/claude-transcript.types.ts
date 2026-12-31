@@ -17,5 +17,5 @@ export interface TranscriptEntry {
     readonly sidechain: boolean;
 }
 
-export type ModelFamily = 'Opus' | 'Sonnet' | 'Haiku' | 'Outro';
+export type ModelFamily = 'Opus' | 'Sonnet' | 'Haiku' | 'other';
 export type Json = Record<string, unknown>;

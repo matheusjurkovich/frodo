@@ -10,6 +10,7 @@ import {column, label, wrappedLabel} from '../shared/ui/layout.js';
 import {PROVIDER_ICONS} from '../shared/ui/provider-tile.const.js';
 import {SegmentBar} from '../shared/ui/segment-bar.js';
 import {PROVIDER_NAMES} from '../shared/ai-provider.const.js';
+import {stepLabel} from '../features/claude/claude-sessions.js';
 import type {Decision} from '../features/claude/claude-sessions.types.js';
 import {alertTitle, plural} from '../features/github/github.js';
 import type {PillActivity} from './activity-feed.types.js';
@@ -154,7 +155,7 @@ function decisionRow({decided}: Of<'decision'>): ActivityRow {
 
 function waitingRow({session}: Of<'claude-waiting'>, services: ActivityServices): ActivityRow {
     const first = label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-title frodo-pill-summary');
-    const status = session.step === '' ? 'Aguardando você' : `Aguardando você · ${ellipsize(session.step, SUMMARY_CHARS)}`;
+    const status = session.step === '' ? 'Aguardando você' : `Aguardando você · ${ellipsize(stepLabel(session.step), SUMMARY_CHARS)}`;
     return row(
         [
             circle(icon(frodoIcon(PROVIDER_ICONS[session.provider])), 'frodo-pill-circle-waiting'),
@@ -294,7 +295,7 @@ function workingRow({session}: Of<'claude-working'>): ActivityRow {
         ),
         label(ellipsize(session.repo, REPO_CHARS), 'frodo-pill-title'),
     ];
-    if (session.step !== '') children.push(label(ellipsize(session.step, STEP_CHARS), 'frodo-pill-detail'));
+    if (session.step !== '') children.push(label(ellipsize(stepLabel(session.step), STEP_CHARS), 'frodo-pill-detail'));
     children.push(span);
     return row(children, {
         clickTab: 'claude',

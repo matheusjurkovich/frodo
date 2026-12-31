@@ -114,7 +114,7 @@ describe('GeminiUsage', () => {
         const summary = gemini.summary('7d', new Date());
         expect(summary.input).toBe(1500);
         expect(summary.sessions).toBe(3);
-        expect(summary.projects.map(project => [project.name, project.tokens])).toEqual([
+        expect(summary.projects.map(project => [project.label, project.tokens])).toEqual([
             ['meu-projeto', 810],
             ['outro', 410],
             ['frodo', 320],
