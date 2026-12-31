@@ -7,6 +7,10 @@
         <choice value="en"/>
         <choice value="pt"/>
         <choice value="es"/>
+        <choice value="ja"/>
+        <choice value="de"/>
+        <choice value="fr"/>
+        <choice value="ko"/>
       </choices>
       <default>'auto'</default>
     </key>

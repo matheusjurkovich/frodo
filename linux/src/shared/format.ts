@@ -39,7 +39,7 @@ export function formatClock(date = new Date(), showSeconds = false): string {
 }
 
 export function formatHour(hour: number): string {
-    return hour12 ? clock12([hour, 0, 0], {}) : t.format.hour(pad(hour));
+    return hour12 ? clock12([hour, 0, 0], {}).replace(' Uhr', '') : t.format.hour(pad(hour));
 }
 
 export function formatDayMonth(date: Date): string {

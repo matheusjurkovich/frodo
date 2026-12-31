@@ -229,7 +229,9 @@ A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa b
 
 ### Idioma e hora
 
-O Frodo fala inglês, português e espanhol. Em Automático (o padrão), ele usa o idioma do computador, ou inglês se não fala esse idioma. Para trocar, abra Configurações › Geral › Idioma; vale na hora, sem sair da sessão. Wi-Fi, Bluetooth, som e calendário são controles do GNOME: dentro da ilha eles acompanham o idioma do Frodo, e fora dela continuam no do computador. Janelas que o próprio GNOME abre, como a que pede a senha do Wi-Fi, não mudam.
+O Frodo fala inglês, português, espanhol, japonês, alemão, francês e coreano. Em Automático (o padrão), ele usa o idioma do computador, ou inglês se não fala esse idioma. Para trocar, abra Configurações › Geral › Idioma; vale na hora, sem sair da sessão. Wi-Fi, Bluetooth, som e calendário são controles do GNOME: dentro da ilha eles acompanham o idioma do Frodo, e fora dela continuam no do computador. Janelas que o próprio GNOME abre, como a que pede a senha do Wi-Fi, não mudam.
+
+Ninguém fluente em japonês, alemão, francês ou coreano revisou essas quatro traduções. Se algo soar errado, o texto fica em `src/shared/i18n/` (`ja.ts`, `de.ts`, `fr.ts` e `ko.ts`), e o [guia de desenvolvimento](CONTRIBUTING.md#traduções) mostra como corrigir.
 
 A hora segue o formato de 12 ou 24 horas escolhido em Data e hora, nas Configurações do GNOME, em qualquer idioma.
 

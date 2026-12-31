@@ -31,7 +31,7 @@ Uma dynamic island no desktop: a pílula no topo mostra hora, bateria, RAM e cot
 
 ## Capabilities and Constraints
 
-- Linux: UI em inglês, português e espanhol, no idioma do computador ou no escolhido nas Configurações; computador em outro idioma usa inglês. macOS: UI só em português do Brasil.
+- Linux: UI em inglês, português, espanhol, japonês, alemão, francês e coreano, no idioma do computador ou no escolhido nas Configurações; computador em outro idioma usa inglês. macOS: UI só em português do Brasil.
 - Linux: GNOME Shell 50 no Wayland, nada anterior; sem dependências npm em runtime; erro de rede ou leitura nunca derruba a extensão; tudo desfeito no `disable()`; internals isolados em `src/shell/internals.ts`.
 - macOS: limites do sistema documentados em `macos/README.md` (só notificações do Claude Code, Mixer sem volume por app, sem Áreas de trabalho).
 - Token do Claude e do GitHub nunca em log, GSettings ou UI.
