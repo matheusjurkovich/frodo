@@ -1,4 +1,4 @@
-import {hasFrodoHooks, withFrodoHooks} from './agent-hooks.js';
+import {hasFrodoHooks, withFrodoHooks, withoutFrodoHooks} from './agent-hooks.js';
 
 const SCRIPT = '/x/hooks/claude-session.sh';
 
@@ -65,5 +65,40 @@ describe('hooks dos agentes', () => {
         expect(withFrodoHooks('{quebrado', 'codex', SCRIPT)).toBeNull();
         expect(withFrodoHooks('[]', 'codex', SCRIPT)).toBeNull();
         expect(withFrodoHooks('{"hooks": {"Stop": {}}}', 'codex', SCRIPT)).toBeNull();
+    });
+
+    it('remover devolve o arquivo como estava antes de instalar', () => {
+        const before = {
+            model: {name: 'm'},
+            hooks: {BeforeTool: [{matcher: '*', hooks: [{type: 'command', command: 'outro'}]}]},
+        };
+        const installed = withFrodoHooks(JSON.stringify(before), 'gemini', SCRIPT);
+        const removed = withoutFrodoHooks(installed);
+        expect(parse(removed)).toEqual(before);
+        expect(hasFrodoHooks(removed)).toBeFalse();
+        expect(parse(withoutFrodoHooks(withFrodoHooks(null, 'codex', SCRIPT)))).toEqual({} as never);
+    });
+
+    it('remover tira só o comando do frodo de um grupo compartilhado', () => {
+        const text = JSON.stringify({
+            hooks: {
+                Stop: [
+                    {
+                        matcher: '',
+                        hooks: [
+                            {type: 'command', command: `${SCRIPT} claude`},
+                            {type: 'command', command: 'meu'},
+                        ],
+                    },
+                ],
+            },
+        });
+        expect(parse(withoutFrodoHooks(text)).hooks).toEqual({Stop: [{matcher: '', hooks: [{type: 'command', command: 'meu'}]}]});
+    });
+
+    it('remover não mexe em arquivo ilegível', () => {
+        expect(withoutFrodoHooks('{quebrado')).toBeNull();
+        expect(withoutFrodoHooks('[]')).toBeNull();
+        expect(withoutFrodoHooks(null)).toBeNull();
     });
 });

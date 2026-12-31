@@ -1,5 +1,5 @@
 import GLib from 'gi://GLib';
-import {hasFrodoHooks, withFrodoHooks} from './agent-hooks.js';
+import {hasFrodoHooks, withFrodoHooks, withoutFrodoHooks} from './agent-hooks.js';
 import {HOOK_SCRIPT_NAME} from './agent-hooks.const.js';
 import type {HookedAgent} from './agent-hooks.types.js';
 import {Emitter} from '../../shared/emitter.js';
@@ -49,9 +49,24 @@ export class AgentHooks extends Emitter<{changed: []}> {
         return hasFrodoHooks(await readTextFile(agentConfigPath(agent, this.#claudeDir)));
     }
 
-    async install(agent: HookedAgent): Promise<boolean> {
+    async #rewrite(agent: HookedAgent, change: (text: string | null) => string | null): Promise<boolean> {
         const path = agentConfigPath(agent, this.#claudeDir);
         const before = await readTextFile(path);
+        const after = change(before);
+        if (after === null) return false;
+        if (after === before) return true;
+        try {
+            GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o700);
+            if (before !== null) GLib.file_set_contents(`${path}.frodo.bak`, before);
+            GLib.file_set_contents(path, after);
+            return true;
+        } catch (error) {
+            logError(error as object);
+            return false;
+        }
+    }
+
+    async install(agent: HookedAgent): Promise<boolean> {
         const script = GLib.build_filenamev([
             GLib.get_user_data_dir(),
             'gnome-shell',
@@ -60,22 +75,17 @@ export class AgentHooks extends Emitter<{changed: []}> {
             'hooks',
             HOOK_SCRIPT_NAME,
         ]);
-        const after = withFrodoHooks(before, agent, script);
-        if (after === null) return false;
-        if (after !== before) {
-            try {
-                GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o700);
-                if (before !== null) GLib.file_set_contents(`${path}.frodo.bak`, before);
-                GLib.file_set_contents(path, after);
-            } catch (error) {
-                logError(error as object);
-                return false;
-            }
-        }
+        if (!(await this.#rewrite(agent, text => withFrodoHooks(text, agent, script)))) return false;
         if (agent === 'claude' && !this.#claudeInstalled && !this.#destroyed) {
             this.#claudeInstalled = true;
             this.emit('changed');
         }
+        return true;
+    }
+
+    async uninstall(agent: HookedAgent): Promise<boolean> {
+        if (!(await this.#rewrite(agent, withoutFrodoHooks))) return false;
+        if (agent === 'claude' && !this.#destroyed) await this.#check();
         return true;
     }
 
