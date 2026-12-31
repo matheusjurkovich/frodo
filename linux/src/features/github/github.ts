@@ -253,7 +253,9 @@ export function isRepoName(value: string): boolean {
 export function compareBody(prs: readonly ClassifiedPr[]): string {
     const parts = prs.map((pr, index) => {
         const [owner = '', name = ''] = pr.repo.split('/');
-        return `c${String(index)}: repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)}) { ref(qualifiedName: ${JSON.stringify(`refs/heads/${pr.base}`)}) { compare(headRef: ${JSON.stringify(pr.head)}) { behindBy } } }`;
+        const repository = `repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)})`;
+        const ref = `ref(qualifiedName: ${JSON.stringify(`refs/heads/${pr.base}`)})`;
+        return `c${String(index)}: ${repository} { ${ref} { compare(headRef: ${JSON.stringify(pr.head)}) { behindBy } } }`;
     });
     return JSON.stringify({query: `query { ${parts.join(' ')} }`});
 }

@@ -27,7 +27,7 @@ Para compilar, testar ou mexer no código, veja o [`CONTRIBUTING.md`](CONTRIBUTI
 curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh
 ```
 
-O `get.sh` baixa o zip da release `linux-v*` mais nova, instala com `gnome-extensions`, compila o schema e liga a extensão; não precisa clonar o repositório nem de Node. Rodar de novo atualiza. No Wayland, saia e entre na sessão para carregar. Se a extensão estiver instalada pelo `install.sh` (link para `dist/`), ele para sem mexer.
+O `get.sh` baixa o zip da release `linux-v*` mais nova, instala com `gnome-extensions`, compila o schema, põe as [logos](#logos) na pasta do usuário e liga a extensão; não precisa clonar o repositório nem de Node. Rodar de novo atualiza. No Wayland, saia e entre na sessão para carregar. Se a extensão estiver instalada pelo `install.sh` (link para `dist/`), ele para sem mexer.
 
 ### Pela release
 
@@ -37,9 +37,23 @@ Baixe o `frodo-linux-<versão>.zip` da [página de releases](https://github.com/
 gnome-extensions install --force frodo-linux-<versão>.zip
 ```
 
+### Logos
+
+O pacote da extensão usa ícones genéricos no lugar das logos do Claude, do Codex, do Google e do Spotify. Para ver as logos, baixe o `frodo-logos.zip` da mesma release e extraia na pasta de ícones do usuário (o `get.sh` já faz isso):
+
+```bash
+unzip -o frodo-logos.zip -d ~/.local/share/frodo/icons
+```
+
+Qualquer `frodo-<nome>-symbolic.svg` nessa pasta troca o ícone de mesmo nome do pacote. Para voltar aos genéricos, apague a pasta e entre de novo na sessão.
+
+### Desinstalar
+
+Antes de desinstalar, clique em **Remover hook** em Configurações › IA nos assistentes em que você instalou o hook. Sem isso, eles continuam chamando um script que não existe mais.
+
 ## Sessões do Claude Code
 
-A aba IA mostra as sessões do Claude Code, e a pílula mostra os pedidos de permissão, a partir de um hook. Para instalar, abra Configurações › IA › Claude Code e clique em **Instalar hook** (o aviso da aba IA tem o mesmo botão). O Frodo acrescenta o hook ao `~/.claude/settings.json` sem mexer nos que já existem, e o arquivo anterior fica em `settings.json.frodo.bak`. Reinicie o Claude Code depois.
+A aba IA mostra as sessões do Claude Code, e a pílula mostra os pedidos de permissão, a partir de um hook. Para instalar, abra Configurações › IA › Claude Code e clique em **Instalar hook** (o aviso da aba IA tem o mesmo botão). O Frodo acrescenta o hook ao `~/.claude/settings.json` sem mexer nos que já existem, e o arquivo anterior fica em `settings.json.frodo.bak`. Reinicie o Claude Code depois. Com o hook instalado, o mesmo botão vira **Remover hook** e tira só o que é do Frodo.
 
 Cada perfil do Claude Code (`CLAUDE_CONFIG_DIR`, como `~/.claude-trabalho`) tem o próprio `settings.json`, e o botão só grava no `~/.claude`. Nos outros perfis, instale à mão; sem o hook, as sessões daquele perfil não aparecem.
 
@@ -241,7 +255,7 @@ Para tocar neste computador, o frodo usa o [Spotify Soloist](https://developer.s
 2. **Chave do Soloist:** crie em [developer.spotify.com/dashboard/soloist](https://developer.spotify.com/dashboard/soloist) com a conta Premium, cole e salve. O frodo grava com `soloist setup-api-key` pela entrada padrão, em `~/.local/share/frodo/soloist/`.
 3. **Parear**, uma vez: o frodo liga o Soloist e você escolhe "frodo" nos dispositivos do app do Spotify (celular ou computador, na mesma rede). Depois disso o login fica salvo.
 
-O Soloist liga quando você dá play sem nada tocando ou escolhe "Este computador (frodo)" em Tocando em, e desliga no Remover, ao desconectar, ao desligar a extensão e depois de 5, 15, 30 ou 60 min parado. Cada versão dele expira em 90 dias: faltando uma semana, o próximo play baixa a nova antes de ligar. Duas quedas em um minuto viram erro, sem religar em laço. Com o frodo tocando, os controles vão direto ao Soloist pela máquina (o som muda em menos de 0,3 s); em outros dispositivos, pela Web API.
+O Soloist liga quando você dá play sem nada tocando ou escolhe "Este computador (frodo)" em Tocando em, e desliga no Remover, ao desconectar, ao desligar a extensão e depois de 5, 15, 30 ou 60 min parado. Cada versão dele expira em 90 dias; depois disso o player não liga até você tocar em **Atualizar**, no mesmo lugar do Instalar. O frodo nunca baixa o Soloist sem esse clique. Duas quedas em um minuto viram erro, sem religar em laço. Com o frodo tocando, os controles vão direto ao Soloist pela máquina (o som muda em menos de 0,3 s); em outros dispositivos, pela Web API.
 
 ## Estados da pílula
 
@@ -299,6 +313,6 @@ As trocas de estado seguem a Dynamic Island do iPhone. A pílula muda de tamanho
 
 Frodo é distribuído sob a **GPL-2.0** (`LICENSE`).
 
-A lógica da aba do Claude (leitura das credenciais do Claude Code, renovação do token, janelas de uso, uso extra, ritmo e projeção, plano da assinatura e perfis) foi portada para TypeScript a partir do [Claude Code Usage Monitor](https://github.com/dvdstelt/ClaudeCodeUsage), de Dennis van der Stelt, também GPL-2.0.
+A lógica da aba do Claude (leitura das credenciais do Claude Code, renovação do token, janelas de uso, uso extra, ritmo e projeção, plano da assinatura e perfis) foi portada para TypeScript a partir do [Claude Code Usage Monitor](https://github.com/dvdstelt/ClaudeCodeUsage), de Dennis van der Stelt, GPL-2.0-or-later. O crédito vai no pacote em [`CREDITS.md`](CREDITS.md).
 
-Ícones: [Phosphor Icons](https://phosphoricons.com) (MIT) e logo do Claude do [Simple Icons](https://simpleicons.org) (CC0). Detalhes em `../shared/icons/README.md`.
+Ícones: [Phosphor Icons](https://phosphoricons.com) (MIT). As logos do Claude, do Codex, do Google e do Spotify são marcas dos donos e ficam fora do pacote da extensão, no [pacote de logos](#logos). Detalhes em `../shared/icons/README.md`.

@@ -51,7 +51,7 @@ Código agrupado por camada e domínio. Import só desce: `app → pill, tabs �
 | Fundo opaco do `stylesheet.css` tem versão `.frodo-surface-glass` (Fosco e Translúcido)                                                                                                                                                                                                                               | `tools/glass.test.js`               |
 | Anel de foco (`:focus` com sombra interna) tem fundo onde ser pintado, no próprio seletor ou no `:focus`                                                                                                                                                                                                              | `tools/focus.test.js`               |
 | Card que lê disco ou D-Bus periodicamente só roda visível (`whileMapped`)                                                                                                                                                                                                                                             | revisão                             |
-| Sem comentário em código, teste, CSS, XML e shell script (só diretiva de ferramenta)                                                                                                                                                                                                                                  | ESLint (`.ts`), revisão (resto)     |
+| Sem comentário em código, teste, CSS, XML e shell script (só diretiva de ferramenta e o `unlock-dialog` do `disable()`, exigido pelo extensions.gnome.org)                                                                                                                                                            | ESLint (`.ts`), revisão (resto)     |
 | Texto de UI em pt-BR, direto no código                                                                                                                                                                                                                                                                                | revisão                             |
 | Sem dependência npm em runtime e sem processo residente; processo curto só por ação do usuário (`git`, `gh`, `tar`) ou pelo hook. Exceção: o Spotify Soloist (player do frodo), filho da extensão, liga só quando o usuário toca algo ou pareia e desliga no `disable()`, ao desconectar, ao remover e por ociosidade | revisão                             |
 | Tipos estritos, `import type` para tipo, sem `console`, `===`                                                                                                                                                                                                                                                         | `npm run typecheck`, `npm run lint` |
@@ -166,12 +166,12 @@ Todos rodam dentro de `linux/`.
 npm ci               # também instala o hook commit-msg (husky)
 npm run check        # typecheck + lint + prettier + testes + testes de shell (hook, get.sh, tokens do DESIGN.md, vidro e foco)
 npm test             # só os testes (Jasmine no gjs)
-npm run build        # src/ -> dist/, copia metadata, CSS, ícones, schemas e hooks
+npm run build        # tools/build.sh: src/ -> dist/ (JS formatado, sem *.types.js) e logos em .build/logos/
 npm run smoke        # build + gnome-shell headless isolado: liga, desliga e religa; falha se não ficar ACTIVE
 npm run format       # Prettier
 ./install.sh         # build e link de dist/ em ~/.local/share/gnome-shell/extensions/frodo@matheusjurkovich.github.io
 sh get.sh            # quem usa: baixa e instala a última release linux-v* (curl … | sh); teste: sh tools/get.test.sh
-npm run pack -- 1.2.3  # build + frodo-linux-1.2.3.zip pronto para o extensions.gnome.org (sem gschemas.compiled)
+npm run pack -- 1.2.3  # build + frodo-linux-1.2.3.zip pronto para o extensions.gnome.org + frodo-logos.zip
 npm run screenshots  # build + headless com dados de exemplo: regrava docs/*.png e docs/demo.gif (precisa de GStreamer e python3-pil)
 ```
 
@@ -180,7 +180,7 @@ npm run screenshots  # build + headless com dados de exemplo: regrava docs/*.png
 - A versão sai dos commits: o `release-please.yml` (raiz) mantém aberto o PR `chore: release linux X.Y.Z` com a versão do
   `package.json` e o `CHANGELOG.md`. `fix:` sobe patch, `feat:` sobe minor, `!` ou `BREAKING CHANGE` sobe major. Só conta commit
   que toca `linux/` (o release-please não aceita caminho extra, então mudança só em `shared/` não gera versão).
-- Lançar é fazer merge desse PR: cria a tag `linux-vX.Y.Z`, a release e anexa o zip do `tools/pack.sh`.
+- Lançar é fazer merge desse PR: cria a tag `linux-vX.Y.Z`, a release e anexa os dois zips do `tools/pack.sh`.
 - O PR de release não roda o `ci-linux.yml` (PR aberto pelo `GITHUB_TOKEN` não dispara workflow); o job de release roda
   `npm run check` antes de empacotar e não anexa nada se falhar.
 - Config em `release-please-config.json` e `.release-please-manifest.json` na raiz. A primeira versão é 1.0.0
@@ -189,8 +189,11 @@ npm run screenshots  # build + headless com dados de exemplo: regrava docs/*.png
   de release antes do merge.
 - `CHANGELOG.md` é gerado pelo release-please e fica fora do Prettier (`.prettierignore`).
 - O repositório precisa de Settings › Actions › General › "Allow GitHub Actions to create and approve pull requests" ligado.
-- O zip é o que vai para o extensions.gnome.org. Os logos do Claude, Codex, Google e Spotify ficam no pacote por escolha do dono, mesmo
-  que a revisão de lá possa pedir a troca.
+- O `frodo-linux-X.Y.Z.zip` é o que vai para o extensions.gnome.org. As logos do Claude, Codex, Google e Spotify ficam fora dele
+  (`../docs/adr/0010-logos-fora-do-pacote.md`): vão no `frodo-logos.zip`, que o `get.sh` e o `install.sh` põem em
+  `~/.local/share/frodo/icons/`. Sem ele, `GENERIC_ICONS` (`shared/ui/icons.const.ts`) escolhe o substituto. Logo nova entra
+  nos dois lugares e na lista do `tools/build.sh` e do `tools/pack.sh`.
+- Código de outra extensão exige crédito no `CREDITS.md`, que vai no zip.
 
 ## Verificar no shell
 

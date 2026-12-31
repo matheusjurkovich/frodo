@@ -3,6 +3,7 @@
   "compilerOptions": {
     "types": [],
     "noEmit": false,
+    "removeComments": false,
     "rootDir": "src",
     "outDir": "dist"
   },

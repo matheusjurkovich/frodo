@@ -20,20 +20,29 @@ gnome-extensions enable frodo@matheusjurkovich.github.io
 
 ## Scripts
 
-| Comando                 | O que faz                                                                               |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `npm run build`         | Compila `src/` para `dist/` e copia metadata, CSS, ícones, schemas e hooks              |
-| `npm run typecheck`     | `tsc` em modo strict no código e nos testes                                             |
-| `npm run lint`          | ESLint (typescript-eslint strict + stylistic e fronteiras das camadas)                  |
-| `npm run format`        | Prettier                                                                                |
-| `npm test`              | Jasmine rodando no `gjs`, com todo `*.spec.ts` de `src/` e `tests/`                     |
-| `npm run check`         | Tudo acima, menos o build                                                               |
-| `npm run smoke`         | Build e gnome-shell headless isolado: liga, desliga e religa a extensão                 |
-| `npm run devkit`        | Build e gnome-shell aninhado numa janela para conferir ao vivo                          |
-| `npm run screenshots`   | Build e gnome-shell headless com dados de exemplo; grava `docs/*.png` e `docs/demo.gif` |
-| `npm run pack -- X.Y.Z` | Build e `frodo-linux-X.Y.Z.zip` para a release e o extensions.gnome.org                 |
+| Comando                 | O que faz                                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `npm run build`         | `tools/build.sh`: compila `src/` para `dist/`, formata o JS, copia o resto e separa as logos em `.build/logos/` |
+| `npm run typecheck`     | `tsc` em modo strict no código e nos testes                                                                     |
+| `npm run lint`          | ESLint (typescript-eslint strict + stylistic e fronteiras das camadas)                                          |
+| `npm run format`        | Prettier                                                                                                        |
+| `npm test`              | Jasmine rodando no `gjs`, com todo `*.spec.ts` de `src/` e `tests/`                                             |
+| `npm run check`         | Tudo acima, menos o build                                                                                       |
+| `npm run smoke`         | Build e gnome-shell headless isolado: liga, desliga e religa a extensão                                         |
+| `npm run devkit`        | Build e gnome-shell aninhado numa janela para conferir ao vivo                                                  |
+| `npm run screenshots`   | Build e gnome-shell headless com dados de exemplo; grava `docs/*.png` e `docs/demo.gif`                         |
+| `npm run pack -- X.Y.Z` | Build, `frodo-linux-X.Y.Z.zip` (release e extensions.gnome.org) e `frodo-logos.zip` (só release)                |
 
-O zip do `npm run pack` é o pacote para enviar ao [extensions.gnome.org](https://extensions.gnome.org/upload/): leva só o que roda, com o schema em XML e sem o compilado.
+## Enviar ao extensions.gnome.org
+
+O `frodo-linux-X.Y.Z.zip` do `npm run pack` é o que se envia em [extensions.gnome.org/upload](https://extensions.gnome.org/upload/). Leva só o que roda, mais `LICENSE` e `CREDITS.md`. O `tools/pack.sh` recusa o que a [revisão](https://gjs.guide/extensions/review-guidelines/review-guidelines.html) recusaria: logo de terceiro, schema compilado, módulo só de tipos, linha com mais de 200 caracteres, falta de licença ou crédito, `disable()` sem o comentário do `unlock-dialog` e descrição que não declara a área de transferência.
+
+O que explicar ao revisor:
+
+- **Hook em shell** (`hooks/claude-session.sh`): quem executa é o Claude Code, o Codex ou o Gemini CLI, a cada evento da sessão, não a extensão. O usuário instala e remove por botão.
+- **Pasta de ícones do usuário** (`~/.local/share/frodo/icons/`): qualquer ícone posto ali troca o do pacote. As logos de marcas não vão no zip.
+- **Spotify Soloist:** opcional e só baixado do servidor do Spotify por clique em Instalar ou Atualizar.
+- **Rede:** cotas em `api.anthropic.com`, com a credencial que o Claude Code guarda neste computador (só leitura); GitHub, com o login do `gh` quando existe ou com o token que o usuário salvar; Spotify, depois de conectado; agendas das contas do GNOME; e capas de música. Sem telemetria.
 
 ## Imagens
 
@@ -75,6 +84,8 @@ src/
   **/<módulo>.const.ts    constantes do módulo (NOME_EM_MAIÚSCULA), ao lado dele
   **/<módulo>.types.ts    tipos e interfaces do módulo, ao lado dele
 tests/                    runner Jasmine (entry.js acha todo *.spec.ts), polyfills e fixtures
+tools/build.sh            build de dist/ e das logos em .build/logos/
+tools/pack.sh             zip da extensão e zip das logos, com as checagens do extensions.gnome.org
 tools/smoke.sh            gnome-shell headless isolado: liga, desliga e religa a extensão
 tools/devkit.sh           gnome-shell aninhado numa janela, isolado, para conferir ao vivo
 tools/screenshots/        imagens da doc: run.sh (headless com dados de exemplo), probe, servidor falso, player MPRIS e GIF

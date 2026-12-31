@@ -23,5 +23,9 @@ trap 'rm -rf "$TMP"' EXIT
 curl -fsSL -o "$TMP/$ZIP_NAME" "$URL" || fail "não consegui baixar $URL"
 gnome-extensions install --force "$TMP/$ZIP_NAME"
 [ -f "$DEST/schemas/gschemas.compiled" ] || glib-compile-schemas "$DEST/schemas"
+LOGOS="${XDG_DATA_HOME:-$HOME/.local/share}/frodo/icons"
+if ! { curl -fsSL -o "$TMP/frodo-logos.zip" "${URL%/*}/frodo-logos.zip" 2> /dev/null && mkdir -p "$LOGOS" && unzip -qo "$TMP/frodo-logos.zip" -d "$LOGOS"; }; then
+    printf 'frodo: não consegui instalar o pacote de logos; os ícones ficam genéricos\n' >&2
+fi
 gnome-extensions enable "$UUID" 2> /dev/null || true
 printf 'Frodo %s instalado. Saia e entre na sessão para carregar.\n' "$VERSION"

@@ -19,6 +19,7 @@ mkdir -p "$TMP/bin" "$TMP/rel/linux-v1.2.0" "$TMP/rel/linux-v1.1.0" "$TMP/rel/ma
 for version in 1.2.0 1.1.0; do
     (cd "$TMP/rel" && printf '{}' > metadata.json && zip -q "linux-v$version/frodo-linux-$version.zip" metadata.json)
 done
+(cd "$TMP/rel" && printf '<svg/>' > frodo-claude-symbolic.svg && zip -q linux-v1.2.0/frodo-logos.zip frodo-claude-symbolic.svg)
 cat > "$TMP/bin/gnome-extensions" << 'STUB'
 #!/bin/sh
 printf 'gnome-extensions %s\n' "$*" >> "$CALLS"
@@ -51,6 +52,12 @@ check "passa o zip mais novo ao gnome-extensions" "1" "$(grep -c '^gnome-extensi
 check "compila o schema que o zip não traz" "glib-compile-schemas $DEST/schemas" "$(grep '^glib-compile-schemas' "$TMP/calls")"
 check "liga a extensão" "1" "$(grep -c '^gnome-extensions enable frodo@matheusjurkovich.github.io$' "$TMP/calls")"
 check "avisa a versão instalada" "1" "$(grep -c 'Frodo 1.2.0 instalado' "$TMP/out")"
+check "põe as logos na pasta do usuário" "<svg/>" "$(cat "$TMP/data/frodo/icons/frodo-claude-symbolic.svg" 2> /dev/null)"
+
+printf '[%s]' "$(release linux-v1.1.0 frodo-linux-1.1.0.zip)" > "$TMP/releases.json"
+run_get
+check "release sem pacote de logos instala igual" "0" "$?"
+check "avisa que os ícones ficam genéricos" "1" "$(grep -c 'ícones ficam genéricos' "$TMP/err")"
 
 rm -rf "$DEST"
 printf '[%s]' "$(release macos-v0.3.0 frodo-macos-0.3.0.zip)" > "$TMP/releases.json"
