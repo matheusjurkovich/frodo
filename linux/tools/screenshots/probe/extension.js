@@ -1,5 +1,7 @@
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import Soup from 'gi://Soup?version=3.0';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 function find(test, actor = global.stage, mapped = true) {
@@ -14,8 +16,16 @@ function find(test, actor = global.stage, mapped = true) {
 const byClass = name => actor => actor.has_style_class_name?.(name);
 const byName = name => actor => actor.accessible_name === name || actor.accessible_name?.startsWith(`${name}, `);
 
+const newMessage = Soup.Message.new;
+const newFile = Gio.File.new_for_path;
+
 export default class Probe {
     enable() {
+        const fakeApi = GLib.getenv('FAKE_API');
+        const fakeMeminfo = GLib.getenv('FAKE_MEMINFO');
+        Soup.Message.new = (method, url) =>
+            newMessage.call(Soup.Message, method, url.replace(/^https:\/\/api\.anthropic\.com(?=\/)/, fakeApi));
+        Gio.File.new_for_path = path => newFile.call(Gio.File, path === '/proc/meminfo' ? fakeMeminfo : path);
         global.context.unsafe_mode = true;
         const pointer = global.stage
             .get_context()
@@ -62,6 +72,8 @@ export default class Probe {
     }
 
     disable() {
+        Soup.Message.new = newMessage;
+        Gio.File.new_for_path = newFile;
         delete globalThis.probe;
     }
 }
