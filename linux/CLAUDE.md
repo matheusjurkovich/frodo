@@ -7,8 +7,8 @@ Guia deste repositório para o Claude Code.
 Extensão do GNOME Shell 50 (Wayland) em TypeScript: uma dynamic island no topo da tela. Fechada, é a pílula (hora, bateria,
 RAM, mídia tocando, uso do Claude Code, Codex e Gemini CLI e atividades como gravação, reunião e música). Aberta, é a ilha com as abas
 Geral, Calendário, Áreas de trabalho, IA, Notificações, Desempenho, Mixer, GitHub e Spotify (Áreas, Mixer e Desempenho desligadas por padrão; com até 5 abas todas mostram o nome no cabeçalho, com mais só a selecionada), mais configurações e menu de energia. Roda dentro do `gnome-shell`, sem processo extra (exceção: o Spotify Soloist, player opcional da aba Spotify).
-Produto, abas e prioridade da pílula: `README.md` (desta pasta). Este diretório é a versão Linux do monorepo; o guia geral está
-em `../CLAUDE.md`.
+Produto, abas e prioridade da pílula: `README.md` (desta pasta); scripts, imagens, hook por dentro e fontes de dados:
+`CONTRIBUTING.md`. Este diretório é a versão Linux do monorepo; o guia geral está em `../CLAUDE.md`.
 
 ## Layout
 
@@ -242,7 +242,7 @@ Código do shell para consulta: `gresource extract /usr/lib/gnome-shell/libshell
   commitlint (`@commitlint/config-conventional`) no hook `commit-msg` do husky. O assunto não começa com
   maiúscula, nem com nome próprio (`fix: atalho Super+Z …`, não `fix: Super+Z …`). Merge usa a mensagem padrão do git.
 - Mudança grande começa por spec e plano em `docs/superpowers/` na raiz do repositório (`specs/` e `plans/`, prefixo de data).
-- Mudou comportamento visível ou estrutura: atualize `README.md` e este arquivo no mesmo commit, e o `README.md` da raiz quando
-  a mudança aparecer lá.
+- Mudou comportamento visível: atualize `README.md`. Mudou estrutura, script ou fonte de dados: atualize `CONTRIBUTING.md`. Nos
+  dois casos, atualize este arquivo no mesmo commit, e o `README.md` da raiz quando a mudança aparecer lá.
 - O hook `commit-msg` do husky vale para o repositório inteiro e roda o commitlint instalado em `linux/`: rode `npm ci` aqui
   uma vez, mesmo que vá mexer só em outra pasta.

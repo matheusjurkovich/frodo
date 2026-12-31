@@ -23,7 +23,7 @@ Guia do monorepo para o Claude Code. Cada plataforma tem o próprio guia; leia o
 - Workflow de CI filtra por `paths`: só roda quando a pasta da plataforma (ou o próprio workflow) muda.
 - Mudança grande começa por spec e plano em `docs/superpowers/`.
 - Visual segue o `DESIGN.md`: canvas, `linux/stylesheet.css` e macOS usam só os tokens dele. Valor novo entra primeiro lá; `linux/tools/design-tokens.test.sh` (no `npm run check`) recusa cor, fonte ou raio do CSS fora dele.
-- Mudou comportamento visível ou estrutura: atualize o `README.md` e o `CLAUDE.md` da plataforma, e o da raiz quando a mudança aparecer aqui.
+- Mudou comportamento visível ou estrutura: atualize o `README.md` e o `CLAUDE.md` da plataforma (no Linux, estrutura e scripts ficam no `linux/CONTRIBUTING.md`), e o da raiz quando a mudança aparecer aqui.
 
 ## Domínio
 
