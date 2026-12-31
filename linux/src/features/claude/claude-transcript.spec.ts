@@ -13,7 +13,7 @@ describe('transcrição', () => {
 
     it('nomeia modelos e janelas de contexto', () => {
         expect(modelFamily('claude-3-5-haiku-20241022')).toBe('Haiku');
-        expect(modelFamily('gpt-x')).toBe('Outro');
+        expect(modelFamily('gpt-x')).toBe('other');
         expect(modelDisplayName('claude-opus-5-5')).toBe('Opus 5.5');
         expect(modelDisplayName('claude-sonnet-4-5-20250929')).toBe('Sonnet 4.5');
         expect(modelDisplayName('claude-3-5-haiku-20241022')).toBe('Haiku 3.5');

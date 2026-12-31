@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {
     geminiMeters,
     geminiModels,
@@ -78,7 +79,7 @@ describe('gemini-usage', () => {
         expect(parseProjects(null)).toEqual([]);
         expect(projectName('nazgul', new Map())).toBe('nazgul');
         expect(projectName(hash, new Map([[hash, 'frodo']]))).toBe('frodo');
-        expect(projectName('b'.repeat(64), new Map())).toBe('outro');
+        expect(projectName('b'.repeat(64), new Map())).toBe('');
     });
 
     it('acha a meia-noite do Pacífico no horário de verão e no padrão', () => {
@@ -140,5 +141,17 @@ describe('gemini-usage', () => {
         expect(minute?.percent).toBe(20);
         expect([daily?.short, minute?.short]).toEqual(['Hoje', 'Minuto']);
         expect(geminiMeters(null)).toEqual([]);
+    });
+});
+
+describe('gemini meters per language', () => {
+    it('writes the daily and per minute notes in the current language', () => {
+        const resetsAt = new Date(2026, 9, 28, 4, 0).getTime();
+        const meters = inLanguage('en', () => geminiMeters({requests: 1200, limit: 1500, perMinute: 3, resetsAt}));
+        expect(meters.map(({label, short, note}) => [label, short, note])).toEqual([
+            ['Requests today (estimated)', 'Today', '1,200 of 1,500 · resets at 04:00'],
+            ['Requests per minute (estimated)', 'Minute', '3 of 60 in the last minute'],
+        ]);
+        expect(inLanguage('en', () => geminiModels.label(''))).toBe('Other');
     });
 });

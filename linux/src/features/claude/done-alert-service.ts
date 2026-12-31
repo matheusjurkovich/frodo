@@ -4,6 +4,7 @@ import type {ClaudeSessions} from './claude-sessions-service.js';
 import type {Unsubscribe} from '../../shared/emitter.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import type {Notifier} from './done-alert-service.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class DoneAlert {
     readonly #off: Unsubscribe;
@@ -15,7 +16,7 @@ export class DoneAlert {
             const next = sessions.sessions;
             const finished = finishedSessions(this.#previous, next);
             this.#previous = next;
-            if (settings.notifyDone) for (const state of finished) notifier.notify(state.provider, 'Pronto', doneMessage(state));
+            if (settings.notifyDone) for (const state of finished) notifier.notify(state.provider, t.ai.done, doneMessage(state));
         });
     }
 

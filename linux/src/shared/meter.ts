@@ -40,10 +40,10 @@ export function quotaNotices(
             states.set(id, next);
         } else if (LEVEL_RANK[next] > LEVEL_RANK[before]) {
             const shown = percentLabel(percent);
-            notices.push({provider, title: `Cota em ${shown}`, body: `${name}: ${shown} da cota de ${window}`});
+            notices.push({provider, title: t.meters.quotaAt(shown), body: t.meters.quotaUsed(name, shown, window)});
             states.set(id, next);
         } else if (next === 'ok' && before !== 'ok') {
-            notices.push({provider, title: 'Cota renovada', body: `${name}: cota de ${window} renovada`});
+            notices.push({provider, title: t.meters.quotaRenewed, body: t.meters.quotaRenewedOf(name, window)});
             states.set(id, 'ok');
         } else {
             states.set(id, before);

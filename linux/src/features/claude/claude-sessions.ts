@@ -13,9 +13,12 @@ import {
     CONTEXT_WARN_FRACTION,
     PENDING_FILE,
     SUMMARY_CHARS,
+    STEP_COMPACTING,
+    STEP_THINKING,
 } from './claude-sessions.const.js';
 import {isRecord, optionalString, parseJson, text as nonEmpty} from '../../shared/json.js';
 import type {HookEvent, SessionState, SessionStatus, ContextUsage, DiffStat, PendingRequest, Decision} from './claude-sessions.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function basename(path: string): string {
     return path.replace(/\/+$/, '').split('/').pop() ?? '';
@@ -55,6 +58,11 @@ export function stepFor(tool: string, input: Record<string, unknown>): string {
     return toolLabel(tool);
 }
 
+export function stepLabel(step: string): string {
+    if (step === STEP_THINKING) return t.ai.thinking;
+    return step === STEP_COMPACTING ? t.ai.compacting : step;
+}
+
 export function nextState(previous: SessionState | null, event: HookEvent, atMs: number): SessionState | null {
     const next = transition(previous, event, atMs);
     if (!next) return null;
@@ -78,7 +86,7 @@ function transition(previous: SessionState | null, event: HookEvent, atMs: numbe
         case 'SessionStart':
             return {...base, status: 'idle', tool: null, step: ''};
         case 'UserPromptSubmit':
-            return {...base, status: 'working', tool: null, step: 'Pensando'};
+            return {...base, status: 'working', tool: null, step: STEP_THINKING};
         case 'PreToolUse':
         case 'PostToolUse':
         case 'PostToolUseFailure':
@@ -91,7 +99,7 @@ function transition(previous: SessionState | null, event: HookEvent, atMs: numbe
                 return previous?.status === 'done' ? previous : {...base, ...rested, status: 'idle'};
             return previous ?? {...base, ...kept};
         case 'PreCompact':
-            return {...base, status: 'working', tool: null, step: 'Compactando contexto'};
+            return {...base, status: 'working', tool: null, step: STEP_COMPACTING};
         case 'Stop':
             return {...base, ...rested, status: 'done'};
         default:
@@ -109,7 +117,7 @@ export function finishedSessions(previous: readonly SessionState[], next: readon
 }
 
 export function doneMessage(state: SessionState): string {
-    return `${PROVIDER_NAMES[state.provider]} terminou em ${state.repo}`;
+    return t.ai.finishedIn(PROVIDER_NAMES[state.provider], state.repo);
 }
 
 export function countByStatus(states: readonly SessionState[], nowMs: number): Record<SessionStatus | 'all', number> {
@@ -122,27 +130,26 @@ export function sessionMeta(state: SessionState, stats: SessionStats | null, sta
     const parts: string[] = [];
     if (stats?.model) parts.push(modelDisplayName(stats.model));
     if (stats?.branch) parts.push(stats.branch);
-    if (status === 'idle') parts.push(`parada há ${formatSpan((nowMs - (stats?.lastAt ?? state.updatedAt)) / 1000)}`);
+    if (status === 'idle') parts.push(t.ai.idleFor(formatSpan((nowMs - (stats?.lastAt ?? state.updatedAt)) / 1000)));
     else if (stats) parts.push(formatSpan((nowMs - stats.startedAt) / 1000));
     return parts.join(' · ');
 }
 
 export function sessionStep(step: string, status: SessionStatus, pending: boolean): string {
     if (pending) return '';
-    return status === 'waiting' ? ['Responda no terminal', step].filter(Boolean).join(' · ') : step;
+    return status === 'waiting' ? [t.ai.answerInTerminal, stepLabel(step)].filter(Boolean).join(' · ') : stepLabel(step);
 }
 
 export function sessionsHint(provider: AiProvider | null, hooked: boolean): string {
-    if (!hooked) return 'Instale o hook em Configurações › IA para ver as sessões aqui.';
-    const open = provider === null ? 'no terminal um assistente com o hook instalado' : `o ${PROVIDER_NAMES[provider]} no terminal`;
-    return `Abra ${open} e a sessão aparece aqui.`;
+    if (!hooked) return t.ai.installHookToSee;
+    return provider === null ? t.ai.openAnyAssistant : t.ai.openAssistant(PROVIDER_NAMES[provider]);
 }
 
 export function contextUsage(contextTokens: number): ContextUsage | null {
     if (contextTokens <= 0) return null;
     const window = contextWindow(contextTokens);
     const fraction = Math.min(1, contextTokens / window);
-    return {fraction, warn: fraction >= CONTEXT_WARN_FRACTION, text: `${formatTokens(contextTokens)} de ${formatTokens(window)} tokens`};
+    return {fraction, warn: fraction >= CONTEXT_WARN_FRACTION, text: t.ai.contextTokens(formatTokens(contextTokens), formatTokens(window))};
 }
 
 export function parentPid(stat: string): number | null {

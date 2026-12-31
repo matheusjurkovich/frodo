@@ -14,7 +14,7 @@ class ProjectRow {
         for (const child of [this.#name, this.#bar.actor, this.#value]) this.actor.add_child(child);
     }
 
-    show({name, tokens, fraction}: Share, largest: number, fillClass: string): void {
+    show({label: name, tokens, fraction}: Share, largest: number, fillClass: string): void {
         this.#name.text = name;
         this.#bar.segments = [{fraction: largest > 0 ? tokens / largest : 0, styleClass: fillClass}];
         this.#value.text = `${formatTokens(tokens)} · ${percentLabel(fraction * 100)}`;

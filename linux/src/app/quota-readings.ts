@@ -1,7 +1,7 @@
 import {claudeMeters} from '../features/claude/claude-usage.js';
 import type {QuotaReading} from '../shared/meter.types.js';
-import {WINDOW_NAMES} from './quota-readings.const.js';
 import type {QuotaSources} from './quota-readings.types.js';
+import {t} from '../shared/i18n/i18n.js';
 
 export function quotaReadings({claude, codex, gemini, enabled, nowMs}: QuotaSources): QuotaReading[] {
     const readings: QuotaReading[] = [];
@@ -14,7 +14,7 @@ export function quotaReadings({claude, codex, gemini, enabled, nowMs}: QuotaSour
                     id: `claude:${claude.configDir}:${role}`,
                     provider: 'claude',
                     name: 'Claude',
-                    window: WINDOW_NAMES[role],
+                    window: t.meters.quotaPeriods[role],
                     percent: meter.percent,
                     level: meter.level,
                 });
@@ -27,7 +27,7 @@ export function quotaReadings({claude, codex, gemini, enabled, nowMs}: QuotaSour
                     id: `codex:${meter.key}`,
                     provider: 'codex',
                     name: 'Codex',
-                    window: WINDOW_NAMES[meter.key],
+                    window: t.meters.quotaPeriods[meter.key],
                     percent: meter.percent,
                     level: meter.level,
                 });
@@ -38,7 +38,7 @@ export function quotaReadings({claude, codex, gemini, enabled, nowMs}: QuotaSour
                     id: 'gemini:daily',
                     provider: 'gemini',
                     name: 'Gemini',
-                    window: 'dia',
+                    window: t.meters.quotaPeriods.daily,
                     percent: meter.percent,
                     level: meter.level,
                 });

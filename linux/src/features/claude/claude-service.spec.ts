@@ -3,8 +3,7 @@ import GLib from 'gi://GLib';
 import {ClaudeService} from './claude-service.js';
 import {PROFILE_URL, USAGE_URL} from './claude-client.const.js';
 import type {HttpRequest, HttpResponse} from './claude-client.types.js';
-import {STALE_USAGE_MESSAGE} from './claude-usage.const.js';
-import {createSettings, removeDirs, tmpDir, waitFor, writeFile} from '../../../tests/fixtures.js';
+import {createSettings, inLanguage, removeDirs, tmpDir, waitFor, writeFile} from '../../../tests/fixtures.js';
 
 const USAGE = {five_hour: {utilization: 42}, seven_day: {utilization: 7}};
 const PROFILE = {
@@ -138,12 +137,26 @@ describe('ClaudeService', () => {
         answer('a', ok());
         const claude = await start(fresh, expired);
         expect(claude.profiles[1]?.status).toBe('error');
-        expect(claude.profiles[1]?.error).toBe(STALE_USAGE_MESSAGE);
+        expect(claude.profiles[1]?.error).toBe('Uso desatualizado. Abra o Claude Code para atualizar.');
         signIn(fresh, 'a', Date.now() - 1000);
         await claude.refresh(true);
         expect(claude.profiles[0]?.status).toBe('ok');
-        expect(claude.profiles[0]?.error).toBe(STALE_USAGE_MESSAGE);
+        expect(claude.profiles[0]?.error).toBe('Uso desatualizado. Abra o Claude Code para atualizar.');
         expect(claude.profiles[0]?.windows.length).toBe(2);
+    });
+
+    it('shows an existing error and account in the new language', async () => {
+        const signedIn = tmpDir(dirs);
+        signIn(signedIn, 'a');
+        answer('a', ok());
+        const claude = await start(tmpDir(dirs), signedIn);
+        const error = (): string | null | undefined => claude.profiles[0]?.error;
+        const subtitle = (): string | null | undefined => claude.profiles[1]?.subtitle;
+        expect([error(), subtitle()]).toEqual(['Sem login do Claude Code neste perfil.', 'Ana · Claude · ativo']);
+        expect(inLanguage('en', () => [error(), subtitle()])).toEqual([
+            'This profile is not signed in to Claude Code.',
+            'Ana · Claude · active',
+        ]);
     });
 
     it('não repete a leitura em menos de um minuto sem forçar', async () => {

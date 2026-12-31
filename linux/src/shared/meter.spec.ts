@@ -58,6 +58,14 @@ describe('avisos de cota', () => {
         expect(states.get('claude:/c:session')).toBe('warn');
     });
 
+    it('writes the whole notice in the current language', () => {
+        const high = (): string[] =>
+            quotaNotices(new Map([['claude:/c:session', 'ok']]), [claude(92)]).notices.flatMap(n => [n.title, n.body]);
+        expect(inLanguage('en', high)).toEqual(['Quota at 92%', 'Claude: 92% of the 5 h quota']);
+        const renewed = quotaNotices(new Map([['claude:/c:session', 'crit']]), [claude(2)]);
+        expect(renewed.notices[0]?.body).toBe('Claude: cota de 5 h renovada');
+    });
+
     it('subir para aviso avisa uma vez, com o número real', () => {
         const first = quotaNotices(new Map([['claude:/c:session', 'ok']]), [claude(82)]);
         expect(first.notices).toEqual([{provider: 'claude', title: 'Cota em 82%', body: 'Claude: 82% da cota de 5 h'}]);

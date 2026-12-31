@@ -1,3 +1,5 @@
+import {STEP_COMPACTING, STEP_THINKING} from './claude-sessions.const.js';
+import {inLanguage} from '../../../tests/fixtures.js';
 import {
     contextUsage,
     countByStatus,
@@ -17,6 +19,7 @@ import {
     sessionStep,
     sessionsHint,
     stepFor,
+    stepLabel,
     toolLabel,
 } from './claude-sessions.js';
 import type {SessionStats} from './claude-index.types.js';
@@ -81,7 +84,9 @@ describe('sessões do Claude', () => {
         ];
         for (const [label, previous, name, extra, expected] of cases) {
             const state = nextState(previous, event(name, extra), at + 1000);
-            expect([state?.status, state?.tool, state?.step]).withContext(label).toEqual(expected);
+            expect([state?.status, state?.tool, stepLabel(state?.step ?? '')])
+                .withContext(label)
+                .toEqual(expected);
         }
         expect(nextState(done, event('Notification', {notification_type: 'idle_prompt'}), at + 60e3)?.updatedAt).toBe(at);
     });
@@ -375,5 +380,24 @@ describe('sessões que terminaram', () => {
 
     it('doneMessage usa o nome do provedor e o repo', () => {
         expect(doneMessage(stateOf('a', 'done'))).toBe('Claude terminou em frodo');
+    });
+});
+
+describe('session texts per language', () => {
+    it('translates the steps frodo writes but never a tool step', () => {
+        expect(inLanguage('en', () => stepLabel(STEP_THINKING))).toBe('Thinking');
+        expect(stepLabel(STEP_COMPACTING)).toBe('Compactando contexto');
+        expect(inLanguage('en', () => stepLabel('Bash npm test'))).toBe('Bash npm test');
+    });
+
+    it('writes the row of a session in the current language', () => {
+        const state = nextState(null, event('UserPromptSubmit'), at);
+        if (!state) throw new Error('no state');
+        expect(inLanguage('en', () => doneMessage(state))).toBe('Claude finished in loja-api');
+        expect(inLanguage('en', () => sessionStep(STEP_THINKING, 'working', false))).toBe('Thinking');
+        expect(inLanguage('en', () => sessionStep('Bash npm test', 'waiting', false))).toBe('Answer in the terminal · Bash npm test');
+        expect(inLanguage('en', () => sessionMeta(state, null, 'idle', at + 4 * 60e3))).toBe('idle for 4 min');
+        expect(inLanguage('en', () => sessionsHint('codex', true))).toBe('Open Codex in the terminal and the session shows up here.');
+        expect(inLanguage('en', () => contextUsage(150_000)?.text)).toBe('150K of 200K tokens');
     });
 });

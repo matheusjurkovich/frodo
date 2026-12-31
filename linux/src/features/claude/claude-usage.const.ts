@@ -14,5 +14,3 @@ export const CRIT_UTILIZATION = 90;
 export const WARN_UTILIZATION = 75;
 export const PROJECTION_WARN_UTILIZATION = 75;
 export const MIN_ELAPSED_FRACTION = 0.05;
-export const STALE_USAGE_MESSAGE = 'Uso desatualizado. Abra o Claude Code para atualizar.';
-export const SHORT_LABELS: Partial<Record<WindowRole, string>> = {session: '5 h', weekly: 'Semana'};

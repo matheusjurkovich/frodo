@@ -6,6 +6,7 @@ import {meterLevel, resetNote} from '../../shared/meter.js';
 import type {Meter} from '../../shared/meter.types.js';
 import {DAY_DIR_SLACK_MS, FAMILIES} from './codex-usage.const.js';
 import type {CodexLine, RateWindow, CodexLimits, CodexRollout, Mutable, CodexSession, Json} from './codex-usage.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export function parseCodexLine(line: string): CodexLine | null {
     const data = parseJson(line);
@@ -156,27 +157,26 @@ function codexFamily(model: string): string {
 }
 
 function codexLabel(model: string): string {
-    if (!model.toLowerCase().startsWith('gpt-')) return model || 'Outro';
+    if (!model.toLowerCase().startsWith('gpt-')) return model || t.ai.otherModel;
     const [version = '', ...rest] = model.slice(4).split('-');
     return [`GPT-${version}`, ...rest.map(capitalize)].join(' ');
 }
 
 export const codexModels: ModelGroups = {order: FAMILIES, family: codexFamily, label: codexLabel};
 
-function windowName(minutes: number): string {
-    if (minutes > 0 && minutes % (7 * 24 * 60) === 0) return 'Semana';
-    if (minutes > 0 && minutes % (24 * 60) === 0) return `${minutes / (24 * 60)} dias`;
-    if (minutes > 0 && minutes % 60 === 0) return `Janela de ${minutes / 60} h`;
-    return `Janela de ${minutes} min`;
+function windowNames(minutes: number): {label: string; short: string} {
+    const same = (name: string): {label: string; short: string} => ({label: name, short: name});
+    if (minutes > 0 && minutes % (7 * 24 * 60) === 0) return same(t.meters.week);
+    if (minutes > 0 && minutes % (24 * 60) === 0) return same(t.meters.daysWindow(minutes / (24 * 60)));
+    const span = minutes > 0 && minutes % 60 === 0 ? t.format.hours(minutes / 60) : t.format.minutes(minutes);
+    return {label: t.meters.window(span), short: span};
 }
 
 function windowMeter(key: string, window: RateWindow, nowMs: number): Meter {
-    const label = windowName(window.windowMinutes);
     const percent = window.resetsAt <= nowMs ? 0 : window.usedPercent;
     return {
         key,
-        label,
-        short: label.replace('Janela de ', ''),
+        ...windowNames(window.windowMinutes),
         percent,
         level: meterLevel(percent),
         note: resetNote(window.resetsAt, nowMs),

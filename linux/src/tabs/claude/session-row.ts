@@ -2,7 +2,7 @@ import Clutter from 'gi://Clutter';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 import type {SessionStats} from '../../features/claude/claude-index.types.js';
-import {contextUsage, sessionMeta, sessionStep, toolLabel} from '../../features/claude/claude-sessions.js';
+import {contextUsage, sessionMeta, sessionStep, stepLabel, toolLabel} from '../../features/claude/claude-sessions.js';
 import type {DiffStat, PendingRequest, SessionState, SessionStatus} from '../../features/claude/claude-sessions.types.js';
 import {formatTokens, percentLabel} from '../../shared/format.js';
 import type {Disposer} from '../../shared/disposables.types.js';
@@ -233,7 +233,7 @@ export class SessionRow implements Component {
         this.#facts.visible = this.#tokensField.visible || this.#filesField.visible || this.#toolField.visible;
         this.#tool.text = toolLabel(state.tool ?? '');
         this.#last.visible = state.step !== '' && pending === null;
-        this.#last.text = state.step;
+        this.#last.text = stepLabel(state.step);
 
         const found = canFocus();
         setButtonText(this.#open, found ? 'Abrir no terminal' : 'Janela não encontrada');

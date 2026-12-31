@@ -1,3 +1,4 @@
+import {inLanguage} from '../../../tests/fixtures.js';
 import {codexModels, codexMeters, dayDirEnded, latestLimits, parseCodexLine, planLabel, readRollout, RolloutParser} from './codex-usage.js';
 
 const at = (minute: number): string => new Date(2026, 9, 27, 10, minute).toISOString();
@@ -175,5 +176,27 @@ describe('codex-usage', () => {
         expect(dayDirEnded(['2026', '10', '28'], since)).toBeFalse();
         expect(dayDirEnded(['x'], since)).toBeFalse();
         expect(dayDirEnded(['2026', 'x'], since)).toBeFalse();
+    });
+});
+
+describe('codex meters per language', () => {
+    it('names each window by its length', () => {
+        const now = Date.UTC(2026, 9, 28, 12);
+        const names = (minutes: number): string[] => {
+            const primary = {usedPercent: 1, windowMinutes: minutes, resetsAt: now + 1};
+            return codexMeters({plan: null, primary, secondary: null, at: now}, now).flatMap(({label, short}) => [label, short]);
+        };
+        expect([300, 90, 10080, 4320].map(names)).toEqual([
+            ['Janela de 5 h', '5 h'],
+            ['Janela de 90 min', '90 min'],
+            ['Semana', 'Semana'],
+            ['3 dias', '3 dias'],
+        ]);
+        expect(inLanguage('en', () => [300, 90, 10080, 4320].map(names))).toEqual([
+            ['5 h window', '5 h'],
+            ['90 min window', '90 min'],
+            ['Week', 'Week'],
+            ['3 days', '3 days'],
+        ]);
     });
 });
