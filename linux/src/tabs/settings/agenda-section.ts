@@ -5,10 +5,11 @@ import {spawn} from '../../shared/shell-internals.js';
 import {textButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label} from '../../shared/ui/layout.js';
-import {Bindings, group, line} from './settings-rows.js';
+import {Bindings, group, line, numberOptions} from './settings-rows.js';
 import type {SettingsSection} from './settings-rows.types.js';
-import {NOTICES} from './agenda-section.const.js';
 import type {AgendaSectionDependencies} from './agenda-section.types.js';
+import {t} from '../../shared/i18n/i18n.js';
+import {MEETING_NOTICE_MINUTES} from '../../settings/schema-values.const.js';
 
 export class AgendaSection implements SettingsSection {
     readonly actor = column('frodo-settings-section');
@@ -17,9 +18,9 @@ export class AgendaSection implements SettingsSection {
     constructor(deps: AgendaSectionDependencies) {
         const bindings = new Bindings(this.#disposables, deps.settings);
         const google = line(
-            label('Google Agenda', 'frodo-settings-text frodo-settings-line-strong'),
-            'Pelas Contas Online do GNOME',
-            textButton('Abrir Contas Online', () => {
+            label(t.settings.agenda.googleCalendar, 'frodo-settings-text frodo-settings-line-strong'),
+            t.settings.agenda.onlineAccounts,
+            textButton(t.settings.agenda.openOnlineAccounts, () => {
                 deps.close();
                 spawn(['gnome-control-center', 'online-accounts']);
             }),
@@ -34,13 +35,18 @@ export class AgendaSection implements SettingsSection {
             }),
             0,
         );
-        this.actor.add_child(group('Conta', [google]));
+        this.actor.add_child(group(t.settings.account, [google]));
         this.actor.add_child(
-            group('Reuniões', [
+            group(t.settings.agenda.meetings, [
                 line(
-                    'Avisar na pílula antes da reunião',
-                    'Mostra o título e o botão Entrar',
-                    bindings.numbers(NOTICES, 'meetingNoticeMinutes').actor,
+                    t.settings.agenda.notice,
+                    t.settings.agenda.noticeHint,
+                    bindings.numbers(
+                        numberOptions(MEETING_NOTICE_MINUTES, minutes =>
+                            minutes === 0 ? t.settings.agenda.noNotice : t.format.minutes(minutes),
+                        ),
+                        'meetingNoticeMinutes',
+                    ).actor,
                 ),
             ]),
         );

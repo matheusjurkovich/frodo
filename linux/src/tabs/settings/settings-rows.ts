@@ -23,6 +23,7 @@ import type {
     StringProperty,
     Watch,
 } from './settings-rows.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export function line(title: string | St.Widget, subtitle: string | St.Widget | null, ...controls: Clutter.Actor[]): St.BoxLayout {
     const item = row('frodo-settings-line');
@@ -65,6 +66,14 @@ export function itemWrap(styleClass: string): Wrap {
     });
     wrap.actor.connect('notify::mapped', reflow);
     return wrap;
+}
+
+export function options<T extends string>(ids: readonly T[], names: Readonly<Record<T, string>>): {id: T; label: string}[] {
+    return ids.map(id => ({id, label: names[id]}));
+}
+
+export function numberOptions(ids: readonly number[], name: (id: number) => string): NumberOption[] {
+    return ids.map(id => ({id, label: name(id)}));
 }
 
 export function named<T extends St.Entry>(entry: T, name: string): T {
@@ -150,12 +159,12 @@ export class Bindings {
     }
 
     segmented<T extends string>(
-        options: readonly {id: T; label: string}[],
+        choices: readonly {id: T; label: string}[],
         read: () => T,
         write: (value: T) => void,
         watch: Watch,
     ): Segmented<T> {
-        const segmented = this.#disposables.own(new Segmented(options, read(), ''));
+        const segmented = this.#disposables.own(new Segmented(choices, read(), ''));
         segmented.on('changed', write);
         this.add(() => {
             segmented.selected = read();
@@ -163,10 +172,10 @@ export class Bindings {
         return segmented;
     }
 
-    choice<P extends StringProperty>(options: readonly {id: SettingsValues[P]; label: string}[], property: P): St.Widget {
+    choice<P extends StringProperty>(choices: readonly {id: SettingsValues[P]; label: string}[], property: P): St.Widget {
         const values: SettingsValues = this.#settings;
         return this.segmented(
-            options,
+            choices,
             () => values[property],
             value => {
                 values[property] = value;
@@ -175,9 +184,9 @@ export class Bindings {
         ).actor;
     }
 
-    numbers(options: readonly NumberOption[], property: NumberProperty): Segmented<string> {
+    numbers(choices: readonly NumberOption[], property: NumberProperty): Segmented<string> {
         return this.segmented(
-            options.map(({id, label: text}) => ({id: String(id), label: text})),
+            choices.map(({id, label: text}) => ({id: String(id), label: text})),
             () => String(this.#settings[property]),
             value => {
                 this.#settings[property] = Number(value);
@@ -186,22 +195,22 @@ export class Bindings {
         );
     }
 
-    stepperLine(title: string, range: Range, unit: string, property: NumberProperty): St.BoxLayout {
+    stepperLine(title: string, range: Range, format: (value: number) => string, property: NumberProperty): St.BoxLayout {
         const settings = this.#settings;
         const value = label('', 'frodo-stepper-value');
         const step = (delta: number) => (): void => {
             const next = clamp(settings[property] + delta, range.min, range.max);
             if (next !== settings[property]) settings[property] = next;
         };
-        const minus = iconButton(frodoIcon('minus'), `Diminuir: ${title}`, step(-1), 'control', 32);
-        const plus = iconButton(frodoIcon('plus'), `Aumentar: ${title}`, step(1), 'control', 32);
+        const minus = iconButton(frodoIcon('minus'), t.settings.decrease(title), step(-1), 'control', 32);
+        const plus = iconButton(frodoIcon('plus'), t.settings.increase(title), step(1), 'control', 32);
         const stepper = new St.BoxLayout({style_class: 'frodo-stepper', y_align: Clutter.ActorAlign.CENTER});
         stepper.add_child(minus);
         stepper.add_child(value);
         stepper.add_child(plus);
         this.add(() => {
             const current = settings[property];
-            value.text = `${current} ${unit}`;
+            value.text = format(current);
             minus.reactive = current > range.min;
             plus.reactive = current < range.max;
         }, [accessors[property].key]);

@@ -1,27 +1,38 @@
 import Clutter from 'gi://Clutter';
 import St from 'gi://St';
 import {initials, isRepoName} from '../../features/github/github.js';
-import {plural} from '../../shared/i18n/plural.js';
 import {Disposables} from '../../shared/disposables.js';
 import {iconButton, textButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import {confirmRow} from './confirm-row.js';
 import {keepFocus} from './keep-focus.js';
-import {
-    ACCOUNT_TEXT,
-    ACCOUNT_TONE,
-    ALERT_ROWS,
-    AUTH_HINTS,
-    AUTH_OPTIONS,
-    DISCONNECT_QUESTION,
-    POLL_OPTIONS,
-    SCOPE_OPTIONS,
-    SIGNED_OUT_TEXT,
-} from './github-section.const.js';
+import {ACCOUNT_TONE} from './github-section.const.js';
 import type {GitHubSectionDependencies} from './github-section.types.js';
-import {Bindings, fieldError, group, itemWrap, line, named} from './settings-rows.js';
+import {Bindings, fieldError, group, itemWrap, line, named, numberOptions, options} from './settings-rows.js';
 import type {SettingsSection} from './settings-rows.types.js';
+import {t} from '../../shared/i18n/i18n.js';
+import type {GitHubStatus} from '../../features/github/github-service.types.js';
+import type {GitHubAuthMode} from '../../settings/schema-values.types.js';
+import {GITHUB_ALERT_KINDS, GITHUB_AUTH_MODES, GITHUB_POLL_MINUTES, GITHUB_SCOPES} from '../../settings/schema-values.const.js';
+
+function accountText(status: GitHubStatus, auth: GitHubAuthMode): string {
+    switch (status) {
+        case 'signed-out':
+            return t.settings.github.signedOut[auth];
+        case 'disabled':
+            return t.settings.github.notConnected;
+        case 'loading':
+            return t.settings.github.connecting;
+        case 'bad-token':
+            return t.settings.github.badToken;
+        case 'no-repos':
+        case 'ok':
+        case 'offline':
+        case 'error':
+            return t.settings.github.connected;
+    }
+}
 
 export class GitHubSection implements SettingsSection {
     readonly actor = column('frodo-settings-section');
@@ -39,13 +50,13 @@ export class GitHubSection implements SettingsSection {
     readonly #tokenBox = column('frodo-github-repo-box');
     readonly #token = named(
         new St.PasswordEntry({style_class: 'frodo-entry', hint_text: 'github_pat_…', can_focus: true, x_expand: true}),
-        'Token de acesso do GitHub',
+        t.settings.github.tokenName,
     );
     readonly #scopeHint = wrappedLabel('', 'frodo-settings-subtitle');
     readonly #chips = itemWrap('frodo-github-repo-chips');
     readonly #repoEntry = named(
-        new St.Entry({style_class: 'frodo-entry', hint_text: 'dono/repositório', can_focus: true, x_expand: true}),
-        'Repositório para acompanhar',
+        new St.Entry({style_class: 'frodo-entry', hint_text: t.settings.github.repoPlaceholder, can_focus: true, x_expand: true}),
+        t.settings.github.repoName,
     );
     #removes: St.Button[] = [];
 
@@ -58,14 +69,14 @@ export class GitHubSection implements SettingsSection {
                 deps.grabKeyboard(entry.clutter_text);
             });
 
-        this.#connect = textButton('Conectar', () => {
+        this.#connect = textButton(t.settings.connect, () => {
             if (settings.githubEnabled) void github.refresh();
             else github.connect();
         });
-        this.#disconnect = textButton('Desconectar', () => {
+        this.#disconnect = textButton(t.settings.disconnect, () => {
             this.#disconnectAsk.visible = !this.#disconnectAsk.visible;
         });
-        this.#disconnectAsk = confirmRow(this.#disconnectQuestion, 'Desconectar', () => {
+        this.#disconnectAsk = confirmRow(this.#disconnectQuestion, t.settings.disconnect, () => {
             void github.disconnect();
         });
         const accountLine = line(this.#account, this.#accountSub, this.#connect, this.#disconnect);
@@ -81,22 +92,26 @@ export class GitHubSection implements SettingsSection {
                     this.#token.text = '';
                 },
                 () => {
-                    tokenError.show('Não deu para salvar no chaveiro do GNOME. Desbloqueie o chaveiro e tente de novo.');
+                    tokenError.show(t.settings.github.keyringFailed);
                 },
             );
         };
         this.#token.clutter_text.connect('activate', saveToken);
         const tokenRow = row('frodo-github-token');
         tokenRow.add_child(this.#token);
-        tokenRow.add_child(textButton('Salvar no chaveiro', saveToken, 'primary'));
+        tokenRow.add_child(textButton(t.settings.github.saveToKeyring, saveToken, 'primary'));
         this.#tokenBox.add_child(tokenRow);
         this.#tokenBox.add_child(tokenError.actor);
 
         this.actor.add_child(
-            group('Conta', [
+            group(t.settings.account, [
                 accountLine,
                 this.#disconnectAsk,
-                line('Como conecta', this.#authHint, bindings.choice(AUTH_OPTIONS, 'githubAuth')),
+                line(
+                    t.settings.github.howItConnects,
+                    this.#authHint,
+                    bindings.choice(options(GITHUB_AUTH_MODES, t.settings.github.authModes), 'githubAuth'),
+                ),
                 this.#tokenBox,
             ]),
         );
@@ -105,7 +120,7 @@ export class GitHubSection implements SettingsSection {
         const addRepo = (): void => {
             const name = this.#repoEntry.text.trim();
             if (!isRepoName(name)) {
-                repoError.show('Use o formato dono/repositório.');
+                repoError.show(t.settings.github.repoFormat);
                 return;
             }
             this.#repoEntry.text = '';
@@ -114,25 +129,34 @@ export class GitHubSection implements SettingsSection {
         this.#repoEntry.clutter_text.connect('activate', addRepo);
         const add = row('frodo-github-repo-add');
         add.add_child(this.#repoEntry);
-        add.add_child(textButton('Adicionar', addRepo));
+        add.add_child(textButton(t.settings.add, addRepo));
         this.#repoBox.add_child(this.#chips.actor);
         this.#repoBox.add_child(add);
         this.#repoBox.add_child(repoError.actor);
         this.actor.add_child(
-            group('Repositórios', [
-                line('Acompanhar', this.#scopeHint, bindings.choice(SCOPE_OPTIONS, 'githubScope')),
+            group(t.settings.github.repositories, [
+                line(
+                    t.settings.github.follow,
+                    this.#scopeHint,
+                    bindings.choice(options(GITHUB_SCOPES, t.settings.github.scopes), 'githubScope'),
+                ),
                 this.#repoBox,
-                line('Verificar a cada', null, bindings.numbers(POLL_OPTIONS, 'githubPollMinutes').actor),
+                line(
+                    t.settings.github.checkEvery,
+                    null,
+                    bindings.numbers(numberOptions(GITHUB_POLL_MINUTES, t.format.minutes), 'githubPollMinutes').actor,
+                ),
             ]),
         );
 
         this.actor.add_child(
             group(
-                'Alertar quando',
-                ALERT_ROWS.map(({id, label: text, sub}) =>
-                    line(
+                t.settings.github.alertWhen,
+                GITHUB_ALERT_KINDS.map(id => {
+                    const {label: text, hint} = t.settings.github.alerts[id];
+                    return line(
                         text,
-                        sub,
+                        hint,
                         bindings.switch(
                             text,
                             () => settings.githubAlerts.includes(id),
@@ -143,20 +167,16 @@ export class GitHubSection implements SettingsSection {
                             },
                             ['github-alerts'],
                         ),
-                    ),
-                ),
+                    );
+                }),
             ),
         );
 
         this.actor.add_child(
-            group('Onde avisar', [
-                bindings.toggleLine(
-                    'Mostrar na pílula',
-                    'Quando um alerta novo chega, a pílula mostra o PR por alguns segundos',
-                    'githubPill',
-                ),
-                bindings.toggleLine('Mandar para Notificações', 'Fica na aba Notificações até você abrir o PR', 'githubNotify'),
-                bindings.toggleLine('Contador na aba', 'Número de alertas ao lado do ícone do GitHub no cabeçalho', 'githubBadge'),
+            group(t.settings.github.whereToAlert, [
+                bindings.toggleLine(t.settings.github.onPill, t.settings.github.onPillHint, 'githubPill'),
+                bindings.toggleLine(t.settings.github.onNotifications, t.settings.github.onNotificationsHint, 'githubNotify'),
+                bindings.toggleLine(t.settings.github.badge, t.settings.github.badgeHint, 'githubBadge'),
             ]),
         );
 
@@ -177,16 +197,16 @@ export class GitHubSection implements SettingsSection {
 
     #sync(): void {
         const {settings} = this.#deps;
-        this.#authHint.text = AUTH_HINTS[settings.githubAuth];
-        this.#disconnectQuestion.text = DISCONNECT_QUESTION[settings.githubAuth];
+        this.#authHint.text = t.settings.github.authHints[settings.githubAuth];
+        this.#disconnectQuestion.text = t.settings.github.disconnectQuestion[settings.githubAuth];
         this.#tokenBox.visible = settings.githubAuth === 'token';
         const listed = settings.githubScope === 'list';
         const chosen = settings.githubRepos.length;
         this.#scopeHint.text = !listed
-            ? 'PRs que você abriu e revisões pedidas a você, em qualquer repositório'
+            ? t.settings.github.allHint
             : chosen === 0
-              ? 'Nenhum repositório escolhido'
-              : plural(chosen, 'repositório escolhido', 'repositórios escolhidos');
+              ? t.settings.github.noneChosen
+              : t.settings.github.chosen(chosen);
         this.#repoBox.visible = listed;
         this.#syncRepos();
         this.#syncAccount();
@@ -201,7 +221,7 @@ export class GitHubSection implements SettingsSection {
             chip.add_child(label(name, 'frodo-mono frodo-github-repo-name'));
             const remove = iconButton(
                 frodoIcon('close'),
-                `Parar de acompanhar ${name}`,
+                t.settings.github.stopFollowing(name),
                 () => {
                     settings.githubRepos = settings.githubRepos.filter(other => other !== name);
                 },
@@ -224,7 +244,7 @@ export class GitHubSection implements SettingsSection {
         this.#connect.visible = !connected;
         this.#disconnect.visible = connected;
         if (!connected) this.#disconnectAsk.visible = false;
-        this.#accountSub.text = status === 'signed-out' ? SIGNED_OUT_TEXT[settings.githubAuth] : ACCOUNT_TEXT[status];
+        this.#accountSub.text = accountText(status, settings.githubAuth);
         this.#accountSub.style_class = `frodo-settings-subtitle ${ACCOUNT_TONE[status] ?? ''}`;
     }
 

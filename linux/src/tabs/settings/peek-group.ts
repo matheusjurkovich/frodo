@@ -5,8 +5,9 @@ import {formatClock} from '../../shared/format.js';
 import {nextPeek} from '../../shared/peek.js';
 import {wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
-import {PEEK_EVERY, PEEK_FOR} from './pill-section.const.js';
-import {Bindings, group, line} from './settings-rows.js';
+import {Bindings, group, line, numberOptions} from './settings-rows.js';
+import {t} from '../../shared/i18n/i18n.js';
+import {PEEK_EVERY_MINUTES, PEEK_SECONDS} from '../../settings/schema-values.const.js';
 
 export class PeekGroup implements Component {
     readonly actor: St.BoxLayout;
@@ -16,16 +17,12 @@ export class PeekGroup implements Component {
     constructor(settings: FrodoSettings) {
         this.#settings = settings;
         const bindings = new Bindings(this.#disposables, settings);
-        const every = bindings.numbers(PEEK_EVERY, 'peekEveryMinutes');
-        const lasts = bindings.numbers(PEEK_FOR, 'peekSeconds');
-        this.actor = group('Tela cheia', [
-            bindings.toggleLine(
-                'Mostrar a hora de tempos em tempos',
-                'Em tela cheia a pílula some. Ligado, ela volta por alguns segundos só com o relógio.',
-                'peekClock',
-            ),
-            line('A cada', null, every.actor),
-            line('Fica visível por', null, lasts.actor),
+        const every = bindings.numbers(numberOptions(PEEK_EVERY_MINUTES, t.format.minutes), 'peekEveryMinutes');
+        const lasts = bindings.numbers(numberOptions(PEEK_SECONDS, t.format.seconds), 'peekSeconds');
+        this.actor = group(t.settings.pill.fullScreen, [
+            bindings.toggleLine(t.settings.pill.peek, t.settings.pill.peekHint, 'peekClock'),
+            line(t.settings.pill.peekEvery, null, every.actor),
+            line(t.settings.pill.peekFor, null, lasts.actor),
         ]);
         const hint = wrappedLabel('', 'frodo-settings-hint');
         this.actor.add_child(hint);
@@ -33,7 +30,7 @@ export class PeekGroup implements Component {
             const on = settings.peekClock;
             for (const control of [every, lasts]) control.enabled = on;
             if (!this.actor.mapped) return;
-            hint.text = on ? this.#nextText() : 'Desligado: em tela cheia a pílula fica escondida.';
+            hint.text = on ? this.#nextText() : t.settings.pill.peekOff;
         };
         bindings.add(refresh, ['peek-clock', 'peek-every-minutes', 'peek-seconds']);
         this.#disposables.signal(this.actor, this.actor.connect('notify::mapped', refresh));
@@ -42,7 +39,7 @@ export class PeekGroup implements Component {
     #nextText(): string {
         const settings = this.#settings;
         const next = formatClock(nextPeek(new Date(), settings.peekEveryMinutes));
-        return `Próxima vez às ${next}, por ${settings.peekSeconds} s. Passar o mouse na pílula abre a ilha.`;
+        return t.settings.pill.nextPeek(next, t.format.seconds(settings.peekSeconds));
     }
 
     destroy(): void {

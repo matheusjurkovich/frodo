@@ -11,6 +11,7 @@ import {orderCells, ReorderableList} from './reorderable-list.js';
 import {line} from './settings-rows.js';
 import type {SettingsSection} from './settings-rows.types.js';
 import type {TabsSectionDependencies} from './tabs-section.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class TabsSection implements SettingsSection {
     readonly actor = column('frodo-settings-section');
@@ -24,14 +25,9 @@ export class TabsSection implements SettingsSection {
         this.#settings = deps.settings;
         this.#order = this.#disposables.own(new ReorderableList<TabId>(deps.overlay, 'y'));
         const section = column('frodo-settings-group');
-        section.add_child(label('Abas visíveis', 'frodo-settings-group-title'));
+        section.add_child(label(t.settings.tabs.visible, 'frodo-settings-group-title'));
         section.add_child(this.#list);
-        section.add_child(
-            wrappedLabel(
-                'Arraste para mudar a ordem das abas na ilha. Pelo teclado, foque a alça e use ↑ ↓. Com a aba IA escondida, o atalho dela abre a primeira aba visível.',
-                'frodo-settings-hint',
-            ),
-        );
+        section.add_child(wrappedLabel(t.settings.tabs.hint, 'frodo-settings-hint'));
         this.actor.add_child(section);
         this.#disposables.add(
             deps.settings.onChanged('tab-order', () => {
@@ -55,9 +51,9 @@ export class TabsSection implements SettingsSection {
         const order = settings.tabOrder;
         this.#order.render({
             ids: order,
-            handleName: id => `Reordenar a aba ${tabLabel(id)}: arraste ou use as setas`,
+            handleName: id => t.settings.tabs.reorder(tabLabel(id)),
             item: (id, index, handle) => {
-                const toggle = this.#order.own(new Switch(`Mostrar a aba ${tabLabel(id)}`));
+                const toggle = this.#order.own(new Switch(t.settings.tabs.show(tabLabel(id))));
                 this.#toggles.set(id, toggle);
                 toggle.on('toggled', checked => {
                     const visible = this.#visible();

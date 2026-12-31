@@ -10,6 +10,7 @@ import {SHOW_SECONDS_KEY} from '../../shared/desktop-interface.const.js';
 import type {SettingsSection} from './settings-rows.types.js';
 import {MODIFIER_KEYS, NOTICE_MS} from './general-section.const.js';
 import type {GeneralSectionDependencies, ShortcutKey} from './general-section.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 function showKbd(kbd: St.Label, keys: string, phrase: string): void {
     kbd.text = keys || phrase;
@@ -44,41 +45,33 @@ export class GeneralSection implements SettingsSection {
 
     #behavior(): St.BoxLayout {
         const bindings = this.#bindings;
-        return group('Comportamento', [
-            bindings.toggleLine(
-                'Abrir ao passar o mouse',
-                'Espera um instante sobre a pílula, para não abrir quando o mouse só está de passagem.',
-                'openOnHover',
-            ),
-            bindings.toggleLine(
-                'Recolher sozinha quando o mouse sai',
-                'Espera 5 s e não recolhe com o teclado em uso. Aberta ao passar o mouse, recolhe logo.',
-                'autoClose',
-            ),
-            bindings.toggleLine('Mostrar segundos no relógio', null, {settings: this.#deps.interfaceSettings, key: SHOW_SECONDS_KEY}),
+        return group(t.settings.general.behavior, [
+            bindings.toggleLine(t.settings.general.openOnHover, t.settings.general.openOnHoverHint, 'openOnHover'),
+            bindings.toggleLine(t.settings.general.autoClose, t.settings.general.autoCloseHint, 'autoClose'),
+            bindings.toggleLine(t.settings.general.showSeconds, null, {settings: this.#deps.interfaceSettings, key: SHOW_SECONDS_KEY}),
         ]);
     }
 
     #shortcuts(): St.BoxLayout {
         return group(
-            'Atalhos',
+            t.settings.general.shortcuts,
             [
-                this.#shortcutRow('Abrir e fechar a ilha', 'toggle-shortcut'),
-                this.#shortcutRow('Abrir na aba IA', 'claude-shortcut'),
-                this.#shortcutRow('Permitir o pedido do Claude', 'allow-shortcut'),
-                this.#shortcutRow('Negar o pedido do Claude', 'deny-shortcut'),
-                this.#shortcutRow('Alternar entre pílula e lingueta', 'pill-mode-shortcut'),
+                this.#shortcutRow(t.settings.general.toggleIsland, 'toggle-shortcut'),
+                this.#shortcutRow(t.settings.general.openAi, 'claude-shortcut'),
+                this.#shortcutRow(t.settings.general.allowRequest, 'allow-shortcut'),
+                this.#shortcutRow(t.settings.general.denyRequest, 'deny-shortcut'),
+                this.#shortcutRow(t.settings.general.togglePillMode, 'pill-mode-shortcut'),
             ],
-            'Clique em Alterar e pressione a nova combinação. Esc cancela.',
+            t.settings.general.shortcutsHint,
         );
     }
 
     #shortcutRow(text: string, key: ShortcutKey): St.BoxLayout {
         const kbd = label('', 'frodo-kbd');
-        const change = textButton('Alterar', () => {
+        const change = textButton(t.settings.general.change, () => {
             this.#startCapture(change, kbd, key);
         });
-        change.accessible_name = `Alterar o atalho: ${text}`;
+        change.accessible_name = t.settings.general.changeShortcut(text);
         this.#kbds.set(key, kbd);
         this.#bindings.add(() => {
             this.#showShortcut(key);
@@ -105,7 +98,7 @@ export class GeneralSection implements SettingsSection {
 
     #showShortcut(key: ShortcutKey): void {
         const kbd = this.#kbds.get(key);
-        if (kbd) showKbd(kbd, shortcutLabel(this.#shortcut(key)), 'Nenhum');
+        if (kbd) showKbd(kbd, shortcutLabel(this.#shortcut(key)), t.settings.general.noShortcut);
     }
 
     #syncShortcuts(): void {
@@ -115,7 +108,7 @@ export class GeneralSection implements SettingsSection {
     #startCapture(button: St.Button, kbd: St.Label, key: ShortcutKey): void {
         this.#cancelCapture();
         this.#notice.stop();
-        showKbd(kbd, '', 'Pressione o atalho…');
+        showKbd(kbd, '', t.settings.general.pressShortcut);
         this.#deps.grabKeyboard(button, () => {
             if (!this.#capture) return false;
             this.#cancelCapture();
@@ -149,7 +142,7 @@ export class GeneralSection implements SettingsSection {
     }
 
     #warn(kbd: St.Label): void {
-        showKbd(kbd, '', 'Já usado em outra ação');
+        showKbd(kbd, '', t.settings.general.shortcutTaken);
         this.#notice.once(NOTICE_MS, () => {
             this.#syncShortcuts();
         });

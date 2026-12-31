@@ -8,6 +8,7 @@ import {column, label, row, wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
 import {Bindings} from './settings-rows.js';
 import {POSITION_GRID} from './screen-section.const.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class PositionPicker implements Component {
     readonly actor = row('frodo-settings-line');
@@ -18,22 +19,17 @@ export class PositionPicker implements Component {
         const text = column('frodo-settings-line-text');
         text.x_expand = true;
         text.y_align = Clutter.ActorAlign.CENTER;
-        text.add_child(label('Onde a ilha fica', 'frodo-settings-text'));
+        text.add_child(label(t.settings.screen.whereItSits, 'frodo-settings-text'));
         text.add_child(current);
-        text.add_child(
-            wrappedLabel(
-                'A ilha flutua logo abaixo da barra superior. Nos cantos e no meio das laterais, encosta na borda; embaixo, abre para cima.',
-                'frodo-settings-subtitle',
-            ),
-        );
+        text.add_child(wrappedLabel(t.settings.screen.positionHint, 'frodo-settings-subtitle'));
         const grid = column('frodo-position-grid');
         grid.y_align = Clutter.ActorAlign.CENTER;
         const cells: {id: PillPosition; label: string; button: St.Button}[] = [];
         for (const cellsInRow of POSITION_GRID) {
             const line = row('frodo-position-row');
             line.layout_manager.homogeneous = true;
-            for (const cell of cellsInRow) {
-                if (!cell) {
+            for (const id of cellsInRow) {
+                if (!id) {
                     line.add_child(new St.Widget({style_class: 'frodo-position-screen', x_expand: true}));
                     continue;
                 }
@@ -46,11 +42,11 @@ export class PositionPicker implements Component {
                     'frodo-position-cell',
                     mark,
                     () => {
-                        settings.pillPosition = cell.id;
+                        settings.pillPosition = id;
                     },
-                    {x_expand: true, accessible_name: cell.label},
+                    {x_expand: true, accessible_name: t.settings.screen.positions[id]},
                 );
-                cells.push({...cell, button});
+                cells.push({id, label: t.settings.screen.positions[id], button});
                 line.add_child(button);
             }
             grid.add_child(line);

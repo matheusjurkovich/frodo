@@ -26,6 +26,7 @@ import {TabsSection} from './tabs-section.js';
 import {SECTIONS} from './settings-page.const.js';
 import {INTERFACE_SCHEMA} from '../../shared/desktop-interface.const.js';
 import type {SectionId, SettingsActions} from './settings-page.types.js';
+import {t} from '../../shared/i18n/i18n.js';
 
 export class SettingsPage implements Component {
     readonly actor = column('frodo-section');
@@ -64,7 +65,7 @@ export class SettingsPage implements Component {
             agenda: () => new AgendaSection({settings, close: actions.close}),
         };
 
-        const header = backHeader('Configurações', actions.back);
+        const header = backHeader(t.settings.title, actions.back);
         this.actor.add_child(header);
         const body = this.#body;
         const nav = column('frodo-settings-nav');
@@ -72,7 +73,8 @@ export class SettingsPage implements Component {
         nav.y_align = Clutter.ActorAlign.START;
         const content = this.#content;
         content.x_expand = true;
-        for (const {id, label: text, icon} of SECTIONS) {
+        for (const {id, icon} of SECTIONS) {
+            const text = t.settings.sections[id];
             const item = row('frodo-settings-nav-content');
             item.add_child(new St.Icon({gicon: frodoIcon(icon), style_class: 'frodo-settings-nav-icon'}));
             item.add_child(label(text, 'frodo-settings-nav-label'));
