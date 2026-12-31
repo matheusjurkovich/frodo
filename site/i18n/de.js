@@ -60,7 +60,7 @@ export default {
         label: '15:02, Akku und 38% des Claude-Kontingents',
     },
     ai: {
-        title: 'Geöffnet wird sie zur ganzen Insel',
+        title: 'Aus der Pille wird eine ganze Insel',
     },
     github: {
         title: 'Konflikte, Reviews und CI in einer Liste',
@@ -70,7 +70,7 @@ export default {
         pr3: 'feat: Anfragelimit pro Konto',
     },
     spotify: {
-        title: 'Ihre Musik spielt direkt darin',
+        title: 'Ihre Musik spielt direkt in der Insel',
         note: 'Diesen Tab gibt es nur unter Linux, mit Ihrem Spotify-Premium-Konto.',
         playlist1: 'Fokus ohne Text',
         playlist2: 'Freitags-Deploy',
@@ -88,8 +88,8 @@ export default {
         macos: 'Benötigt macOS 14 oder neuer.',
         download: 'Laden Sie Frodo {{page.macos}} herunter',
         afterDownload:
-            'und ziehen Sie es in den Ordner Programme. macOS blockiert den ersten Start: Unter 14 klicken Sie mit der rechten Maustaste darauf und wählen Öffnen; ab 15 versuchen Sie, es zu öffnen, und erlauben es dann unter Systemeinstellungen › Datenschutz &amp; Sicherheit.',
-        macosLanguage: 'Die macOS-App gibt es nur auf brasilianischem Portugiesisch.',
+            'und ziehen Sie es in den Ordner Programme. macOS blockiert den ersten Start: Unter macOS 14 klicken Sie mit der rechten Maustaste darauf und wählen Öffnen; ab macOS 15 versuchen Sie, es zu öffnen, und erlauben es dann unter Systemeinstellungen › Datenschutz &amp; Sicherheit.',
+        macosLanguage: 'Die macOS-App gibt es nur in brasilianischem Portugiesisch.',
     },
     script: {
         tracks: [
