@@ -3,9 +3,9 @@
   "bootstrap-sha": "31de1166b5cb646ae70b73c59904ada5e2c65196",
   "pull-request-title-pattern": "chore: release${component} ${version}",
   "changelog-sections": [
-    { "type": "feat", "section": "Novidades" },
-    { "type": "fix", "section": "Correções" },
-    { "type": "perf", "section": "Desempenho" }
+    { "type": "feat", "section": "Features" },
+    { "type": "fix", "section": "Bug fixes" },
+    { "type": "perf", "section": "Performance" }
   ],
   "packages": {
     "linux": {

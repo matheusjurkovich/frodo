@@ -28,10 +28,16 @@ gnome-extensions enable frodo@matheusjurkovich.github.io
 | `npm run format`        | Prettier                                                                                                        |
 | `npm test`              | Jasmine rodando no `gjs`, com todo `*.spec.ts` de `src/` e `tests/`                                             |
 | `npm run check`         | Tudo acima, menos o build                                                                                       |
-| `npm run smoke`         | Build e gnome-shell headless isolado: liga, desliga e religa a extensão                                         |
+| `npm run smoke`         | Build e gnome-shell headless isolado: liga, troca de idioma, desliga e religa a extensão                        |
 | `npm run devkit`        | Build e gnome-shell aninhado numa janela para conferir ao vivo                                                  |
 | `npm run screenshots`   | Build e gnome-shell headless com dados de exemplo; grava `docs/*.png` e `docs/demo.gif`                         |
 | `npm run pack -- X.Y.Z` | Build, `frodo-linux-X.Y.Z.zip` (release e extensions.gnome.org) e `frodo-logos.zip` (só release)                |
+
+## Traduções
+
+Os textos da interface ficam em `src/shared/i18n/`, um arquivo por idioma: `en.ts` é a referência, e os outros têm as mesmas chaves. Para corrigir uma tradução, edite o arquivo do idioma e rode `npm run check`. Para um idioma novo, copie o `en.ts`, traduza e acrescente o código em `language.const.ts`, em `i18n.ts` e na chave `language` do schema.
+
+`catalogs.spec.ts` falha quando um texto está igual ao inglês. Se for igual mesmo (um nome próprio, por exemplo), ponha o caminho dele em `SAME_TEXT`.
 
 ## Enviar ao extensions.gnome.org
 
@@ -75,7 +81,7 @@ src/
   extension.ts            enable/disable: ícones, createServices, barra do topo, ilhas e atalhos
   app/                    a ilha: services.ts (cria os serviços), island.ts (um monitor), island-manager.ts
                           (um por monitor), panel-content.ts, header.ts, tab-bar.ts, power-menu.ts,
-                          top-bar-visibility.ts e monitors.ts; island.ts compõe island-motion.ts (animação),
+                          top-bar-visibility.ts, localization.ts (idioma e formato de hora) e monitors.ts; island.ts compõe island-motion.ts (animação),
                           island-pointer.ts (hover e borda), island-placement.ts (posição), island-presence.ts
                           (pílula coberta e espiada) e island-surface.ts (vidro)
   pill/                   pílula: visão ociosa, visão de atividade, feed, prioridade, fila e falhas
@@ -84,7 +90,7 @@ src/
   features/<domínio>/     regra pura e serviço de cada fonte de dados: claude, codex, gemini, github, media, meetings,
                           notifications, spotify, system, workspaces
   settings/               GSettings tipado, valores do schema, perfis do Claude, atalho e abas
-  shared/                 Emitter, Disposables, Timer, formatação, geometria, curva de mola, leitura de arquivo, nível,
+  shared/                 textos da UI por idioma (i18n/), Emitter, Disposables, Timer, formatação, geometria, curva de mola, leitura de arquivo, nível,
                           contrato da ilha para as abas (island-handle.types.ts), lançador de terminal e shell-internals.ts
     ui/                   componentes St: botões, cards, layout, anel, barra de segmentos, ícones, empréstimo de ator,
                           movimento (motion.ts), aviso de falha das abas
@@ -94,7 +100,7 @@ src/
 tests/                    runner Jasmine (entry.js acha todo *.spec.ts), polyfills e fixtures
 tools/build.sh            build de dist/ e das logos em .build/logos/
 tools/pack.sh             zip da extensão e zip das logos, com as checagens do extensions.gnome.org
-tools/smoke.sh            gnome-shell headless isolado: liga, desliga e religa a extensão
+tools/smoke.sh            gnome-shell headless isolado: liga, troca de idioma, desliga e religa a extensão
 tools/devkit.sh           gnome-shell aninhado numa janela, isolado, para conferir ao vivo
 tools/screenshots/        imagens da doc: run.sh (headless com dados de exemplo), probe, servidor falso, player MPRIS e GIF
 docs/                     imagens geradas por npm run screenshots

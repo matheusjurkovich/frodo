@@ -2,7 +2,7 @@
 
 Uma dynamic island para o seu desktop. Aprove o que o Claude Code pede, acompanhe suas cotas de IA e controle o sistema sem trocar de janela.
 
-> **English:** Frodo is a dynamic island for GNOME Shell 50 (Wayland) and macOS 14+. Approve Claude Code and Codex requests, track your Claude Code, Codex and Gemini CLI quotas, and control your system from a small pill on your screen. The interface is in Brazilian Portuguese only. [Install](#instalar)
+> **English:** Frodo is a dynamic island for GNOME Shell 50 (Wayland) and macOS 14+. Approve Claude Code and Codex requests, track your Claude Code, Codex and Gemini CLI quotas, and control your system from a small pill on your screen. The GNOME extension speaks English, Portuguese and Spanish; the macOS app is in Brazilian Portuguese. [Install](#instalar)
 
 <p align="center"><img src="linux/docs/demo.gif" alt="O Claude pede para rodar um comando, a pílula mostra Negar e Permitir uma vez e confirma; depois a ilha abre nas abas IA e GitHub" width="800"></p>
 
@@ -72,7 +72,7 @@ O resto das diferenças está em [O que o macOS não deixa fazer](macos/README.m
 
 - **Onde fica cada coisa:** `linux/` é a extensão, `macos/` é o app, `shared/` tem o hook e os ícones usados pelos dois, e `docs/` guarda specs, planos e decisões de arquitetura.
 - **Como rodar:** [`linux/CONTRIBUTING.md`](linux/CONTRIBUTING.md) e [Desenvolvimento no macOS](macos/README.md#desenvolvimento). Regras de código em [`linux/CLAUDE.md`](linux/CLAUDE.md) e [`macos/CLAUDE.md`](macos/CLAUDE.md).
-- **Commits:** Conventional Commits em pt-BR, minúsculos (`feat: ...`, `fix: ...`), verificados pelo commitlint. Rode `npm ci` em `linux/` uma vez para instalar o hook do git.
+- **Commits:** Conventional Commits em inglês, minúsculos (`feat: ...`, `fix: ...`), verificados pelo commitlint. Rode `npm ci` em `linux/` uma vez para instalar o hook do git.
 - **Mudança grande:** começa por spec e plano em `docs/superpowers/`.
 - **Releases:** cada plataforma tem versão e tag próprias. `linux-vX.Y.Z` gera o `frodo-linux-X.Y.Z.zip` e o `frodo-logos.zip`, e `macos-vX.Y.Z` gera o `Frodo-X.Y.Z.dmg`.
 

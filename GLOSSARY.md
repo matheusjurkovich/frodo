@@ -42,6 +42,14 @@ Uma página da ilha aberta: Geral, Calendário, Áreas de trabalho, IA, Notifica
 Linhas cinza pulsando que ocupam o lugar do conteúdo de uma aba enquanto ele carrega, com a mesma altura, para a ilha aberta não saltar quando os dados chegam.
 _Avoid_: loading, carregando, spinner
 
+**Idioma** (`Language`, `LanguageChoice`):
+A língua em que o Frodo mostra os textos. Automático (`auto`) segue o idioma do computador e cai em inglês quando o Frodo não o fala. Só no Linux.
+_Avoid_: locale (é o formato de número e data)
+
+**Catálogo** (`Catalog`, `t`):
+Todos os textos da UI em um idioma.
+_Avoid_: tradução (é o texto, não o conjunto), dicionário
+
 ## A pílula
 
 **Repouso** (`idle view`):

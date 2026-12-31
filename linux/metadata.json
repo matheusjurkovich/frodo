@@ -1,7 +1,7 @@
 {
   "uuid": "frodo@matheusjurkovich.github.io",
   "name": "Frodo",
-  "description": "Dynamic island for GNOME Shell: approve Claude Code and Codex requests, watch your AI quotas and control the system from a pill at the top of the screen.\n\nThe interface is in Brazilian Portuguese.\n\nClipboard: Frodo writes to the clipboard only when you click a copy button (a git command for a pull request, the Spotify redirect address). It never reads the clipboard.",
+  "description": "Dynamic island for GNOME Shell: approve Claude Code and Codex requests, watch your AI quotas and control the system from a pill at the top of the screen.\n\nThe interface is available in English, Portuguese and Spanish.\n\nClipboard: Frodo writes to the clipboard only when you click a copy button (a git command for a pull request, the Spotify redirect address). It never reads the clipboard.",
   "shell-version": ["50"],
   "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.gnome.shell.extensions.frodo",
