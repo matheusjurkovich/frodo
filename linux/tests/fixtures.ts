@@ -3,6 +3,8 @@ import Gio from 'gi://Gio';
 
 import {FrodoSettings} from '../src/settings/frodo-settings.js';
 import {Emitter} from '../src/shared/emitter.js';
+import {language, setLanguage} from '../src/shared/i18n/i18n.js';
+import type {Language} from '../src/shared/i18n/language.types.js';
 import {Timer} from '../src/shared/timer.js';
 
 const SCHEMA_ID = 'org.gnome.shell.extensions.frodo';
@@ -52,6 +54,16 @@ export function createSettings(): FrodoSettings {
     const schema = source.lookup(SCHEMA_ID, false);
     if (!schema) throw new Error('schema não compilado em .build');
     return new FrodoSettings(new Gio.Settings({settings_schema: schema, backend: Gio.memory_settings_backend_new()}));
+}
+
+export function inLanguage<T>(next: Language, run: () => T): T {
+    const before = language();
+    setLanguage(next);
+    try {
+        return run();
+    } finally {
+        setLanguage(before);
+    }
 }
 
 export class Changes extends Emitter<{changed: []}> {

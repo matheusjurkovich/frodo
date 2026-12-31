@@ -99,6 +99,7 @@ export default tseslint.config(
         [],
         [typeDeclaration, 'Tipo vai para <módulo>.types.ts.'],
         [behavior, '<módulo>.const.ts só guarda constantes.'],
+        ['ImportDeclaration[source.value=/i18n\\u002Fi18n/]', 'Constante é avaliada antes do idioma; leia t onde o texto aparece.'],
     ),
     syntax(['src/**/*.types.ts'], [], [variable, '<módulo>.types.ts só guarda tipos.'], [behavior, '<módulo>.types.ts só guarda tipos.']),
     {files: ['**/*.ts'], ...noComments},
