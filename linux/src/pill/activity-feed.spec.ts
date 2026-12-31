@@ -374,6 +374,16 @@ describe('ActivityFeed', () => {
         expect(workingStep()).toBe('Bash npm run build');
     });
 
+    it('pedido de permissão no meio de um passo não traz o passo antigo de volta', () => {
+        sessions.set([session('a', 'working', 'Bash antigo', 'Bash')]);
+        expect(workingStep()).toBe('Bash antigo');
+        sessions.set([session('a', 'waiting')], [request('a', 'r1', 10)]);
+        expect(feed.current?.kind).toBe('claude-permission');
+        now += 11_000;
+        sessions.set([session('a', 'working', 'Edit novo', 'Edit')]);
+        expect(workingStep()).toBe('Edit novo');
+    });
+
     it('passo de outra sessão substitui o que está na pílula e o anterior não volta', () => {
         const first = session('s1', 'working', 'Edit a.ts', 'Edit');
         sessions.set([first]);

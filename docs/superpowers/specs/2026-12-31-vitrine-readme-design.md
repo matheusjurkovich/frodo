@@ -78,8 +78,9 @@ As capturas mostraram dois defeitos da extensão, corrigidos aqui com teste. Sã
 
 - **"Hook do Claude ausente" com o hook instalado.** Na primeira ativação, o Frodo procurava o hook antes de descobrir os perfis do Claude e
   só olhava de novo 30 s depois. A checagem agora se repete quando os perfis mudam.
-- **Pílula sem o trabalho do Claude depois de abrir a ilha.** Aberta durante um passo (permitir e abrir logo em seguida, por exemplo), a
-  ilha dava o passo como visto sem soltá-lo, e os passos seguintes daquela sessão não apareciam mais.
+- **Passo do Claude retido depois de sair da pílula.** Aberta durante um passo, a ilha escondia os passos seguintes daquela sessão; e um
+  pedido de permissão no meio de um passo trazia o passo antigo de volta depois da decisão. O passo agora só fica retido enquanto está na
+  pílula. O macOS tem o mesmo defeito, corrigido em PR próprio.
 
 ## Fora
 
