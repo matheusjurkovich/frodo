@@ -45,7 +45,7 @@ export default {
         after: 'Entra desde aquí mismo.',
         event: 'Daily del equipo',
         label: 'Daily del equipo en 5 min, con el botón {{app.join}}',
-        opening: 'Abriendo Daily del equipo',
+        opening: 'Abriendo la daily del equipo',
     },
     quota: {
         moment: 'Cuotas',
@@ -78,7 +78,7 @@ export default {
         playlist4: 'Code review',
     },
     general: {
-        title: 'Y viste el color de tu sistema',
+        title: 'Y se viste del color de tu sistema',
         accent: 'Color de énfasis',
         network: 'Casa',
     },
@@ -88,7 +88,7 @@ export default {
         macos: 'Necesita macOS 14 o posterior.',
         download: 'Descarga Frodo {{page.macos}}',
         afterDownload:
-            'y arrástralo a Aplicaciones. macOS bloquea la primera apertura: en 14, haz clic derecho y elige Abrir; desde 15, intenta abrirlo y luego permítelo en Ajustes del Sistema › Privacidad y seguridad.',
+            'y arrástralo a Aplicaciones. macOS bloquea la primera apertura: en macOS 14, haz clic derecho y elige Abrir; desde macOS 15, intenta abrirlo y luego permítelo en Configuración del Sistema › Privacidad y seguridad.',
         macosLanguage: 'La app de macOS está solo en portugués de Brasil.',
     },
     script: {

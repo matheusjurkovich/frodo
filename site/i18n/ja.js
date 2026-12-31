@@ -50,7 +50,7 @@ export default {
     quota: {
         moment: '使用枠',
         before: 'あと<wbr>どれだけ<wbr>頼める？',
-        after: 'もう<wbr>慌てません。',
+        after: 'もう<wbr>慌てる<wbr>ことも<wbr>ありません。',
         label: 'Claude、5時間枠の38%',
     },
     idle: {
@@ -64,7 +64,7 @@ export default {
     },
     github: {
         title: '競合も<wbr>レビューも<wbr>CI&nbsp;も、<wbr>ひとつの<wbr>リストに',
-        note: 'このタブは Linux 版だけです。macOS ではピルが知らせ、PR をブラウザーで開きます。',
+        note: 'このタブは Linux 版だけです。macOS ではピルが通知し、PR をブラウザーで開きます。',
         pr1: 'feat: アイランドに GitHub タブを追加',
         pr2: 'fix: ドラッグでカンバンの順序が崩れる',
         pr3: 'feat: アカウントごとのリクエスト制限',
@@ -86,9 +86,9 @@ export default {
         title: '1行で、<wbr>アイランドは<wbr>あなたのもの',
         linux: 'Wayland 上の GNOME Shell 50 が必要です。コマンドの実行後、一度ログアウトしてログインし直してください。',
         macos: 'macOS 14 以降が必要です。',
-        download: 'Frodo {{page.macos}} をダウンロード',
+        download: 'Frodo {{page.macos}} をダウンロードして、',
         afterDownload:
-            'して、「アプリケーション」にドラッグしてください。初回の起動は macOS にブロックされます。14 では右クリックして「開く」を選び、15 以降では一度開こうとしてから、「システム設定」›「プライバシーとセキュリティ」で許可してください。',
+            '「アプリケーション」にドラッグしてください。初回の起動は macOS にブロックされます。macOS 14 では右クリックして「開く」を選び、macOS 15 以降では一度開こうとしてから、「システム設定」›「プライバシーとセキュリティ」で許可してください。',
         macosLanguage: 'macOS 版の表示はブラジルポルトガル語のみです。',
     },
     script: {

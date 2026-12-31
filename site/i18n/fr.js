@@ -25,7 +25,7 @@ export default {
     },
     denied: {
         before: 'D’accord.',
-        after: 'La&nbsp;commande ne s’exécute pas.',
+        after: 'La&nbsp;commande ne sera pas exécutée.',
     },
     conflict: {
         moment: 'Conflit',
@@ -36,20 +36,20 @@ export default {
     music: {
         moment: 'Musique',
         before: 'Et la bande-son&nbsp;?',
-        after: 'Pause ici, sans chercher l’onglet.',
+        after: 'Mettez-la en pause ici, sans chercher l’onglet.',
         label: '{{page.track}} en cours de lecture, avec le bouton {{app.pause}}',
     },
     meeting: {
         moment: 'Réunion',
         before: 'Une réunion arrive&nbsp;?',
-        after: 'Rejoignez-la d’ici.',
+        after: 'Rejoignez-la directement ici.',
         event: 'Point d’équipe',
         label: 'Point d’équipe dans 5 min, avec le bouton {{app.join}}',
-        opening: 'Ouverture de Point d’équipe',
+        opening: 'Ouverture du point d’équipe',
     },
     quota: {
         moment: 'Quotas',
-        before: 'Combien de demandes encore&nbsp;?',
+        before: 'Combien vous reste-t-il&nbsp;?',
         after: 'Sans surprise.',
         label: 'Claude, 38% de la fenêtre de 5 heures',
     },
@@ -60,13 +60,13 @@ export default {
         label: '15:02, batterie et 38% du quota de Claude',
     },
     ai: {
-        title: 'Ouverte, elle devient un îlot entier',
+        title: 'Ouverte, la pastille devient un îlot entier',
     },
     github: {
         title: 'Conflits, revues et CI dans une seule liste',
         note: 'Onglet disponible sous Linux uniquement. Sous macOS, la pastille vous alerte et ouvre la PR dans le navigateur.',
         pr1: 'feat: onglet GitHub dans l’îlot',
-        pr2: 'fix: le kanban perd son ordre au glisser',
+        pr2: 'fix: le kanban perd son ordre au glisser-déposer',
         pr3: 'feat: limite de requêtes par compte',
     },
     spotify: {
@@ -88,7 +88,7 @@ export default {
         macos: 'Nécessite macOS 14 ou une version ultérieure.',
         download: 'Téléchargez Frodo {{page.macos}}',
         afterDownload:
-            'et glissez-le dans Applications. macOS bloque la première ouverture&nbsp;: sous 14, faites un clic droit et choisissez Ouvrir&nbsp;; à partir de 15, essayez de l’ouvrir, puis autorisez-le dans Réglages Système › Confidentialité et sécurité.',
+            'et glissez-le dans Applications. macOS bloque la première ouverture&nbsp;: sous macOS 14, faites un clic droit et choisissez Ouvrir&nbsp;; à partir de macOS 15, essayez de l’ouvrir, puis autorisez-le dans Réglages Système › Confidentialité et sécurité.',
         macosLanguage: 'L’app macOS n’existe qu’en portugais du Brésil.',
     },
     script: {
