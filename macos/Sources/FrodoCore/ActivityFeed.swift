@@ -104,6 +104,7 @@ public final class ActivityFeed: Destroyable {
         githubTimer.stop()
         github = nil
         seen = transient().filter { $0.kind != .decision }
+        held = nil
         refresh()
     }
 
@@ -240,6 +241,8 @@ public final class ActivityFeed: Destroyable {
         if mode == .change, case let .claudeWorking(session)? = next {
             gate.shown(session.sessionId, now: now())
             held = session
+        } else {
+            held = nil
         }
         if mode == .always, next?.kind == .claudeWorking {
             shownTimer.stop()
