@@ -1,7 +1,7 @@
-import GLib from 'gi://GLib';
 import type St from 'gi://St';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {Disposables} from '../../shared/disposables.js';
+import {formatClock} from '../../shared/format.js';
 import {nextPeek} from '../../shared/peek.js';
 import {wrappedLabel} from '../../shared/ui/layout.js';
 import type {Component} from '../../shared/ui/lifecycle.types.js';
@@ -41,8 +41,8 @@ export class PeekGroup implements Component {
 
     #nextText(): string {
         const settings = this.#settings;
-        const next = GLib.DateTime.new_from_unix_local(Math.floor(nextPeek(new Date(), settings.peekEveryMinutes).getTime() / 1000));
-        return `Próxima vez às ${next.format('%H:%M') ?? ''}, por ${settings.peekSeconds} s. Passar o mouse na pílula abre a ilha.`;
+        const next = formatClock(nextPeek(new Date(), settings.peekEveryMinutes));
+        return `Próxima vez às ${next}, por ${settings.peekSeconds} s. Passar o mouse na pílula abre a ilha.`;
     }
 
     destroy(): void {

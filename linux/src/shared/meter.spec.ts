@@ -1,3 +1,5 @@
+import {inLanguage} from '../../tests/fixtures.js';
+import {setHour12} from './format.js';
 import {meterLevel, quotaNotices, resetNote, shownMeterPercent} from './meter.js';
 import type {QuotaReading} from './meter.types.js';
 
@@ -16,6 +18,16 @@ describe('medidores de cota', () => {
         expect(resetNote(now + 130 * 60e3, now)).toBe('Reinicia em 2 h 10 min');
         expect(resetNote(now + 3 * 3600e3, now)).toBe('Reinicia em 3 h');
         expect(resetNote(new Date(2026, 9, 31, 14, 0).getTime(), now)).toBe('Reinicia sábado, 14:00');
+    });
+
+    it('describes the reset in the current language and clock', () => {
+        const saturday = new Date(2026, 9, 31, 14, 0).getTime();
+        expect(inLanguage('en', () => resetNote(now + 130 * 60e3, now))).toBe('Resets in 2 h 10 min');
+        expect(inLanguage('en', () => resetNote(now - 1, now))).toBe('Reset');
+        expect(inLanguage('en', () => resetNote(saturday, now))).toBe('Resets Saturday, 14:00');
+        setHour12(true);
+        expect(resetNote(saturday, now)).toBe('Reinicia sábado, 2:00 PM');
+        setHour12(false);
     });
 
     it('mostra o restante quando pedido', () => {

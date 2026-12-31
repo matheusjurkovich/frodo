@@ -8,7 +8,9 @@ import {profileFor} from '../../features/claude/claude-profiles-service.js';
 import {expandHome} from '../../settings/claude-profile.js';
 import type {ClaudeProfile} from '../../settings/claude-profile.types.js';
 import type {AiProvider} from '../../settings/schema-values.js';
+import {GEMINI_DAILY_LIMITS} from '../../settings/schema-values.const.js';
 import {Disposables} from '../../shared/disposables.js';
+import {formatNumber} from '../../shared/format.js';
 import {chip, iconButton, setButtonText, textButton} from '../../shared/ui/buttons.js';
 import {frodoIcon} from '../../shared/ui/icons.js';
 import {column, dimLabel, label, row, wrappedLabel} from '../../shared/ui/layout.js';
@@ -16,7 +18,7 @@ import {providerTile} from '../../shared/ui/provider-tile.js';
 import {keepFocus} from './keep-focus.js';
 import {Bindings, fieldError, group, line, named} from './settings-rows.js';
 import type {SettingsSection} from './settings-rows.types.js';
-import {POLL_MINUTES, GEMINI_LIMITS, HOOK_PATHS} from './ai-section.const.js';
+import {POLL_MINUTES, HOOK_PATHS} from './ai-section.const.js';
 import {folderProblem, hookText, renamedProfiles} from './ai-section-rules.js';
 import type {AiSectionDependencies} from './ai-section.types.js';
 
@@ -133,12 +135,13 @@ export class AiSection implements SettingsSection {
     }
 
     #gemini(): St.BoxLayout {
+        const limits = GEMINI_DAILY_LIMITS.map(limit => ({id: limit, label: formatNumber(limit)}));
         return group('Gemini CLI', [
             this.#follow('gemini', 'Acompanhar o Gemini CLI', 'Tokens e sessões lidos de ~/.gemini/tmp'),
             line(
                 'Limite diário de pedidos',
                 'O Gemini CLI não informa a cota; a ilha conta os pedidos do dia. 1.000 no login com Google, 1.500 no Code Assist Standard, 2.000 no Enterprise.',
-                this.#bindings.numbers(GEMINI_LIMITS, 'geminiDailyLimit').actor,
+                this.#bindings.numbers(limits, 'geminiDailyLimit').actor,
             ),
             this.#hookLine(
                 'gemini',

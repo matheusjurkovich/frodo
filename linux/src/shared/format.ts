@@ -1,10 +1,45 @@
-import {WEEKDAYS, MONTHS} from './format.const.js';
+import {language, t} from './i18n/i18n.js';
+import {LOCALES} from './i18n/language.const.js';
+
+const numbers = new Map<string, Intl.NumberFormat>();
+const dates = new Map<string, Intl.DateTimeFormat>();
+let hour12 = false;
+
+export function setHour12(value: boolean): void {
+    hour12 = value;
+}
+
+function cached<F>(formats: Map<string, F>, options: object, create: (locale: string) => F): F {
+    const key = `${language()}${JSON.stringify(options)}`;
+    const format = formats.get(key) ?? create(LOCALES[language()]);
+    formats.set(key, format);
+    return format;
+}
+
+const plain = (text: string): string => text.replace(/\s/g, ' ');
+
+function number(value: number, options: Intl.NumberFormatOptions): string {
+    return plain(cached(numbers, options, locale => new Intl.NumberFormat(locale, options)).format(value));
+}
+
+function dateParts(date: Date, options: Intl.DateTimeFormatOptions): string {
+    return plain(cached(dates, options, locale => new Intl.DateTimeFormat(locale, options)).format(date));
+}
 
 export const pad = (n: number): string => String(n).padStart(2, '0');
 
 export function formatClock(date = new Date(), showSeconds = false): string {
+    if (hour12) return dateParts(date, {hour: 'numeric', minute: '2-digit', ...(showSeconds ? {second: '2-digit'} : {}), hour12: true});
     const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
     return showSeconds ? `${time}:${pad(date.getSeconds())}` : time;
+}
+
+export function formatHour(hour: number): string {
+    return hour12 ? dateParts(new Date(2000, 0, 1, hour), {hour: 'numeric', hour12: true}) : t.format.hour(pad(hour));
+}
+
+export function formatDayMonth(date: Date): string {
+    return t.format.dayMonth(date.getDate(), date.getMonth() + 1);
 }
 
 export function capitalize(word: string): string {
@@ -12,24 +47,28 @@ export function capitalize(word: string): string {
 }
 
 export function weekdayLabel(day: number): string {
-    return capitalize(WEEKDAYS[day] ?? '');
+    return capitalize(t.format.weekdays[day] ?? '');
 }
 
 export function formatDate(date: Date): string {
-    return `${weekdayLabel(date.getDay())}, ${date.getDate()} ${MONTHS[date.getMonth()] ?? ''}`;
+    return t.format.date(weekdayLabel(date.getDay()), date.getDate(), t.format.months[date.getMonth()] ?? '');
 }
 
-const decimal = (value: number): string => String(Math.round(value * 10) / 10).replace('.', ',');
+export function formatNumber(n: number, digits?: number): string {
+    return number(n, digits === undefined ? {} : {minimumFractionDigits: digits, maximumFractionDigits: digits});
+}
 
 export const percentLabel = (percent: number): string => `${Math.round(percent)}%`;
 
-export const fixedDecimal = (value: number): string => value.toFixed(1).replace('.', ',');
+export const fixedDecimal = (value: number): string => formatNumber(value, 1);
+
+export function formatMoney(amount: number, digits: number, currency: string | null): string {
+    const value = number(amount, {minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: false});
+    return currency ? `${currency} ${value}` : value;
+}
 
 export function formatTokens(n: number): string {
-    if (n < 1e3) return String(n);
-    if (Math.round(n / 1e3) < 1e3) return `${Math.round(n / 1e3)} mil`;
-    if (Math.round(n / 1e5) / 10 < 1e3) return `${decimal(n / 1e6)} mi`;
-    return `${decimal(n / 1e9)} bi`;
+    return number(n, {notation: 'compact', maximumFractionDigits: n < 1e6 ? 0 : 1});
 }
 
 export function formatTimer(seconds: number): string {
@@ -47,20 +86,20 @@ export function secondsSince(thenMs: number, nowMs: number): number {
 
 export function formatAgo(thenMs: number, nowMs: number): string {
     const minutes = Math.floor((nowMs - thenMs) / 60e3);
-    if (minutes < 1) return 'agora';
-    if (minutes < 60) return `${minutes} min`;
-    if (minutes < 24 * 60) return `${Math.floor(minutes / 60)} h`;
-    return `${Math.floor(minutes / (24 * 60))} d`;
+    if (minutes < 1) return t.format.now;
+    if (minutes < 60) return t.format.minutes(minutes);
+    if (minutes < 24 * 60) return t.format.hours(Math.floor(minutes / 60));
+    return t.format.days(Math.floor(minutes / (24 * 60)));
 }
 
 export function formatUntil(startMs: number, nowMs: number): string {
     const minutes = Math.ceil((startMs - nowMs) / 60e3);
-    return minutes > 0 ? `Em ${minutes} min` : 'Agora';
+    return minutes > 0 ? t.format.inMinutes(minutes) : capitalize(t.format.now);
 }
 
 export function formatSpan(seconds: number): string {
     const minutes = Math.max(1, Math.floor(seconds / 60));
-    return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${pad(minutes % 60)} min`;
+    return minutes < 60 ? t.format.minutes(minutes) : t.format.hoursMinutes(Math.floor(minutes / 60), pad(minutes % 60));
 }
 
 export function ellipsize(text: string, max: number): string {

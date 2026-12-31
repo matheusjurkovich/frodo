@@ -1,4 +1,4 @@
-import {pad, weekdayLabel} from './format.js';
+import {formatDayMonth, formatHour, weekdayLabel} from './format.js';
 import {FIRST_HOUR, LAST_HOUR, MAX_HOUR_LABELS, PERIOD_DAYS, LABEL_EVERY, MAX_PROJECTS} from './consumption.const.js';
 import type {UsageCell, Share, Bar, Period, ModelGroups, ConsumptionSummary, Latest} from './consumption.types.js';
 
@@ -41,7 +41,7 @@ function hourBars(slots: ReadonlyMap<number, number>, now: Date): Bar[] {
     const step = length > MAX_HOUR_LABELS ? 2 : 1;
     return Array.from({length}, (_, i) => {
         const hour = first + i;
-        const label = i % step === 0 ? `${pad(hour)}h` : '';
+        const label = i % step === 0 ? formatHour(hour) : '';
         return {label, value: slots.get(hour) ?? 0, current: hour === nowHour, future: hour > nowHour};
     });
 }
@@ -51,7 +51,7 @@ function dayBars(slots: ReadonlyMap<number, number>, nowMs: number, period: '7d'
     return Array.from({length: days}, (_, i) => {
         const day = dayStart(nowMs, days - 1 - i);
         const date = new Date(day);
-        const monthLabel = i % LABEL_EVERY === 0 ? `${date.getDate()}/${date.getMonth() + 1}` : '';
+        const monthLabel = i % LABEL_EVERY === 0 ? formatDayMonth(date) : '';
         return {
             label: period === '7d' ? weekdayLabel(date.getDay()) : monthLabel,
             value: slots.get(day) ?? 0,
