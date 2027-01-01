@@ -39,14 +39,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: linux/package-lock.json
-      - name: Instala gjs e typelibs
+      - name: Install gjs and typelibs
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gjs gir1.2-soup-3.0 libglib2.0-bin zip unzip
       - run: npm ci
       - run: npm run check
       - run: npm run build
-      - name: Empacota a extensão
+      - name: Pack the extension
         run: sh tools/pack.sh "$VERSION"
-      - name: Anexa os zips à release
+      - name: Attach the zips to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$TAG" "frodo-linux-$VERSION.zip" frodo-logos.zip --clobber

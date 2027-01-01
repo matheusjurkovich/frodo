@@ -16,15 +16,15 @@ check() {
     printf '%s\n' "$3" > "$ALLOWED"
     extra="$(printf '%s\n' "$2" | grep -vxF -f "$ALLOWED" || true)"
     if [ -n "$extra" ]; then
-        printf '%s fora do DESIGN.md em %s:\n%s\n' "$1" "$CSS" "$extra" >&2
+        printf '%s not in DESIGN.md, found in %s:\n%s\n' "$1" "$CSS" "$extra" >&2
         failed=1
     fi
 }
 
-check "Cor" "$(colors < "$CSS")" "$(section colors | colors)"
-check "Tamanho de fonte" "$(grep -oE 'font-size: *[^;]+' "$CSS" | sed 's/font-size: *//' | sort -u)" \
+check "Color" "$(colors < "$CSS")" "$(section colors | colors)"
+check "Font size" "$(grep -oE 'font-size: *[^;]+' "$CSS" | sed 's/font-size: *//' | sort -u)" \
     "$(section typography | grep -oE 'fontSize: "[^"]+"' | sed 's/fontSize: "\(.*\)"/\1/' | sort -u)"
-check "Raio (px)" "$(grep -oE 'border-radius: *[^;]+' "$CSS" | sed 's/border-radius: *//' | pixels)" \
+check "Radius (px)" "$(grep -oE 'border-radius: *[^;]+' "$CSS" | sed 's/border-radius: *//' | pixels)" \
     "$(section rounded | grep -oE '"[^"]+"' | tr -d '"' | pixels)"
 
 [ "$failed" = 0 ] && echo "design-tokens: ok"

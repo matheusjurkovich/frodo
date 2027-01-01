@@ -8,7 +8,7 @@ cat > "$TMP/inner.sh" << 'INNER'
 . "$HEADLESS_LIB"
 headless_start_shell --devkit
 gnome-extensions enable "$EXTENSION_ID"
-echo "barramento: $DBUS_SESSION_BUS_ADDRESS"
+echo "bus: $DBUS_SESSION_BUS_ADDRESS"
 wait "$SHELL_PID" 2> /dev/null || true
 INNER
 headless_run "$TMP/inner.sh"

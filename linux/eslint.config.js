@@ -5,17 +5,17 @@ import tseslint from 'typescript-eslint';
 const pure = {
     regex: '^(gi|resource)://',
     allowTypeImports: true,
-    message: 'Regra pura não fala com o GNOME; isso vai para um *-service.ts.',
+    message: 'A pure rule does not talk to GNOME; that goes in a *-service.ts.',
 };
-const above = (...layers) => ({regex: `(^|/)(${layers.join('|')})/`, message: `Esta camada não importa ${layers.join(', ')}.`});
+const above = (...layers) => ({regex: `(^|/)(${layers.join('|')})/`, message: `This layer does not import ${layers.join(', ')}.`});
 const sibling = (layer, message) => ({regex: `^\\.\\./[^.]|(^|/)${layer}/`, message});
 const restrict = (files, patterns, ignores = []) => ({
     files,
     ignores,
     rules: {'@typescript-eslint/no-restricted-imports': ['error', {patterns}]},
 });
-const noUi = {regex: '(^|/)shared/ui/', message: 'Feature não importa componente St.'};
-const otherFeature = sibling('features', 'Feature não importa outra feature; o que é comum vai para shared/.');
+const noUi = {regex: '(^|/)shared/ui/', message: 'A feature does not import an St component.'};
+const otherFeature = sibling('features', 'A feature does not import another feature; what they share goes in shared/.');
 const topLevel = selector => `:matches(Program, Program > ExportNamedDeclaration) > ${selector}`;
 const constant = topLevel("VariableDeclaration[kind='const'] > VariableDeclarator > Identifier.id[name=/^[A-Z][A-Z0-9_]*$/]");
 const typeDeclaration = topLevel(':matches(TSInterfaceDeclaration, TSTypeAliasDeclaration, TSEnumDeclaration)');
@@ -28,24 +28,24 @@ const syntax = (files, ignores, ...rules) => ({
 });
 
 const letters = '[À-ÖØ-öø-ÿ\\u3040-\\u30ff\\u4e00-\\u9fff\\uac00-\\ud7af]';
-const looseText = 'Texto de UI mora nos catálogos de src/shared/i18n/.';
+const looseText = 'UI text lives in the catalogs of src/shared/i18n/.';
 const inCatalog = [
     [`Literal[value=/${letters}/]`, looseText],
     [`TemplateElement[value.raw=/${letters}/]`, looseText],
 ];
-const constantHere = [constant, 'Constante do módulo vai para <módulo>.const.ts.'];
-const typeHere = [typeDeclaration, 'Tipo do módulo vai para <módulo>.types.ts.'];
+const constantHere = [constant, 'A module constant goes in <module>.const.ts.'];
+const typeHere = [typeDeclaration, 'A module type goes in <module>.types.ts.'];
 const pacedEase = [
     "CallExpression[callee.property.name=/^ease(_property)?$/]:not(:has(> CallExpression.arguments[callee.name='paced']))",
-    'Animação passa por paced() (shared/ui/motion-scale.ts), que segue o "Movimento reduzido" do GNOME.',
+    'Animation goes through paced() (shared/ui/motion-scale.ts), which follows GNOME\'s "Reduced Motion".',
 ];
 const asyncRead = [
     "MemberExpression[property.name='file_get_contents']",
-    'Arquivo se lê com readTextFile (shared/files.ts); o extensions.gnome.org aponta leitura síncrona.',
+    'Files are read with readTextFile (shared/files.ts); extensions.gnome.org flags synchronous reads.',
 ];
 const constFile = [
-    [typeDeclaration, 'Tipo vai para <módulo>.types.ts.'],
-    [behavior, '<módulo>.const.ts só guarda constantes.'],
+    [typeDeclaration, 'A type goes in <module>.types.ts.'],
+    [behavior, '<module>.const.ts holds only constants.'],
 ];
 
 const noComments = {
@@ -53,7 +53,11 @@ const noComments = {
         frodo: {
             rules: {
                 'no-comments': {
-                    meta: {type: 'suggestion', schema: [], messages: {comment: 'Sem comentário no código; explique no PR ou no chat.'}},
+                    meta: {
+                        type: 'suggestion',
+                        schema: [],
+                        messages: {comment: 'No comments in the code; explain it in the PR or in the chat.'},
+                    },
                     create: context => ({
                         Program() {
                             for (const comment of context.sourceCode.getAllComments()) {
@@ -108,7 +112,7 @@ export default tseslint.config(
     ),
     restrict(['src/features/**/*-service.ts', 'src/features/**/*-client.ts'], [above('pill', 'tabs', 'app'), noUi, otherFeature]),
     restrict(['src/pill/**/*.ts'], [above('tabs', 'app')]),
-    restrict(['src/tabs/**/*.ts'], [above('pill', 'app'), sibling('tabs', 'Aba não importa outra aba.')]),
+    restrict(['src/tabs/**/*.ts'], [above('pill', 'app'), sibling('tabs', 'A tab does not import another tab.')]),
     syntax(
         ['src/**/*.ts'],
         ['src/shared/i18n/**', 'src/**/*.const.ts', 'src/**/*.types.ts', 'src/**/*.spec.ts', 'src/**/*.d.ts'],
@@ -123,11 +127,14 @@ export default tseslint.config(
         ['src/**/*.const.ts'],
         ['src/shared/i18n/**'],
         ...constFile,
-        ['ImportDeclaration[source.value=/i18n\\u002Fi18n/]', 'Constante é avaliada antes do idioma; leia t onde o texto aparece.'],
+        [
+            'ImportDeclaration[source.value=/i18n\\u002Fi18n/]',
+            'A constant is evaluated before the language is known; read t where the text is shown.',
+        ],
         ...inCatalog,
     ),
     syntax(['src/shared/i18n/*.const.ts'], [], ...constFile),
-    syntax(['src/**/*.types.ts'], [], [variable, '<módulo>.types.ts só guarda tipos.'], [behavior, '<módulo>.types.ts só guarda tipos.']),
+    syntax(['src/**/*.types.ts'], [], [variable, '<module>.types.ts holds only types.'], [behavior, '<module>.types.ts holds only types.']),
     {files: ['**/*.ts'], ...noComments},
     prettier,
 );

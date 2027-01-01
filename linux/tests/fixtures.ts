@@ -52,7 +52,7 @@ export function line(o: LineOptions): string {
 export function createSettings(): FrodoSettings {
     const source = Gio.SettingsSchemaSource.new_from_directory('.build', Gio.SettingsSchemaSource.get_default(), false);
     const schema = source.lookup(SCHEMA_ID, false);
-    if (!schema) throw new Error('schema não compilado em .build');
+    if (!schema) throw new Error('schema not compiled in .build');
     return new FrodoSettings(new Gio.Settings({settings_schema: schema, backend: Gio.memory_settings_backend_new()}));
 }
 
@@ -84,7 +84,7 @@ export function waitFor(source: Pick<Emitter<{changed: []}>, 'on'>, ready: () =>
         });
         timer.once(ms, () => {
             off();
-            reject(new Error(`condição não cumprida em ${ms} ms`));
+            reject(new Error(`condition not met in ${ms} ms`));
         });
     });
 }
@@ -92,7 +92,7 @@ export function waitFor(source: Pick<Emitter<{changed: []}>, 'on'>, ready: () =>
 export async function waitUntil(ready: () => boolean, ms = 2000): Promise<void> {
     const deadline = Date.now() + ms;
     while (!ready()) {
-        if (Date.now() > deadline) throw new Error(`condição não aconteceu em ${String(ms)} ms`);
+        if (Date.now() > deadline) throw new Error(`condition did not happen in ${String(ms)} ms`);
         await settle(5);
     }
 }
@@ -122,7 +122,7 @@ export function writeFile(path: string, content: string, modifiedMs?: number): v
 export function shellSettings(schemaId: string): Gio.Settings {
     const source = Gio.SettingsSchemaSource.new_from_directory('.build/shell', null, false);
     const schema = source.lookup(schemaId, false);
-    if (!schema) throw new Error(`schema ${schemaId} não compilado em .build/shell`);
+    if (!schema) throw new Error(`schema ${schemaId} not compiled in .build/shell`);
     return new Gio.Settings({settings_schema: schema, backend: Gio.memory_settings_backend_new()});
 }
 
@@ -146,7 +146,7 @@ export class PrivateBus {
         );
         const stdout = this.#daemon.get_stdout_pipe();
         const [address] = stdout ? new Gio.DataInputStream({base_stream: stdout}).read_line_utf8(null) : [null];
-        if (!address) throw new Error('dbus-daemon não informou o endereço');
+        if (!address) throw new Error('dbus-daemon did not report its address');
         this.#address = address;
     }
 
@@ -229,7 +229,7 @@ export function fakeTimers(): FakeTimers {
         onceMs: (): number[] => once.calls.allArgs().map(([ms]) => ms),
         fire: (ms: number): void => {
             const entry = [...armed].find(([, candidate]) => candidate.ms === ms);
-            if (!entry) throw new Error(`nenhum timer de ${ms} ms armado`);
+            if (!entry) throw new Error(`no ${ms} ms timer armed`);
             armed.delete(entry[0]);
             entry[1].callback();
         },

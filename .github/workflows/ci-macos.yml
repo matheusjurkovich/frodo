@@ -30,17 +30,17 @@ jobs:
         working-directory: macos
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Testa o protocolo do hook
+      - name: Test the hook protocol
         run: sh ../shared/hooks/claude-session.test.sh
-      - name: Testes
+      - name: Tests
         run: swift test
-      - name: Empacota o app
+      - name: Bundle the app
         env:
           FRODO_VERSION: 0.0.0-ci
         run: sh scripts/bundle.sh
-      - name: Sobe o app empacotado
+      - name: Start the bundled app
         run: dist/Frodo.app/Contents/MacOS/Frodo --smoke
-      - name: Compacta o app
+      - name: Compress the app
         run: ditto -c -k --keepParent dist/Frodo.app dist/Frodo.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

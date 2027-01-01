@@ -28,7 +28,7 @@ export class FakeLayoutManager {
     }
 
     getWorkAreaForMonitor(index: number): {x: number; y: number; width: number; height: number} {
-        if (index !== this.primaryIndex) throw new Error(`monitor ${index} inesperado`);
+        if (index !== this.primaryIndex) throw new Error(`unexpected monitor ${index}`);
         return this.workArea;
     }
 }

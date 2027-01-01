@@ -30,7 +30,7 @@ for (const {selector, body} of painted) {
 }
 
 if (missing.size > 0) {
-    stderr.write(`Fundo sem versão de vidro (${GLASS.trim()}):\n${[...missing].join('\n')}\n`);
+    stderr.write(`Background without a glass version (${GLASS.trim()}):\n${[...missing].join('\n')}\n`);
     process.exitCode = 1;
 } else {
     stdout.write('glass: ok\n');

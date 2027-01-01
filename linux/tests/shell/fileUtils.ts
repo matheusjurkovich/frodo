@@ -24,6 +24,6 @@ const INTERFACES: Record<string, string> = {
 
 export function loadInterfaceXML(name: string): string {
     const xml = INTERFACES[name];
-    if (xml === undefined) throw new Error(`interface ${name} sem XML no stub`);
+    if (xml === undefined) throw new Error(`interface ${name} has no XML in the stub`);
     return `<node>${xml}</node>`;
 }
