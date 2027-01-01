@@ -1,87 +1,88 @@
 # CLAUDE.md — frodo
 
-Guia do monorepo para o Claude Code. Cada plataforma tem o próprio guia; leia o da pasta em que vai mexer.
+Monorepo guide for Claude Code. Each platform has its own guide; read the one for the folder you are going to change.
 
 ## Layout
 
-| Caminho              | Papel                                                                                 |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `linux/`             | Extensão do GNOME Shell 50 em TypeScript. Guia: `linux/CLAUDE.md`                     |
-| `macos/`             | App macOS em Swift. Guia: `macos/CLAUDE.md`                                           |
-| `shared/`            | Hook do Claude Code (`hooks/`) e ícones (`icons/`), usados pelas duas                 |
-| `site/`              | Landing page em HTML, CSS e JavaScript sem dependência, publicada no GitHub Pages     |
-| `docs/superpowers/`  | Specs (`specs/`) e planos (`plans/`) de mudanças grandes, com prefixo de data         |
-| `.github/workflows/` | `ci-<plataforma>.yml`, `release-please.yml` (Linux), `release-macos.yml` e `site.yml` |
-| `GLOSSARY.md`        | Vocabulário do domínio e ambiguidades abertas                                         |
-| `docs/adr/`          | Decisões de arquitetura (ADRs)                                                        |
-| `DESIGN.md`          | Design system: tokens (cor, fonte, raio, espaço) e componentes das telas              |
-| `LICENSE`            | GPL-2.0-or-later                                                                      |
+| Path                 | Role                                                                                          |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `linux/`             | GNOME Shell 50 extension in TypeScript. Guide: `linux/CLAUDE.md`                              |
+| `macos/`             | macOS app in Swift. Guide: `macos/CLAUDE.md`                                                  |
+| `shared/`            | Claude Code hook (`hooks/`) and icons (`icons/`), used by both                                |
+| `site/`              | Landing page in HTML, CSS and JavaScript with no dependencies, published on GitHub Pages      |
+| `docs/superpowers/`  | Specs (`specs/`) and plans (`plans/`) of large changes, prefixed with the date, in Portuguese |
+| `.github/workflows/` | `ci-<platform>.yml`, `release-please.yml` (Linux), `release-macos.yml` and `site.yml`         |
+| `GLOSSARY.md`        | Domain vocabulary and open ambiguities                                                        |
+| `docs/adr/`          | Architecture decisions (ADRs)                                                                 |
+| `DESIGN.md`          | Design system: tokens (color, font, radius, spacing) and screen components                    |
+| `PRODUCT.md`         | Product: who it is for, positioning, limits and principles                                    |
+| `LICENSE`            | GPL-2.0-or-later                                                                              |
 
-## Regras do monorepo
+## Monorepo rules
 
-- Cada plataforma é independente: build, testes, versão e tag próprios. Nada em `linux/` ou `macos/` importa da outra; o que é comum fica em `shared/`.
-- Tags de release por plataforma: `linux-vX.Y.Z` e `macos-vX.Y.Z`. No Linux, o release-please abre o PR de release a partir dos commits e o merge cria a tag, a release e o zip (`linux/CLAUDE.md`, seção Release). No macOS, a tag é manual e o `release-macos.yml` roda nela.
-- Workflow de CI filtra por `paths`: só roda quando a pasta da plataforma (ou o próprio workflow) muda.
-- Mudança grande começa por spec e plano em `docs/superpowers/`.
-- Visual segue o `DESIGN.md`: canvas, `linux/stylesheet.css` e macOS usam só os tokens dele. Valor novo entra primeiro lá; `linux/tools/design-tokens.test.sh` (no `npm run check`) recusa cor, fonte ou raio do CSS fora dele.
-- O site só apresenta: texto e telas dele acompanham o app, e requisitos e guias ficam no README. O teste do site recusa comando ou `.dmg` diferente do `README.md` e do `README.pt-BR.md`. O `site/index.html` é o modelo, com `{{area.chave}}` no lugar do texto, e o build monta uma página por idioma, que também funciona sem JavaScript. Frase da página mora em `site/i18n/<idioma>.js`; texto da pílula e da ilha vem direto de `linux/src/shared/i18n/` por `site/app-texts.js`, então idioma novo do site precisa existir antes na extensão.
-- Os três READMEs (raiz, `linux/` e `macos/`) têm o inglês em `README.md` e o português em `README.pt-BR.md`. Quem muda um muda o outro no mesmo commit, e link entre docs leva à versão do mesmo idioma.
-- Mudou comportamento visível ou estrutura: atualize o `README.md`, o `README.pt-BR.md` e o `CLAUDE.md` da plataforma (no Linux, estrutura e scripts ficam no `linux/CONTRIBUTING.md`), e o da raiz quando a mudança aparecer aqui.
+- Each platform is independent: its own build, tests, version and tag. Nothing in `linux/` or `macos/` imports from the other; what they have in common stays in `shared/`.
+- Release tags per platform: `linux-vX.Y.Z` and `macos-vX.Y.Z`. On Linux, release-please opens the release PR from the commits, and merging it creates the tag, the release and the zip (`linux/CLAUDE.md`, Release section). On macOS, the tag is manual and `release-macos.yml` runs on it.
+- The platform CI workflows (`ci-<platform>.yml`) filter by `paths`: each one runs only when its platform folder, `shared/`, the workflow itself or a doc that its checks read changes. Those docs are the paired docs for `ci-linux.yml` and `DESIGN.md` for `ci-macos.yml`. `site.yml` has its own list, which includes the root READMEs and `linux/src/shared/i18n/`.
+- A large change starts with a spec and a plan in `docs/superpowers/`.
+- Visuals follow `DESIGN.md`: the canvas, `linux/stylesheet.css` and macOS use only its tokens. A new value goes there first; `linux/tools/design-tokens.test.sh` (in `npm run check`) rejects a color, font or radius in the CSS that is not in it.
+- The site only presents: its text and screens follow the app, and requirements and guides stay in the README. The site test rejects a command or `.dmg` that differs from `README.md` and `README.pt-BR.md`. `site/index.html` is the template, with `{{area.key}}` in place of the text, and the build assembles one page per language, which also works without JavaScript. Page sentences live in `site/i18n/<language>.js`; the text of the pill and of the island comes straight from `linux/src/shared/i18n/` through `site/app-texts.js`, so a new site language has to exist in the extension first.
+- Docs are in English in `<name>.md`, with Portuguese next to them in `<name>.pt-BR.md`: the three READMEs (root, `linux/` and `macos/`), `linux/CONTRIBUTING.md`, `GLOSSARY.md`, `DESIGN.md`, `PRODUCT.md` and the ADRs. Whoever changes one version changes the other in the same commit, and a link between docs leads to the version in the same language. `linux/tools/doc-pairs.test.js` (in `npm run check`) fails when a pair is missing or when its versions have a different number of headings, code blocks or images. The `DESIGN.md` tokens exist only in the English version. The `CLAUDE.md` files, `docs/agents/` and `shared/icons/README.md` are in English only; specs and plans, in Portuguese only.
+- Changed visible behavior or structure: update the platform's `README.md`, `README.pt-BR.md` and `CLAUDE.md` (on Linux, structure and scripts are in `linux/CONTRIBUTING.md` and its pair), and the root ones when the change shows up here.
 
-## Domínio
+## Domain
 
-- Nomes de código, testes, commits e issues usam o vocabulário do [`GLOSSARY.md`](GLOSSARY.md). Termo novo ou sentido novo entra no glossário no mesmo commit; o fim dele lista as ambiguidades ainda abertas.
-- Decisões de arquitetura ficam em [`docs/adr/`](docs/adr/). Leia os ADRs da área antes de mudá-la; decisão nova que é difícil de reverter, surpreende quem chega e saiu de uma troca real vira ADR novo.
+- Names in code, tests, commits and issues use the vocabulary of [`GLOSSARY.md`](GLOSSARY.md). A new term or a new meaning goes into the glossary in the same commit; the end of it lists the ambiguities still open.
+- Architecture decisions are in [`docs/adr/`](docs/adr/). Read the ADRs of an area before changing it; a new decision that is hard to reverse, surprises newcomers and came out of a real trade-off becomes a new ADR.
 
 ## TDD
 
-Feature e bugfix seguem red → green → refactor, um teste por vez:
+Features and bug fixes follow red → green → refactor, one test at a time:
 
-1. **Red:** teste na interface pública do módulo, visto falhando pelo motivo certo (para bug: o sintoma relatado).
-2. **Green:** o mínimo de código para passar.
-3. **Refactor:** limpar com tudo verde, rodando os testes a cada passo.
+1. **Red:** a test on the module's public interface, seen failing for the right reason (for a bug: the reported symptom).
+2. **Green:** the minimum code to pass.
+3. **Refactor:** clean up with everything green, running the tests at each step.
 
-Pronto é: cada teste novo visto vermelho e depois verde, e `npm run check` (Linux) ou `swift test` (macOS) verde.
+Done means: each new test seen red and then green, and `npm run check` (Linux) or `swift test` (macOS) green.
 
-Refatoração sem mudança de comportamento começa por testes de caracterização na interface pública, verdes contra o código atual. Prove que cada um pega o que promete quebrando o código de propósito e vendo o teste ficar vermelho; só então mexa por dentro.
+A refactoring with no behavior change starts with characterization tests on the public interface, green against the current code. Prove that each one catches what it promises by breaking the code on purpose and seeing the test go red; only then change the inside.
 
-Bug achado no meio de outra mudança vira issue à parte, com a reprodução vermelha e a causa provável, fora do diff em andamento.
+A bug found in the middle of another change becomes a separate issue, with the red reproduction and the likely cause, outside the diff in progress.
 
-## Arquitetura
+## Architecture
 
-Regras decididas na revisão de arquitetura de dezembro de 2026; os guias das plataformas dizem onde cada uma mora.
+Rules decided in the architecture review of December 2026; the platform guides say where each one lives.
 
-- **Decisão separada da cola.** Quando e se algo acontece (prioridade, prazo, cobertura, espiada, hover) é regra num módulo testável sem shell e sem janela (timer espionado, relógio manual); o código de UI (St, SwiftUI, AppKit) só aplica o resultado. UI sem teste unitário é cola fina, conferida no shell headless ou no `--snapshot`.
-- **Fato por tipo mora no dono.** O que varia por tipo de atividade fica numa tabela exaustiva por tipo (tipo novo sem entrada não compila); o que varia por assistente fica no próprio dado que ele entrega (o `Meter` traz `level`). Os consumidores só leem o fato pronto.
-- **Seam com dois adaptadores.** Porta nova só quando há produção e teste (ou duas implementações reais) atrás dela; um adaptador só é indireção.
-- **Um PR por módulo.** Refatoração entra em PRs pequenos, um módulo por vez, cada um com os testes que o cobrem antes.
+- **Decision apart from the glue.** When and whether something happens (priority, deadline, cover, peek, hover) is a rule in a module testable without a shell and without a window (spied timer, manual clock); the UI code (St, SwiftUI, AppKit) only applies the result. UI without a unit test is thin glue, checked in the headless shell or with `--snapshot`.
+- **A fact per type lives with its owner.** What varies by kind of activity goes in a table exhaustive by kind (a new kind without an entry does not compile); what varies by assistant goes in the data it delivers (`Meter` carries `level`). Consumers only read the finished fact.
+- **A seam with two adapters.** A new port only when there is production and test (or two real implementations) behind it; a single adapter is just indirection.
+- **One PR per module.** Refactoring goes in small PRs, one module at a time, each with the tests that cover it beforehand.
 
 ## Commits
 
-Conventional Commits em inglês, minúsculos (`fix: calendar goes back to the current month when the island closes`), verificados pelo commitlint no hook `commit-msg` do husky. O hook é instalado por `npm ci` em `linux/` e vale para o repositório inteiro.
+Conventional Commits in English, lowercase (`fix: calendar goes back to the current month when the island closes`), checked by commitlint in husky's `commit-msg` hook. The hook is installed by `npm ci` in `linux/` and applies to the whole repository.
 
-## Comandos
+## Commands
 
-Dentro de `linux/`: `npm ci`, `npm run check`, `npm test`, `npm run build`, `npm run smoke`, `npm run screenshots` (imagens do README), `./install.sh` (detalhes em `linux/CLAUDE.md`).
+Inside `linux/`: `npm ci`, `npm run check`, `npm test`, `npm run build`, `npm run smoke`, `npm run screenshots` (README images), `./install.sh` (details in `linux/CLAUDE.md`).
 
-Dentro de `macos/`: `swift test`, `swift build`, `swift run Frodo --demo`, `sh scripts/bundle.sh` (detalhes em `macos/CLAUDE.md`).
+Inside `macos/`: `swift test`, `swift build`, `swift run Frodo --demo`, `sh scripts/bundle.sh` (details in `macos/CLAUDE.md`).
 
-Dentro de `site/`: `npm test` e `npm run build` (monta `site/dist/`, uma página por idioma, com os ícones de `shared/icons/`). Para ver a página, sirva `site/dist/` por HTTP (`python3 -m http.server -d dist`); aberta como arquivo, ela não carrega os módulos.
+Inside `site/`: `npm test` and `npm run build` (assembles `site/dist/`, one page per language, with the icons from `shared/icons/`). To see the page, serve `site/dist/` over HTTP (`python3 -m http.server -d dist`); opened as a file, it does not load the modules.
 
-Na raiz: `sh shared/hooks/claude-session.test.sh` testa o protocolo do hook.
+At the root: `sh shared/hooks/claude-session.test.sh` tests the hook protocol.
 
-Instalação de quem usa o Linux: `curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh` (teste: `sh linux/tools/get.test.sh`).
+Installation for Linux users: `curl -fsSL https://raw.githubusercontent.com/matheusjurkovich/frodo/master/linux/get.sh | sh` (test: `sh linux/tools/get.test.sh`).
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues no GitHub Issues de `matheusjurkovich/frodo`, via `gh`. See `docs/agents/issue-tracker.md`.
+Issues are in GitHub Issues of `matheusjurkovich/frodo`, through `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
-Cinco labels canônicos com nomes padrão (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+Five canonical labels with default names (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` e `docs/adr/` na raiz. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
