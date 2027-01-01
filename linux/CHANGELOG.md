@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.2](https://github.com/matheusjurkovich/frodo/compare/linux-v1.10.1...linux-v1.10.2) (2027-01-01)
+
+
+### Bug fixes
+
+* changed file count follows the chosen language ([4233a68](https://github.com/matheusjurkovich/frodo/commit/4233a6884184814cc08316b30b2b53f0cf8167f3))
+* island changes instantly with gnome's reduced motion on ([5cfed07](https://github.com/matheusjurkovich/frodo/commit/5cfed0769e435a47949eb2eff13f6a00737331d0))
+
 ## [1.10.1](https://github.com/matheusjurkovich/frodo/compare/linux-v1.10.0...linux-v1.10.1) (2026-12-31)
 
 
