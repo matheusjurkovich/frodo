@@ -39,6 +39,10 @@ const pacedEase = [
     "CallExpression[callee.property.name=/^ease(_property)?$/]:not(:has(> CallExpression.arguments[callee.name='paced']))",
     'Animação passa por paced() (shared/ui/motion-scale.ts), que segue o "Movimento reduzido" do GNOME.',
 ];
+const asyncRead = [
+    "MemberExpression[property.name='file_get_contents']",
+    'Arquivo se lê com readTextFile (shared/files.ts); o extensions.gnome.org aponta leitura síncrona.',
+];
 const constFile = [
     [typeDeclaration, 'Tipo vai para <módulo>.types.ts.'],
     [behavior, '<módulo>.const.ts só guarda constantes.'],
@@ -111,6 +115,7 @@ export default tseslint.config(
         constantHere,
         typeHere,
         pacedEase,
+        asyncRead,
         ...inCatalog,
     ),
     syntax(['src/shared/i18n/*.ts'], ['src/**/*.const.ts', 'src/**/*.types.ts', 'src/**/*.spec.ts'], constantHere, typeHere),

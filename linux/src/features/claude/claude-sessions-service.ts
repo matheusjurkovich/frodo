@@ -6,13 +6,13 @@ import type {HookedAgent} from './agent-hooks.types.js';
 import {decisionJson, nextState, oldestPending, parseHookEvent, parsePending} from './claude-sessions.js';
 import type {ClaudeSessionsDependencies} from './claude-sessions-service.types.js';
 import type {DecidedRequest, Decision, DiffStat, PendingRequest, SessionState} from './claude-sessions.types.js';
-import {processWindow} from './process-window-service.js';
+import {lineageWindow, processLineage} from './process-window-service.js';
 import {RepoActions} from './repo-actions-service.js';
 import {WatchedDirectory} from './watched-directory-service.js';
 import {Emitter} from '../../shared/emitter.js';
 import {Disposables} from '../../shared/disposables.js';
 import {Timer} from '../../shared/timer.js';
-import {readTextFile, readTextFileSync} from '../../shared/files.js';
+import {fileId, readTextFile} from '../../shared/files.js';
 import type {AiProvider} from '../../shared/ai-provider.types.js';
 import type {FrodoSettings} from '../../settings/frodo-settings.js';
 import {SWEEP_SECONDS} from './claude-sessions-service.const.js';
@@ -39,6 +39,7 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     readonly #pid = GLib.file_read_link('/proc/self');
     readonly #activate: ((window: Meta.Window) => void) | null;
     readonly #states = new Map<string, SessionState>();
+    readonly #lineages = new Map<string, readonly number[]>();
     readonly #pending = new Map<string, PendingRequest>();
     readonly #disposables = new Disposables();
     readonly #timer = this.#disposables.own(new Timer());
@@ -48,6 +49,7 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     readonly #pendingWatch: WatchedDirectory;
     readonly #disposeSettings: () => void;
     readonly #disposeHooks: () => void;
+    #mark: string | null = null;
 
     constructor({
         settings,
@@ -145,8 +147,7 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     }
 
     #window(id: string): Meta.Window | null {
-        const pid = this.#states.get(id)?.pid ?? null;
-        return pid === null ? null : processWindow(pid);
+        return lineageWindow(this.#lineages.get(id) ?? []);
     }
 
     dismiss(id: string): void {
@@ -216,6 +217,7 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
         const text = await readTextFile(file.get_path() ?? '');
         const event = text === null ? null : parseHookEvent(text);
         if (event?.sessionId !== id) return false;
+        if (event.pid !== null && this.#lineages.get(id)?.[0] !== event.pid) this.#lineages.set(id, await processLineage(event.pid));
         const previous = this.#states.get(id) ?? null;
         const next = nextState(previous, event, atMs);
         if (!next || !isAlive(next)) return this.#remove(id);
@@ -225,12 +227,17 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
 
     #forget(file: Gio.File): boolean {
         const id = jsonKey(file);
-        return id !== null && this.#states.delete(id);
+        return id !== null && this.#drop(id);
+    }
+
+    #drop(id: string): boolean {
+        this.#lineages.delete(id);
+        return this.#states.delete(id);
     }
 
     #remove(id: string): boolean {
         GLib.unlink(GLib.build_filenamev([this.#dir, `${id}.json`]));
-        return this.#states.delete(id);
+        return this.#drop(id);
     }
 
     #sweep(): void {
@@ -267,11 +274,16 @@ export class ClaudeSessions extends Emitter<{changed: []; decided: [DecidedReque
     }
 
     #syncAlive(): void {
-        if (this.#settings.pillDecisions) GLib.file_set_contents(this.#alive, `${this.#pid} gnome-shell\n`);
-        else this.#dropAlive();
+        if (!this.#settings.pillDecisions) {
+            this.#dropAlive();
+            return;
+        }
+        GLib.file_set_contents(this.#alive, `${this.#pid} gnome-shell\n`);
+        this.#mark = fileId(this.#alive);
     }
 
     #dropAlive(): void {
-        if (readTextFileSync(this.#alive)?.split(' ')[0] === this.#pid) GLib.unlink(this.#alive);
+        if (this.#mark !== null && fileId(this.#alive) === this.#mark) GLib.unlink(this.#alive);
+        this.#mark = null;
     }
 }

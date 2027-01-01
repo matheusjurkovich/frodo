@@ -18,9 +18,9 @@ export async function readTextFile(path: string): Promise<string | null> {
     }
 }
 
-export function readTextFileSync(path: string): string | null {
+export function fileId(path: string): string | null {
     try {
-        return new TextDecoder().decode(GLib.file_get_contents(path)[1]);
+        return Gio.File.new_for_path(path).query_info('id::file', Gio.FileQueryInfoFlags.NONE, null).get_attribute_string('id::file');
     } catch {
         return null;
     }

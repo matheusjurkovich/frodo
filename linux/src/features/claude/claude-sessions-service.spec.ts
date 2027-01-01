@@ -1,6 +1,7 @@
 import GLib from 'gi://GLib';
 
 import {ClaudeSessions} from './claude-sessions-service.js';
+import {parentPid} from './claude-sessions.js';
 import type {DecidedRequest} from './claude-sessions.types.js';
 import {Timer} from '../../shared/timer.js';
 import {createSettings, settle, waitFor} from '../../../tests/fixtures.js';
@@ -114,6 +115,33 @@ describe('ClaudeSessions', () => {
         windows.length = 0;
         expect(sessions.canFocus('a')).toBeFalse();
         expect(sessions.focus('a')).toBeFalse();
+        sessions.destroy();
+        delete scope.global;
+    });
+
+    it('finds the window of a parent process without reading the disk on each check', async () => {
+        const scope = globalThis as unknown as {global?: unknown};
+        const dir = tmp();
+        const parent = parentPid(new TextDecoder().decode(GLib.file_get_contents(`/proc/${self}/stat`)[1]));
+        GLib.mkdir_with_parents(`${dir}/sessions`, 0o700);
+        const write = (pid: number | null): void => {
+            GLib.file_set_contents(
+                `${dir}/sessions/a.json`,
+                JSON.stringify({pid, event: {session_id: 'a', cwd: '/r/x', hook_event_name: 'Stop'}}),
+            );
+        };
+        write(parent);
+        const windows = [{get_pid: () => self}];
+        scope.global = {display: {list_all_windows: () => windows}};
+        const sessions = new ClaudeSessions({settings, root: dir, claudeDir: NO_CLAUDE_DIR});
+        await changed(sessions);
+        expect(sessions.canFocus('a')).toBeFalse();
+        write(self);
+        await waitFor(sessions, () => sessions.canFocus('a'));
+        windows[0] = {get_pid: () => parent ?? 0};
+        const read = spyOn(GLib, 'file_get_contents').and.throwError('synchronous read');
+        expect(sessions.canFocus('a')).toBeTrue();
+        expect(read).not.toHaveBeenCalled();
         sessions.destroy();
         delete scope.global;
     });
@@ -398,6 +426,15 @@ describe('ClaudeSessions', () => {
         expect(GLib.file_test(`${dir}/alive`, GLib.FileTest.EXISTS)).toBeFalse();
         sessions.destroy();
         settings.pillDecisions = true;
+    });
+
+    it('unmarks the live extension without a synchronous read', () => {
+        const dir = tmp();
+        const sessions = new ClaudeSessions({settings, root: dir, claudeDir: NO_CLAUDE_DIR});
+        const read = spyOn(GLib, 'file_get_contents').and.throwError('synchronous read');
+        sessions.destroy();
+        expect(read).not.toHaveBeenCalled();
+        expect(GLib.file_test(`${dir}/alive`, GLib.FileTest.EXISTS)).toBeFalse();
     });
 
     it('não apaga a marca de outro shell ao destruir', () => {
