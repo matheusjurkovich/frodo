@@ -14,7 +14,7 @@ It runs inside gnome-shell itself, with no extra process. The exception is the o
 - [Pill states](#pill-states), [Shortcuts](#shortcuts-for-the-permission-request) and [Keyboard](#keyboard)
 - [Position](#position), [Background](#background) and [Animations](#animations)
 
-To build, test or change the code, see [`CONTRIBUTING.md`](CONTRIBUTING.md) (in Portuguese for now).
+To build, test or change the code, see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Requirements
 
@@ -235,7 +235,7 @@ The gear in the header opens the settings, all of them inside the island, in a s
 
 Frodo speaks English, Portuguese, Spanish, Japanese, German, French and Korean. On Automatic (the default), it uses the language of the computer, or English when it does not speak it. To change it, open Settings › General › Language; it takes effect right away, without logging out. Wi-Fi, Bluetooth, sound and calendar are GNOME controls: inside the island they follow Frodo's language, and outside it they stay in the computer's. Windows that GNOME itself opens, such as the one asking for the Wi-Fi password, do not change.
 
-Nobody fluent in Japanese, German, French or Korean has reviewed those four translations. If something sounds wrong, the text is in `src/shared/i18n/` (`ja.ts`, `de.ts`, `fr.ts` and `ko.ts`), and the [development guide](CONTRIBUTING.md#traduções) (in Portuguese for now) shows how to fix it.
+Nobody fluent in Japanese, German, French or Korean has reviewed those four translations. If something sounds wrong, the text is in `src/shared/i18n/` (`ja.ts`, `de.ts`, `fr.ts` and `ko.ts`), and the [development guide](CONTRIBUTING.md#translations) shows how to fix it.
 
 The time follows the 12 or 24-hour format chosen in Date & Time, in the GNOME Settings, in any language.
 

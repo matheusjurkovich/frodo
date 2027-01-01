@@ -74,7 +74,7 @@ O resto das diferenças está em [O que o macOS não deixa fazer](macos/README.p
 ## Contribuindo
 
 - **Onde fica cada coisa:** `linux/` é a extensão, `macos/` é o app, `site/` é a [página do Frodo](https://matheusjurkovich.github.io/frodo/pt/), `shared/` tem o hook e os ícones, e `docs/` guarda specs, planos e decisões de arquitetura.
-- **Como rodar:** [`linux/CONTRIBUTING.md`](linux/CONTRIBUTING.md) e [Desenvolvimento no macOS](macos/README.pt-BR.md#desenvolvimento). Regras de código em [`linux/CLAUDE.md`](linux/CLAUDE.md) e [`macos/CLAUDE.md`](macos/CLAUDE.md).
+- **Como rodar:** [`linux/CONTRIBUTING.pt-BR.md`](linux/CONTRIBUTING.pt-BR.md) e [Desenvolvimento no macOS](macos/README.pt-BR.md#desenvolvimento). Regras de código em [`linux/CLAUDE.md`](linux/CLAUDE.md) e [`macos/CLAUDE.md`](macos/CLAUDE.md), só em inglês.
 - **Commits:** Conventional Commits em inglês, minúsculos (`feat: ...`, `fix: ...`), verificados pelo commitlint. Rode `npm ci` em `linux/` uma vez para instalar o hook do git.
 - **Mudança grande:** começa por spec e plano em `docs/superpowers/`.
 - **Releases:** cada plataforma tem versão e tag próprias. `linux-vX.Y.Z` gera o `frodo-linux-X.Y.Z.zip` e o `frodo-logos.zip`, e `macos-vX.Y.Z` gera o `Frodo-X.Y.Z.dmg`.

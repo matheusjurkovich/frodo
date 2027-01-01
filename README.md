@@ -73,8 +73,6 @@ The other differences are in [What macOS does not allow](macos/README.md#what-ma
 
 ## Contributing
 
-The contribution docs linked here are still in Portuguese.
-
 - **Where things are:** `linux/` is the extension, `macos/` is the app, `site/` is the [Frodo page](https://matheusjurkovich.github.io/frodo/), `shared/` has the hook and the icons, and `docs/` keeps specs, plans and architecture decisions.
 - **How to run it:** [`linux/CONTRIBUTING.md`](linux/CONTRIBUTING.md) and [Development on macOS](macos/README.md#development). Code rules are in [`linux/CLAUDE.md`](linux/CLAUDE.md) and [`macos/CLAUDE.md`](macos/CLAUDE.md).
 - **Commits:** Conventional Commits in English, lowercase (`feat: ...`, `fix: ...`), checked by commitlint. Run `npm ci` in `linux/` once to install the git hook.

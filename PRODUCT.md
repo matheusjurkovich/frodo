@@ -1,60 +1,62 @@
 # Product
 
+[Português](PRODUCT.pt-BR.md)
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform
 
 web
 
-Valor do schema do Impeccable: o Frodo desenha a própria linguagem visual, sem seguir HIG nem Material. Na prática são dois apps nativos de desktop, independentes: extensão do GNOME Shell 50 (Wayland, TypeScript sobre GJS/St, roda dentro do `gnome-shell`) em `linux/` e app macOS 14+ (Swift, SwiftUI + AppKit) em `macos/`. O Linux é a fonte do design; o macOS replica tokens, tamanhos e animações e só diverge onde o sistema obriga. A cor de destaque vem do tema do dispositivo nas duas (`-st-accent-color` no GNOME, `controlAccentColor` no macOS).
+A value from the Impeccable schema: Frodo draws its own visual language and follows neither HIG nor Material. In practice it is two independent native desktop apps: a GNOME Shell 50 extension (Wayland, TypeScript on GJS/St, running inside `gnome-shell`) in `linux/` and a macOS 14+ app (Swift, SwiftUI + AppKit) in `macos/`. Linux is the source of the design; macOS replicates tokens, sizes and animations and diverges only where the system forces it to. On both, the highlight color comes from the device theme (`-st-accent-color` on GNOME, `controlAccentColor` on macOS).
 
 ## Users
 
-O autor primeiro: dev que passa o dia com Claude Code, Codex e Gemini CLI no terminal, numa máquina com pouca RAM, e quer ver e decidir o que esses assistentes pedem sem trocar de janela. As decisões seguem o uso dele. Depois, o público: outros devs no GNOME 50 ou macOS com o mesmo fluxo, que instalam pelo `get.sh`, pelas releases ou pelo extensions.gnome.org.
+The author first: a dev who spends the day with Claude Code, Codex and Gemini CLI in the terminal, on a machine with little RAM, and wants to see and decide what these assistants ask for without switching windows. Decisions follow the author's own use. Then the public: other devs on GNOME 50 or macOS with the same workflow, who install with `get.sh`, from the releases or from extensions.gnome.org.
 
 ## Product Purpose
 
-Uma dynamic island no desktop: a pílula no topo mostra hora, bateria, RAM e cotas de IA e troca para o que está acontecendo (notificação, pedido de permissão, sessão de IA trabalhando, reunião, falha, música, volume, alerta do GitHub). Aberta, vira uma ilha com abas (Geral, Calendário, Áreas de trabalho, IA, Notificações, Desempenho, Mixer, GitHub) e as configurações. Sucesso: substitui painel, Quick Settings e extensões de uso do Claude sem pesar na RAM e sem travar o shell.
+A dynamic island for the desktop: the pill at the top shows the time, battery, RAM and AI quotas and switches to whatever is going on (notification, permission request, AI session working, meeting, failure, music, volume, GitHub alert). Open, it becomes an island with tabs (General, Calendar, Workspaces, AI, Notifications, Performance, Mixer, GitHub, Spotify) and the settings. Success: it replaces the panel, Quick Settings and Claude usage extensions without weighing on RAM and without freezing the shell.
 
 ## Positioning
 
-- **Leve, sem processo extra.** No Linux tudo roda dentro do `gnome-shell`, sem Electron, WebView, Python residente nem polling agressivo; nasceu como resposta ao Lydia, que custa centenas de MB.
-- **Só mostra o que pede ação.** PR com conflito, alteração pedida ou CI falhando; falha com o botão que resolve; reunião com Entrar; pedido de permissão com Negar e Permitir uma vez. O que só espera fica de fora.
-- **Tudo dentro da ilha.** Controles, abas e configurações sem janela separada.
+- **Light, with no extra process.** On Linux everything runs inside `gnome-shell`, with no Electron, WebView, resident Python or aggressive polling; it was born as an answer to Lydia, which costs hundreds of MB.
+- **Only shows what asks for action.** A PR with a conflict, requested changes or failing CI; a failure with the button that solves it; a meeting with Join; a permission request with Deny and Allow once. What is only waiting stays out.
+- **Everything inside the island.** Controls, tabs and settings with no separate window.
 
 ## Operating Context
 
-- A pílula disputa espaço com o trabalho: vira lingueta com janela maximizada, some em tela cheia e volta só para permissão, confirmação ou a espiada da hora.
-- Estados da pílula têm prioridade fixa e fila com chip `+N`; atividades duram no máximo 5 s, exceto permissão, que fica até ser decidida.
-- Pedidos de permissão chegam pelo hook em `shared/hooks/` (o mesmo para os três assistentes) e são decididos na pílula, na aba IA ou pelos atalhos Super+Shift+Y / Super+Shift+N.
-- GitHub lê PRs pela API GraphQL com o token do `gh` no chaveiro ou um token pessoal; calendário vem do Evolution Data Server (Linux) ou EventKit (macOS).
+- The pill competes for space with the work: it becomes a sliver with a maximized window, disappears in full screen and comes back only for a permission, a confirmation or the peek at the time.
+- The pill states have a fixed priority and a queue with a `+N` chip; activities last 5 s at most, except a permission request, which stays until it is decided.
+- Permission requests arrive through the hook in `shared/hooks/` (the same one for the three assistants) and are decided on the pill, on the AI tab or with the Super+Shift+Y / Super+Shift+N shortcuts.
+- GitHub reads PRs through the GraphQL API with the `gh` token from the keyring or a personal token; the calendar comes from Evolution Data Server (Linux) or EventKit (macOS).
 
 ## Capabilities and Constraints
 
-- Linux: UI em inglês, português, espanhol, japonês, alemão, francês e coreano, no idioma do computador ou no escolhido nas Configurações; computador em outro idioma usa inglês. macOS: UI só em português do Brasil.
-- Linux: GNOME Shell 50 no Wayland, nada anterior; sem dependências npm em runtime; erro de rede ou leitura nunca derruba a extensão; tudo desfeito no `disable()`; internals isolados em `src/shell/internals.ts`.
-- macOS: limites do sistema documentados em `macos/README.md` (só notificações do Claude Code, Mixer sem volume por app, sem Áreas de trabalho).
-- Token do Claude e do GitHub nunca em log, GSettings ou UI.
-- Respeita "Animações" desligada no GNOME: tudo troca na hora.
-- Fora do escopo (decidido): chat com agentes, troca de wallpaper, outros desktops.
+- Linux: UI in English, Portuguese, Spanish, Japanese, German, French and Korean, in the language of the computer or in the one chosen in the Settings; a computer in another language gets English. macOS: UI in Brazilian Portuguese only.
+- Linux: GNOME Shell 50 on Wayland, nothing earlier; no npm dependencies at runtime; a network or read error never brings the extension down; everything is undone in `disable()`; internals isolated in `linux/src/shared/shell-internals.ts`.
+- macOS: system limits documented in `macos/README.md` (notifications only from Claude Code, Mixer without volume per app, no Workspaces).
+- Claude and GitHub tokens never in logs, GSettings or the UI.
+- Respects "Animations" turned off in GNOME: everything switches instantly.
+- Out of scope (decided): chat with agents, changing the wallpaper, other desktops.
 
 ## Brand Commitments
 
-- Nome Frodo; licença GPL-2.0-or-later.
-- Ilha preta, arredondada, sombra suave; animações com mola que seguem a Dynamic Island do iPhone (crescer a partir da pílula, fade cruzado).
-- Destaque segue o accent do sistema; cores fixas só para marca e estado (Claude, Codex, Gemini, modelos, ok, aviso, perigo).
-- Voz: frases curtas, verbos diretos nos botões ("Permitir uma vez", "Reconectar conta", "Entrar"), sem jargão.
+- Name Frodo; GPL-2.0-or-later license.
+- Black, rounded island with a soft shadow; spring animations that follow the iPhone's Dynamic Island (growing out of the pill, cross-fade).
+- The highlight follows the system accent; fixed colors only for brand and state (Claude, Codex, Gemini, models, ok, warning, danger).
+- Voice: short sentences, direct verbs on buttons ("Allow once", "Reconnect account", "Join"), no jargon.
 
 ## Evidence on Hand
 
-- Capturas e demo geradas com dados de exemplo: `linux/docs/*.png`, `linux/docs/demo.gif` (`npm run screenshots`).
-- Specs e decisões de produto em `docs/superpowers/specs/`.
-- Não há depoimentos, números de usuários ou benchmarks de RAM publicados; não inventar.
+- Screenshots and demo generated with sample data: `linux/docs/*.png`, `linux/docs/demo.gif` (`npm run screenshots`).
+- Specs and product decisions in `docs/superpowers/specs/`, in Portuguese.
+- There are no testimonials, user numbers or published RAM benchmarks; do not make them up.
 
 ## Product Principles
 
-1. Custo zero de presença: nenhum recurso justifica processo extra ou RAM perceptível.
-2. Interromper só com ação: cada estado da pílula traz o botão que resolve ou some sozinho.
-3. Nunca derrubar o desktop: falha vira aviso, não crash.
-4. Uma casa só: se é do Frodo, mora na ilha.
-5. Linux define, macOS acompanha dentro do que o sistema deixa.
+1. Zero cost of presence: no feature justifies an extra process or noticeable RAM.
+2. Interrupt only with an action: each pill state brings the button that solves it or disappears on its own.
+3. Never bring the desktop down: a failure becomes a notice, not a crash.
+4. A single home: if it belongs to Frodo, it lives on the island.
+5. Linux defines, macOS follows within what the system allows.

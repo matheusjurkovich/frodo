@@ -14,7 +14,7 @@ Roda dentro do próprio gnome-shell, sem processo extra. A exceção é o player
 - [Estados da pílula](#estados-da-pílula), [Atalhos](#atalhos-do-pedido-de-permissão) e [Teclado](#teclado)
 - [Posição](#posição), [Fundo](#fundo) e [Animações](#animações)
 
-Para compilar, testar ou mexer no código, veja o [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Para compilar, testar ou mexer no código, veja o [`CONTRIBUTING.pt-BR.md`](CONTRIBUTING.pt-BR.md).
 
 ## Requisitos
 
@@ -235,7 +235,7 @@ A engrenagem do cabeçalho abre as configurações, todas dentro da ilha, numa b
 
 O Frodo fala inglês, português, espanhol, japonês, alemão, francês e coreano. Em Automático (o padrão), ele usa o idioma do computador, ou inglês se não fala esse idioma. Para trocar, abra Configurações › Geral › Idioma; vale na hora, sem sair da sessão. Wi-Fi, Bluetooth, som e calendário são controles do GNOME: dentro da ilha eles acompanham o idioma do Frodo, e fora dela continuam no do computador. Janelas que o próprio GNOME abre, como a que pede a senha do Wi-Fi, não mudam.
 
-Ninguém fluente em japonês, alemão, francês ou coreano revisou essas quatro traduções. Se algo soar errado, o texto fica em `src/shared/i18n/` (`ja.ts`, `de.ts`, `fr.ts` e `ko.ts`), e o [guia de desenvolvimento](CONTRIBUTING.md#traduções) mostra como corrigir.
+Ninguém fluente em japonês, alemão, francês ou coreano revisou essas quatro traduções. Se algo soar errado, o texto fica em `src/shared/i18n/` (`ja.ts`, `de.ts`, `fr.ts` e `ko.ts`), e o [guia de desenvolvimento](CONTRIBUTING.pt-BR.md#traduções) mostra como corrigir.
 
 A hora segue o formato de 12 ou 24 horas escolhido em Data e hora, nas Configurações do GNOME, em qualquer idioma.
 
