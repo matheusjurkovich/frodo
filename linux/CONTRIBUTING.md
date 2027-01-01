@@ -49,7 +49,7 @@ Antes de enviar, rode no zip o [Shexli](https://pypi.org/project/shexli/), o ana
 python3 -m venv .build/shexli && .build/shexli/bin/pip install -U shexli && .build/shexli/bin/shexli frodo-linux-X.Y.Z.zip
 ```
 
-Dois achados são esperados: a área de transferência (só escrita, por clique, e declarada na descrição) e a leitura síncrona em `shared/files.js`, usada em `/proc/<pid>/stat` e no arquivo `alive` ao desligar, que são locais e minúsculos.
+Um achado é esperado: a área de transferência (só escrita, por clique, e declarada na descrição).
 
 O que explicar ao revisor:
 

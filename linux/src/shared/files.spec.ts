@@ -1,5 +1,5 @@
 import Gio from 'gi://Gio';
-import {listDirectory, modifiedMs, readTextFile, readTextFileSync} from './files.js';
+import {fileId, listDirectory, modifiedMs, readTextFile} from './files.js';
 import {removeDirs, tmpDir, writeFile} from '../../tests/fixtures.js';
 
 describe('files', () => {
@@ -46,7 +46,16 @@ describe('files', () => {
         writeFile(`${root}/a`, 'oi');
         expect(await readTextFile(`${root}/a`)).toBe('oi');
         expect(await readTextFile(`${root}/b`)).toBeNull();
-        expect(readTextFileSync(`${root}/a`)).toBe('oi');
-        expect(readTextFileSync(`${root}/b`)).toBeNull();
+    });
+
+    it('identifies a file until another one takes its place', () => {
+        const root = tmpDir(dirs);
+        writeFile(`${root}/a`, 'oi');
+        const first = fileId(`${root}/a`);
+        expect(first).not.toBeNull();
+        expect(fileId(`${root}/a`)).toBe(first);
+        writeFile(`${root}/a`, 'oi');
+        expect(fileId(`${root}/a`)).not.toBe(first);
+        expect(fileId(`${root}/b`)).toBeNull();
     });
 });
