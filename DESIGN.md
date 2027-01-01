@@ -1,6 +1,6 @@
 ---
 name: Frodo
-description: Dynamic island do desktop. Ilha preta, densa, que só fala quando há algo a decidir.
+description: Dynamic island for the desktop. A black, dense island that only speaks when there is something to decide.
 colors:
   accent: "#c7431a"
   island: "#0a0a0b"
@@ -253,315 +253,315 @@ components:
     rounded: "{rounded.item}"
 ---
 
-# Design System: Frodo
+# Design system: Frodo
 
-Fonte única das telas e componentes do Frodo. Vale para o canvas de design, para a extensão Linux (`linux/stylesheet.css`) e
-para o app macOS, que replica estes valores. Os tokens do cabeçalho YAML são normativos; o texto explica como aplicá-los.
-`linux/tools/design-tokens.test.sh` (dentro do `npm run check`) falha se o `stylesheet.css` usar cor, tamanho de fonte ou
-raio que não esteja aqui, e `DesignTokensTests` (`macos/Tests/FrodoPlatformTests`) faz o mesmo com o `Theme.swift`. Valor
-novo entra primeiro neste arquivo, com papel nomeado, e só depois no CSS, no `Theme.swift` ou no canvas.
+[Português](DESIGN.pt-BR.md)
+
+Single source for Frodo's screens and components. It applies to the design canvas, to the Linux extension (`linux/stylesheet.css`) and
+to the macOS app, which replicates these values. The tokens are normative and live only in the YAML header of this file, which is the one
+the tests read; the text explains how to apply them.
+`linux/tools/design-tokens.test.sh` (inside `npm run check`) fails if `stylesheet.css` uses a color, font size or radius that is not
+here, and `DesignTokensTests` (`macos/Tests/FrodoPlatformTests`) does the same with `Theme.swift`. A new value goes into this file first,
+with a named role, and only then into the CSS, `Theme.swift` or the canvas.
 
 ## Overview
 
-**Norte: "A ilha que só fala quando precisa."**
+**North star: "The island that only speaks when it needs to."**
 
-Uma superfície preta, arredondada e densa, presa ao topo da tela. Ela compete com o trabalho do usuário, então o padrão é
-silêncio: cinzas de zinco em camadas, texto pequeno e preciso, e cor só quando carrega significado. A cor de destaque vem do
-sistema (`-st-accent-color` no GNOME, `controlAccentColor` no macOS; o canvas usa `#c7431a` como exemplo) e marca o que está
-ligado ou a ação principal. Vermelho, âmbar, verde e azul são estados, nunca decoração. Claude, Codex e Gemini têm cor própria
-porque o usuário reconhece o provedor antes de ler o nome.
+A black, rounded and dense surface attached to the top of the screen. It competes with the user's work, so the default is silence:
+layered zinc grays, small and precise text, and color only when it carries meaning. The highlight color comes from the system
+(`-st-accent-color` on GNOME, `controlAccentColor` on macOS; the canvas uses `#c7431a` as an example) and marks what is on or the main
+action. Red, amber, green and blue are states, never decoration. Claude, Codex and Gemini have their own colors because the user
+recognizes the provider before reading the name.
 
-O modo é Operate: a pessoa abre, decide e fecha. Densidade alta, padrões já conhecidos (abas, interruptores, listas), nada de
-ornamento.
+The mode is Operate: the person opens, decides and closes. High density, patterns already known (tabs, switches, lists), no ornament.
 
-**Características:**
+**Characteristics:**
 
-- Uma ilha preta (`island`) com cards um tom acima (`card`) e itens mais um tom acima (`field`, `control`).
-- Escala de texto curta: 12, 14, 18 e 24 px, em Ubuntu; Ubuntu Mono para código, caminho, pid, atalho e número de tabela.
-- Tudo que é clicável e isolado (botão, aba, chip, interruptor) é redondo por completo (`full`).
-- Estado sempre com texto ao lado da cor: "Conflito", "Aguardando você", "Falhou".
+- A black island (`island`) with cards one tone above (`card`) and items one more tone above (`field`, `control`).
+- Short text scale: 12, 14, 18 and 24 px, in Ubuntu; Ubuntu Mono for code, path, pid, shortcut and table numbers.
+- Everything clickable and standalone (button, tab, chip, switch) is fully round (`full`).
+- State always with text next to the color: "Conflict", "Waiting on you", "Failed".
 
 ## Colors
 
-Zinco escuro em degraus curtos, um destaque do sistema e quatro famílias de estado, cada uma com texto, fundo e borda.
+Dark zinc in short steps, one system highlight and four state families, each with text, background and border.
 
 ### Primary
 
-- **Destaque do sistema** (`-st-accent-color`; exemplo `#c7431a`): interruptor ligado, tile ligado, aba ou dia selecionado com
-  preenchimento, botão principal da tela (Ver conflitos no GitHub, Revisar agora, Ver logs do CI), contador de chip.
-  Texto sobre ele usa `-st-accent-fg-color`. Variações saem de `st-mix` e `st-transparentize` sobre o próprio destaque, nunca
-  de um hex fixo.
+- **System highlight** (`-st-accent-color`; example `#c7431a`): a switch or tile that is on, a selected tab or day with a fill, the main
+  button of the screen (View conflicts on GitHub, Review now, View CI logs), chip counter.
+  Text on it uses `-st-accent-fg-color`. Variations come from `st-mix` and `st-transparentize` on the highlight itself, never from a
+  fixed hex.
 
 ### Neutral
 
-- **Ilha** (`#0a0a0b`): fundo da ilha e da pílula.
-- **Card** (`#17171a`): blocos dentro da ilha (Sessões, Pull requests, lista de configurações, mês do calendário).
-- **Menu** (`#1a1a1d`): menus e diálogos que flutuam sobre a ilha (energia, confirmação de desligar).
-- **Campo** (`#1f1f23`) e **Controle** (`#232327`): itens dentro de card, entrada de texto, botão `control`, chip neutro.
-- **Controle em foco** (`#26262b`): aba e item de menu lateral selecionados, hover de item (`field`). O hover de controle (`#232327`)
-  sobe para `track-strong` (`#2f2f35`), porque um degrau a menos não se vê.
-- **Trilho** (`#2a2a2f`, `#2f2f35`): fundo de barra de progresso; no slider, a parte vazia é `#2f2f35`, nunca branca.
-- **Borda** (`#2e2e33`, `#3f3f46`) e **tracejado** (`#52525b`): contorno de entrada, interruptor desligado, "Adicionar" e área
-  vazia de arrastar. No Linux o St desenha `dashed` contínuo; só a área vazia de arrastar é tracejada de verdade.
-- **Texto**: `#fafafa` selecionado, `#f4f4f5` principal, `#e4e4e7` em botão, `#d4d4d8` secundário, `#a1a1aa` meta, `#8b8b94`
-  dia passado, `#71717a` desligado.
+- **Island** (`#0a0a0b`): background of the island and of the pill.
+- **Card** (`#17171a`): blocks inside the island (Sessions, Pull requests, settings list, calendar month).
+- **Menu** (`#1a1a1d`): menus and dialogs that float over the island (power, power-off confirmation).
+- **Field** (`#1f1f23`) and **Control** (`#232327`): items inside a card, text entry, `control` button, neutral chip.
+- **Control hover** (`#26262b`): selected tab and side menu item, item hover (`field`). The hover of a control (`#232327`) goes up to
+  `track-strong` (`#2f2f35`), because one step less cannot be seen.
+- **Track** (`#2a2a2f`, `#2f2f35`): background of a progress bar; on the slider, the empty part is `#2f2f35`, never white.
+- **Border** (`#2e2e33`, `#3f3f46`) and **dashed** (`#52525b`): outline of an entry, of a switch that is off, of "Add" and of the empty drop area. On Linux, St
+  draws `dashed` as a solid line; only the empty drop area is really dashed.
+- **Text**: `#fafafa` selected, `#f4f4f5` main, `#e4e4e7` on a button, `#d4d4d8` secondary, `#a1a1aa` meta, `#8b8b94` past day,
+  `#71717a` off.
 
-### Estados
+### States
 
-- **Perigo**: texto `#fca5a5`, título `#fde2e2`, fundo `#2a1414` (hover `#351a1a`, forte `#3a1c1c`), borda `#5c1d1d`,
-  preenchimento de confirmação `#b42318` (hover `#c8321f`). Falha, conflito, CI falhou, Negar, Desligar, Encerrar.
-- **Aviso**: texto `#fbbf24` (forte `#f59e0b`), título `#fde68a`, fundo `#241c08` / `#2a220a` / `#3a2c0a`, borda `#5c4410`.
-  Aguardando você, alterações pedidas, hook ausente, agenda sem sincronizar.
-- **Ok**: texto `#86efac` (forte `#4ade80`), preenchimento `#1e7a45`, borda `#1f5c3a`, fundo `#0f2a1c`. Conectado, Concluída,
-  checks passando, Pronto para merge.
-- **Info**: texto `#8ab4f8`, fundo `#1a2740`, borda `#2c4370`. Reunião, PR para revisar.
+- **Danger**: text `#fca5a5`, title `#fde2e2`, background `#2a1414` (hover `#351a1a`, strong `#3a1c1c`), border `#5c1d1d`, confirmation
+  fill `#b42318` (hover `#c8321f`). Failure, conflict, CI failed, Deny, Power off, End.
+- **Warning**: text `#fbbf24` (strong `#f59e0b`), title `#fde68a`, background `#241c08` / `#2a220a` / `#3a2c0a`, border `#5c4410`.
+  Waiting on you, changes requested, missing hook, calendar not syncing.
+- **Ok**: text `#86efac` (strong `#4ade80`), fill `#1e7a45`, border `#1f5c3a`, background `#0f2a1c`. Connected, Finished, checks passing,
+  Ready to merge.
+- **Info**: text `#8ab4f8`, background `#1a2740`, border `#2c4370`. Meeting, PR to review.
 
-### Marca
+### Brand
 
-- **Claude** `#d97757` sobre `#2a1a14` (modelos: Sonnet `#f4c7b5`, Haiku `#a8553a`, Opus usa o próprio `#d97757`).
-- **Codex** `#3dbe9c` sobre `#0f2a24` (pílula `#12261f`; modelos `#1f8a6e`, `#a7e8d6`).
-- **Gemini** `#8ab4f8` sobre `#1a2740` (pílula `#1a2130`; Flash `#4a7fd8`).
-- **Google** `#4285f4`, só no ícone da integração.
-- **Miniaturas de área de trabalho**: `#1f6fb2`, `#b4441e`, `#5b2a6e`, `#2f6b4f`, `#1e7a45` sobre o papel de parede `#2b0b23`.
+- **Claude** `#d97757` on `#2a1a14` (models: Sonnet `#f4c7b5`, Haiku `#a8553a`, Opus uses `#d97757` itself).
+- **Codex** `#3dbe9c` on `#0f2a24` (pill `#12261f`; models `#1f8a6e`, `#a7e8d6`).
+- **Gemini** `#8ab4f8` on `#1a2740` (pill `#1a2130`; Flash `#4a7fd8`).
+- **Google** `#4285f4`, only in the integration icon.
+- **Workspace thumbnails**: `#1f6fb2`, `#b4441e`, `#5b2a6e`, `#2f6b4f`, `#1e7a45` on the `#2b0b23` wallpaper.
 
-### Regras
+### Rules
 
-**A regra do destaque escasso.** Uma tela tem no máximo um botão principal com o destaque. Os outros são `control` ou `ghost`.
-Tiles e interruptores ligados são estado, não chamada para ação, e não contam.
+**The scarce highlight rule.** A screen has at most one main button with the highlight. The others are `control` or `ghost`. Tiles and
+switches that are on are state, not a call to action, and do not count.
 
-**A regra do banner.** Dentro de um aviso de falha (fundo de perigo ou aviso) o botão que resolve é `light` (branco), e o
-secundário é contorno. O destaque laranja não entra em fundo vermelho ou âmbar.
+**The banner rule.** Inside a failure banner (danger or warning background) the button that solves it is `light` (white), and the secondary
+one is an outline. The orange highlight does not go on a red or amber background.
 
-**A regra do estado com nome.** Cor de estado nunca aparece sozinha: sempre ao lado de um texto ("Conflito", "Falhou") ou de um
-ícone com nome acessível.
+**The named state rule.** A state color never appears alone: always next to a text ("Conflict", "Failed") or to an icon with an accessible
+name.
 
-**A regra da transparência.** Fosco e Translúcido são vidro: a moldura da pílula, da lingueta e da ilha vira `frosted` ou
-`clear`, e nos dois os blocos e controles de dentro viram `clear-card` e `clear-control` (hover e selecionado, `overlay-*`).
-O Fosco desfoca mais (raio 40, brilho 0,6); o Translúcido desfoca menos e escurece mais (raio 20, brilho 0,32), para o texto
-secundário manter 4,5:1 sobre papel de parede branco. Estado ligado (tile, botão, ícone ativo) continua com o destaque. Com
-alto contraste do sistema ligado, vale o Sólido. Não invente outra opacidade; `linux/tools/glass.test.js` recusa fundo opaco sem
-versão de vidro.
+**The transparency rule.** Frosted and Translucent are glass: the frame of the pill, of the sliver and of the island becomes `frosted` or
+`clear`, and in both the blocks and controls inside become `clear-card` and `clear-control` (hover and selected, `overlay-*`). Frosted
+blurs more (radius 40, brightness 0.6); Translucent blurs less and darkens more (radius 20, brightness 0.32), so that secondary text keeps
+4.5:1 on a white wallpaper. An "on" state (tile, button, active icon) keeps the highlight. With the system high contrast on, Solid
+applies. Do not invent another opacity; `linux/tools/glass.test.js` rejects an opaque background without a glass version.
 
 ## Typography
 
-**Fonte:** Ubuntu (400, 500, 700), com `sans-serif` de reserva.
-**Mono:** Ubuntu Mono, para código, comando, caminho, pid, atalho (`kbd`), contagem de linhas (+214 −38) e números em tabela.
+**Font:** Ubuntu (400, 500, 700), with `sans-serif` as fallback.
+**Mono:** Ubuntu Mono, for code, command, path, pid, shortcut (`kbd`), line count (+214 −38) and table numbers.
 
-**Caráter:** a fonte do próprio sistema, sem disfarce. A hierarquia vem de tamanho e de peso 500, nunca de cor sozinha. Peso 700 só em
-monograma, selo de número e no dia de hoje.
+**Character:** the system's own font, undisguised. Hierarchy comes from size and from weight 500, never from color alone. Weight 700 only
+in a monogram, a number badge and on today's date.
 
-**A regra do corte mais fino.** Os pesos deste arquivo são os do canvas, que usa a Ubuntu do Google Fonts. A Ubuntu variável do
-sistema é desenhada mais fina: o 500 dela tem a tinta e a largura do 400 do Google. Por isso o `stylesheet.css` sobe um degrau: 400
-vira 500 e 500 vira 600 (700 continua 700). Mono não muda: Ubuntu Mono é sempre 400.
+**The thinner cut rule.** The weights in this file are those of the canvas, which uses Ubuntu from Google Fonts. The system's variable
+Ubuntu is drawn thinner: its 500 has the ink and the width of Google's 400. So `stylesheet.css` goes up one step: 400 becomes 500 and 500
+becomes 600 (700 stays 700). Mono does not change: Ubuntu Mono is always 400.
 
-### Hierarquia
+### Hierarchy
 
-- **Display** (500, 24px): número grande de medidor (CPU 38%, Memória 9,4 GB). Sempre `tnum`.
-- **Title** (500, 18px): relógio do cabeçalho, título de página e de seção (Sessões, Pull requests, Configurações, Wi-Fi, mês
-  do calendário).
-- **Body strong** (500, 14px): nome de item (sessão, PR, app, notificação), texto da pílula, botões.
-- **Body** (400, 14px): rótulo de linha de configuração, texto de item, abas.
-- **Label** (500, 12px): título de grupo das configurações (Comportamento, Atalhos), título de card pequeno, chip.
-- **Caption** (400, 12px): data do cabeçalho, metadados (Claude · Sonnet 5.5 · 22 min), dica abaixo de linha, cabeçalho de
-  coluna, nota de rodapé, contador.
+- **Display** (500, 24px): large meter number (CPU 38%, Memory 9.4 GB). Always `tnum`.
+- **Title** (500, 18px): header clock, page and section title (Sessions, Pull requests, Settings, Wi-Fi, calendar month).
+- **Body strong** (500, 14px): item name (session, PR, app, notification), pill text, buttons.
+- **Body** (400, 14px): label of a settings row, item text, tabs.
+- **Label** (500, 12px): title of a settings group (Behavior, Shortcuts), title of a small card, chip.
+- **Caption** (400, 12px): header date, metadata (Claude · Sonnet 5.5 · 22 min), hint below a row, column header, footnote, counter.
 
-### Regras
+### Rules
 
-**A regra dos quatro tamanhos.** Só existem 12, 14, 18 e 24 px. Se um texto parece não caber em nenhum, o problema é a
-hierarquia da tela, não a escala.
+**The four sizes rule.** Only 12, 14, 18 and 24 px exist. If a text seems not to fit any of them, the problem is the hierarchy of the
+screen, not the scale.
 
-**A regra do número que não dança.** Relógio, porcentagem, contagem e tempo usam `font-feature-settings: 'tnum'` (ou
-`tabular-nums` no canvas). Número grande de medidor é Ubuntu, não Mono; Mono fica para tabela e código.
+**The number that does not dance rule.** Clock, percentage, count and time use `font-feature-settings: 'tnum'` (or `tabular-nums` on the
+canvas). The large meter number is Ubuntu, not Mono; Mono is for tables and code.
 
-**A regra do intervalo.** Intervalo de horário usa travessão curto com espaços: `11:00 – 11:30`.
+**The interval rule.** A time interval uses an en dash with spaces: `11:00 – 11:30`.
 
 ## Layout
 
-- Ilha com 900px de largura (878px de conteúdo + borda), `padding` 10px, cabeçalho de 44px.
-- Grade de cards com 10px entre si; dentro de card, `padding` 14px 16px e 10px entre filhos.
-- Ritmo de espaço: 2, 4, 6, 8, 10, 12, 14 e 16 px. 2px entre linha de título e meta; 6px entre ícone e texto de botão; 8px
-  entre botões; 10px entre itens de lista; 16px entre grupos. Exceções: 3px de folga dentro de trilho (segmentado, interruptor), 18px à
-  esquerda da pílula que começa com texto, 24px ou mais em volta de estado vazio e recuo igual à largura do ícone mais o espaço dele.
-- Linhas clicáveis têm no mínimo 36px de altura; itens de menu, 44px; linhas de configuração, 56px (filho fixo de 36px mais
-  10px em cima e embaixo, nunca `min-height` no St) e crescem com a dica.
-- Mais espaço acima de um título de grupo do que abaixo dele.
-- A ilha não mostra barra de rolagem. Página mais alta que ela esmaece nos últimos 24px, e o esmaecer some no fim da rolagem.
-- A pílula fechada tem 40px de altura por fora (38px de conteúdo mais 1px de borda em cima e embaixo); com botão de ação, 48px; a
-  notificação cresce e usa `pill-tall`.
+- Island 900px wide (878px of content + border), 10px `padding`, 44px header.
+- Card grid with 10px between cards; inside a card, `padding` 14px 16px and 10px between children.
+- Spacing rhythm: 2, 4, 6, 8, 10, 12, 14 and 16 px. 2px between title line and meta; 6px between icon and button text; 8px between buttons;
+  10px between list items; 16px between groups. Exceptions: 3px of slack inside a track (segmented, switch), 18px to the left of a pill that
+  starts with text, 24px or more around an empty state, and an indent equal to the icon width plus its gap.
+- Clickable rows are at least 36px high; menu items, 44px; settings rows, 56px (a fixed 36px child plus 10px above and below, never
+  `min-height` in St) and they grow with the hint.
+- More space above a group title than below it.
+- The island shows no scrollbar. A page taller than it fades out in the last 24px, and the fade goes away at the end of the scroll.
+- The collapsed pill is 40px high on the outside (38px of content plus a 1px border above and below); with an action button, 48px; a
+  notification grows and uses `pill-tall`.
 
 ## Elevation & Depth
 
-Profundidade por camadas tonais, não por sombra. Cada nível é um degrau de zinco acima do anterior: ilha, card, item, controle.
-A única sombra é a da própria ilha e de menus flutuantes, que se descolam do desktop.
+Depth through tonal layers, not shadow. Each level is one zinc step above the previous one: island, card, item, control. The only shadow
+is that of the island itself and of floating menus, which detach from the desktop.
 
-- **Ilha** (`0 24px 60px rgba(0, 0, 0, 0.5)` no canvas; no GNOME, a sombra do tema): separa a ilha das janelas.
-- **Pílula em atividade** (`0 8px 24px rgba(0, 0, 0, 0.35)` no canvas): pílula expandida com notificação ou decisão.
-- **Menu flutuante** (`0 16px 40px rgba(0, 0, 0, 0.5)`): menu de energia e confirmação de desligar sobre a ilha.
-- **Arrastando** (`0 6px 18px rgba(0, 0, 0, 0.45)`): item ou linha enquanto é arrastado para reordenar.
-- **Borda de vidro** (`1px solid rgba(255, 255, 255, 0.08)`): contorno da ilha e da pílula, para não sumir em papel de parede
-  escuro.
+- **Island** (`0 24px 60px rgba(0, 0, 0, 0.5)` on the canvas; on GNOME, the theme's shadow): separates the island from the windows.
+- **Pill in activity** (`0 8px 24px rgba(0, 0, 0, 0.35)` on the canvas): pill expanded with a notification or a decision.
+- **Floating menu** (`0 16px 40px rgba(0, 0, 0, 0.5)`): power menu and power-off confirmation over the island.
+- **Dragging** (`0 6px 18px rgba(0, 0, 0, 0.45)`): an item or row while it is dragged to reorder.
+- **Glass border** (`1px solid rgba(255, 255, 255, 0.08)`): outline of the island and of the pill, so they do not vanish on a dark
+  wallpaper.
 
 ## Shapes
 
-Formas redondas e encaixadas: o raio de dentro é o de fora menos o espaçamento.
+Round, nested shapes: the inner radius is the outer one minus the spacing.
 
-- `island` 28px: a ilha. `card` 18px: cards e tiles rápidos dentro dela (28 − 10 de padding).
-- `item` 14px: itens dentro de card (sessão, PR, notificação, aviso de falha). `row` 12px: linhas e itens de menu, dia do
-  calendário, medidores. `control` 10px: entrada de texto, ícone de app de 32px, item de pílula nas configurações.
-- `tile-32` 9px, `tile-28` 8px e `tile-24` 7px: tiles de provedor, de app e de integração (cerca de 0,28 do lado).
-  `kbd` 6px: atalho, alça, número de item.
-- `full` 999px: tudo que é redondo de ponta a ponta (botão, aba, chip, contador, interruptor, trilho, ponto, avatar, pílula).
-  No CSS do St escreva `999px`; no canvas, metade da altura em trilhos dá o mesmo desenho.
-- `bar` 2px e `hairline` 1px: barras de gráfico de 3px de largura. `thumb` 4px: janelas nas miniaturas de área de trabalho.
+- `island` 28px: the island. `card` 18px: cards and quick tiles inside it (28 − 10 of padding).
+- `item` 14px: items inside a card (session, PR, notification, failure banner). `row` 12px: menu rows and items, calendar day, meters.
+  `control` 10px: text entry, 32px app icon, pill item in the settings.
+- `tile-32` 9px, `tile-28` 8px and `tile-24` 7px: provider, app and integration tiles (about 0.28 of the side).
+  `kbd` 6px: shortcut, handle, item number.
+- `full` 999px: everything round from end to end (button, tab, chip, counter, switch, track, dot, avatar, pill).
+  In the St CSS write `999px`; on the canvas, half the height on tracks gives the same drawing.
+- `bar` 2px and `hairline` 1px: 3px-wide chart bars. `thumb` 4px: windows in the workspace thumbnails.
 
 ## Components
 
-Cada componente existe como classe em `linux/stylesheet.css` e como fábrica em `linux/src/shared/ui/` (`buttons.ts`, `card.ts`,
-`layout.ts`). Tela nova monta com eles antes de criar classe nova.
+Each component exists as a class in `linux/stylesheet.css` and as a factory in `linux/src/shared/ui/` (`buttons.ts`, `card.ts`,
+`layout.ts`). A new screen is assembled with them before a new class is created.
 
-### Botões (`.frodo-button` + variante, `textButton`, `iconButton`)
+### Buttons (`.frodo-button` + variant, `textButton`, `iconButton`)
 
-Altura 36px, `full`, Body strong, ícone de 16px com 6px de espaço. Em confirmação inline, 32px com o mesmo texto. Versão compacta:
-32px, Label (12px, 500), padding 0 12px, só dentro de item de lista (ações da sessão, app no microfone) e no cabeçalho da aba
-Notificações. Botão só de ícone: 36px isolado, 32px em card e dentro de linha (atualizar, engrenagem da conta, dispensar), 24px
-sobre ícone de app, 40px e 48px nos controles de mídia.
+36px high, `full`, Body strong, 16px icon with a 6px gap. In an inline confirmation, 32px with the same text. Compact version: 32px, Label
+(12px, 500), padding 0 12px, only inside a list item (session actions, app on the microphone) and in the header of the Notifications tab.
+Icon-only button: 36px standalone, 32px in a card and inside a row (refresh, account gear, dismiss), 24px over an app icon, 40px and 48px in
+the media controls.
 
-- **primary**: destaque do sistema. Uma por tela.
-- **control**: fundo `control`. Ação secundária com peso (Alterar, Copiar, Adicionar).
-- **ghost**: transparente, hover `overlay-border`. Ações de menor peso (Recolher ilha, fechar notificação, Cancelar da confirmação).
-- **light**: branco sobre preto. Ação que resolve um aviso de falha.
-- **allow**: âmbar cheio (`warn-text` com texto `warn-ink`). Só "Permitir uma vez" no pedido de permissão aberto na aba IA,
-  onde a decisão é a ação principal. Na pílula, o mesmo botão vem em contorno âmbar, no Sólido e no vidro, para não competir com o
-  resto da tela.
-- **danger**: fundo `danger-bg`, texto `danger-text`. Ação que interrompe algo em andamento (Parar gravação).
-- **danger-confirm**: `danger-fill`, texto branco. Só dentro da confirmação, no botão que executa.
+- **primary**: system highlight. One per screen.
+- **control**: `control` background. Secondary action with weight (Change, Copy, Add).
+- **ghost**: transparent, `overlay-border` on hover. Actions of lesser weight (Collapse island, close a notification, Cancel in the
+  confirmation).
+- **light**: white on black. Action that solves a failure banner.
+- **allow**: solid amber (`warn-text` with `warn-ink` text). Only "Allow once" in the permission request open on the AI tab, where the
+  decision is the main action. On the pill, the same button comes as an amber outline, in Solid and on glass, so as not to compete with
+  the rest of the screen.
+- **danger**: `danger-bg` background, `danger-text` text. Action that interrupts something in progress (Stop recording).
+- **danger-confirm**: `danger-fill`, white text. Only inside the confirmation, on the button that carries it out.
 
-Estados: hover um degrau acima, pressionado mais um (`overlay-strong` em `control` e `ghost`), foco com anel interno de 2px do
-destaque (`inset 0 0 0 2px`; branco sobre fundo no destaque ou âmbar), desabilitado com texto `text-off`. O St não desenha sombra
-interna sobre fundo transparente: controle sem fundo (aba, `ghost`, linha, slider) ganha `overlay-hairline` no foco, e
-`linux/tools/focus.test.js` recusa anel sem fundo.
+States: hover one step above, pressed one more (`overlay-strong` on `control` and `ghost`), focus with a 2px inner ring of the highlight
+(`inset 0 0 0 2px`; white over a highlight or amber background), disabled with `text-off` text. St does not draw an inner shadow on a
+transparent background: a control without a background (tab, `ghost`, row, slider) gets `overlay-hairline` on focus, and
+`linux/tools/focus.test.js` rejects a ring without a background.
 
-### Abas (`.frodo-tab`)
+### Tabs (`.frodo-tab`)
 
-36px, `full`, Body. Selecionada: fundo `control-hover`, texto `text-selected`. Com até cinco abas todas mostram o nome; com mais,
-só a selecionada (as outras ficam só com o ícone e o contador). Contador: `chip-counter` de 18px; âmbar quando a IA espera você,
-vermelho quando o GitHub tem alerta, cinza para notificações.
+36px, `full`, Body. Selected: `control-hover` background, `text-selected` text. With up to five tabs, all of them show the name; with more,
+only the selected one (the others keep only the icon and the counter). Counter: 18px `chip-counter`; amber when the AI is waiting on you, red
+when GitHub has an alert, gray for notifications.
 
 ### Card (`.frodo-card`, `card`, `cardTitle`)
 
-Fundo `card`, raio 18px, padding 14px 16px. Título de card pequeno é Label; título de seção grande é Title, com um resumo em
-Caption alinhado à direita ("8 sessões · 4 trabalhando", "Atualizado há 2 min").
+`card` background, 18px radius, padding 14px 16px. The title of a small card is Label; the title of a large section is Title, with a summary
+in Caption aligned to the right ("8 sessions · 4 working", "Updated 2 min ago").
 
-### Item de lista (sessão, PR, notificação, app)
+### List item (session, PR, notification, app)
 
-Fundo `field`, raio 14px, padding 12px 14px. Linha 1 em Body strong, linha 2 em Caption meta, linha 3 em Body. Status à direita
-em Caption com a cor do estado. Expande no lugar (caret), sem abrir nova tela.
+`field` background, 14px radius, padding 12px 14px. Line 1 in Body strong, line 2 in Caption meta, line 3 in Body. Status on the right in
+Caption with the color of the state. It expands in place (caret), without opening a new screen.
 
-### Linha de configuração
+### Settings row
 
-Dentro de card, separadas por linha de 1px `control`. Rótulo em Body, dica em Caption meta, controle à direita (interruptor,
-segmentado, `kbd` + Alterar). Grupos com título em Label acima do card, que diz o que há dentro e não repete a seção.
-Campo recusado ganha borda `danger-strong` e, logo abaixo, a frase do que corrigir em Caption `danger-text`; os dois somem ao
-digitar.
+Inside a card, separated by a 1px `control` line. Label in Body, hint in Caption meta, control on the right (switch, segmented, `kbd` +
+Change). Groups with a Label title above the card, which says what is inside and does not repeat the section.
+A rejected field gets a `danger-strong` border and, right below, the sentence on what to fix in Caption `danger-text`; both go away on
+typing.
 
-### Interruptor (`.frodo-switch`)
+### Switch (`.frodo-switch`)
 
-44 × 26px, `full`. Desligado `border-strong`, ligado destaque, bolinha branca de 20px.
+44 × 26px, `full`. Off: `border-strong`; on: highlight; 20px white knob.
 
-### Segmentado (`.frodo-segmented`)
+### Segmented (`.frodo-segmented`)
 
-Trilho `field` com 3px de folga, item de 28px em Caption, selecionado `track-strong` com texto `text-selected`.
+`field` track with 3px of slack, 28px item in Caption, selected `track-strong` with `text-selected` text.
 
-### Filtros (`.frodo-filters`)
+### Filters (`.frodo-filters`)
 
-Pílulas soltas de 32px em Caption com 6px entre si, fundo `control` e texto `text-secondary`; a selecionada é `text` com texto
-`island`. A contagem vem logo após o nome (Todas 8).
+Loose 32px pills in Caption with 6px between them, `control` background and `text-secondary` text; the selected one is `text` with `island`
+text. The count comes right after the name (All 8).
 
 ### Chips
 
-Label (12px, 500), `full`, padding 1px 8px. Neutro (`control`/`text-meta`), destaque (destaque a 15% com texto claro), estado
-(fundo e texto da família do estado).
+Label (12px, 500), `full`, padding 1px 8px. Neutral (`control`/`text-meta`), highlight (highlight at 15% with light text), state (background
+and text of the state family).
 
-### Aviso de falha (`.frodo-fault-banner`)
+### Failure banner (`.frodo-fault-banner`)
 
-No topo da aba afetada. Fundo e borda da família (perigo ou aviso), ícone num círculo de 32px, título em Body strong com a cor
-de título da família, explicação em Caption, botões `light` (resolve) e contorno (alternativa). Sempre diz o que aconteceu e
-qual é a saída.
+At the top of the affected tab. Background and border of the family (danger or warning), icon in a 32px circle, title in Body strong with the
+title color of the family, explanation in Caption, `light` (solves it) and outline (alternative) buttons. It always says what happened and
+what the way out is.
 
-### Confirmação inline
+### Inline confirmation
 
-Ação destrutiva confirma no próprio item, nunca em modal: faixa `danger-bg` com borda `danger-border`, pergunta em Body, botões
-"Cancelar" (`ghost`) e o verbo (`danger-confirm`).
+A destructive action is confirmed in the item itself, never in a modal: `danger-bg` strip with a `danger-border` border, question in Body,
+"Cancel" (`ghost`) and the verb (`danger-confirm`) as buttons.
 
-### Subpainel da Geral
+### General subpanel
 
-Cabeçalho com botão voltar redondo de 36px (seta) e título em Title. Lista de opções em linhas de 44px, a escolhida marcada pelo
-check do destaque. No Linux a lista e o rodapé são os do menu nativo do GNOME: o rodapé é uma linha de 44px separada por linha
-(Todas as redes, Configurações de som).
+Header with a round 36px back button (arrow) and title in Title. List of options in 44px rows, the chosen one marked by the highlight check.
+On Linux the list and the footer are those of GNOME's native menu: the footer is a 44px row set apart by a line (All networks, Sound
+settings).
 
-### Pílula (`.frodo-pill`)
+### Pill (`.frodo-pill`)
 
-40px (48px com ação), `full`, fundo `island`, Body strong, segunda linha em Caption 2px abaixo. Estados seguem a prioridade do README;
-a borda é a da família do estado: gravação, falha grave, conflito e CI em perigo; permissão, espera, alterações pedidas e falha leve
-em aviso; reunião e PR para revisar em info; permitido em ok. Ação dentro dela tem 36px e usa contorno da família (Negar com borda
-de perigo, Permitir uma vez com borda de aviso). O ícone do estado vem num círculo de 32px (28px na IA trabalhando, 36px na mídia).
-O pedido de permissão quebra o comando, em Mono, em até quatro linhas de 320px (120 caracteres; o resto vira reticências) e usa
-`pill-tall`; com uma linha continua com 48px. A segunda linha diz a ferramenta e o repositório.
-Confirmação cabe numa linha, com o comando em Mono e o repositório ao lado. Fila mostra `+N` em `chip-neutral` com texto
-`text-soft`, para manter 4,5:1 no vidro. Valores de repouso (cota, RAM, contagens) ficam em Caption `text-secondary`; hora e data,
-em 14px. Cota em aviso ou crítica pinta também o número (`warn-text`, `danger-text`), um peso acima. No Rotativo, o texto tem
-largura mínima de 68px, que cobre bateria, RAM e cota de sessão sem mexer o relógio; cota semanal e a do Gemini ainda alargam.
-Item com ícone (RAM, notificações, GitHub) usa ícone de 16px a 4px do valor. Mídia tocando: capa de 22px com raio `kbd`
-(sem capa, nota musical sobre `ok-fill`) e a legenda em `text-secondary`, cortada com reticências.
+40px (48px with an action), `full`, `island` background, Body strong, second line in Caption 2px below. States follow the priority in the
+README; the border is that of the state family: recording, serious failure, conflict and CI in danger; permission, waiting, changes
+requested and minor failure in warning; meeting and PR to review in info; allowed in ok. An action inside it is 36px high and uses the
+outline of the family (Deny with a danger border, Allow once with a warning border). The state icon comes in a 32px circle (28px for AI
+working, 36px for media). The permission request breaks the command, in Mono, into up to four 320px lines (120 characters; the rest becomes an
+ellipsis) and uses `pill-tall`; with one line it stays at 48px. The second line says the tool and the repository.
+A confirmation fits on one line, with the command in Mono and the repository beside it. The queue shows `+N` in `chip-neutral` with
+`text-soft` text, to keep 4.5:1 on glass. Idle view values (quota, RAM, counts) are in Caption `text-secondary`; time and date, in 14px. A
+quota in warning or critical also colors the number (`warn-text`, `danger-text`), one weight above. In Rotating, the text has a minimum width
+of 68px, which covers battery, RAM and session quota without moving the clock; the weekly quota and the Gemini one still widen it.
+An item with an icon (RAM, notifications, GitHub) uses a 16px icon 4px from the value. Media playing: 22px cover with `kbd` radius (without a
+cover, a music note over `ok-fill`) and the caption in `text-secondary`, cut with an ellipsis.
 
-### Tela de conexão (`.frodo-gate`, `gate`)
+### Connection screen (`.frodo-gate`, `gate`)
 
-Quando a aba não tem conta ou dados (GitHub e Spotify), um bloco centralizado no card explica o que falta: ícone de 28px num bloco
-de 56px (`control`, raio `item`), título em Title, uma ou duas frases em Body `text-secondary` e os botões. Só um é `primary`, o que
-resolve ali mesmo; o outro é `control`. Padding 48px 24px 56px e 12px entre filhos. Sem conexão não tem botão.
+When the tab has no account or data (GitHub and Spotify), a block centered in the card explains what is missing: 28px icon in a 56px block
+(`control`, `item` radius), title in Title, one or two sentences in Body `text-secondary` and the buttons. Only one is `primary`, the one that
+solves it right there; the other is `control`. Padding 48px 24px 56px and 12px between children. Offline, it has no button.
 
-### Esqueleto (`.frodo-skeleton`, `Skeleton`)
+### Skeleton (`.frodo-skeleton`, `Skeleton`)
 
-Enquanto uma aba carrega, linhas com a forma do conteúdo final ocupam o lugar com a mesma altura: bloco quadrado (o ícone ou a
-capa da linha) e duas barras de 10px, uma curta. Blocos em `overlay-subtle`, raio `thumb` (bloco quadrado com o raio do tile
-do tamanho dele). A coluna pulsa a opacidade só enquanto está visível; com animações desligadas ou Movimento reduzido, fica parada.
+While a tab loads, lines in the shape of the final content take its place with the same height: a square block (the icon or the cover of the
+row) and two 10px bars, one of them short. Blocks in `overlay-subtle`, `thumb` radius (the square block with the radius of the tile of its
+size). The column pulses its opacity only while it is visible; with animations off or Reduced Motion on, it stays still.
 
 ## Site
 
-A landing page (`site/`) mostra a pílula e a ilha com os tokens acima, sem exceção. O que é só da página:
+The landing page (`site/`) shows the pill and the island with the tokens above, without exception. What belongs only to the page:
 
-- **Fonte:** Google Sans Flex com `ROND` 100, em dois arquivos de peso fixo: 480 com `opsz` 120 para frases e títulos, 440 com `opsz` 17
-  para o resto. O letreiro "Frodo" é um desenho (`site/icons/frodo.svg`): peso 620, `wdth` 130. Ubuntu continua dentro da ilha.
-- **Japonês e coreano:** as letras usam a fonte do sistema (a Google Sans Flex não tem esses caracteres), sem o espaçamento negativo dos
-  títulos. A frase só quebra onde o texto marca: `<wbr>` em japonês, espaço em coreano.
-- **Menu de idiomas:** lista em `card` com texto `white` e raio de 24px; item atual em `control`, raio de 16px.
-- **Fundo das cenas:** a cor do estado mostrado. Pedido `#fbbf24`, conflito `#fca5a5`, música e permitido `#86efac`, reunião `#8ab4f8`,
-  cotas `#e88f70` (o Claude mais claro, para o texto preto passar de 4,5:1) e papel `#f1f1f3`.
-- **Tom fundo de cada cena**, usado só na sombra da forma e no canto de baixo do fundo: `#8a4b00`, `#8f1d2c`, `#0c6b52`, `#28409c`,
-  `#83280f` e `#3f3f46`, na mesma ordem.
-- **Texto em dois tons:** a primeira parte da frase em `island`, a segunda na mesma cor a 62%.
-- **Movimento:** a forma quica só quando vira pílula (rigidez 190, amortecimento 19); para ilha aberta e instalação, 130 e 23, sem passar
-  do alvo. O fundo novo se espalha a partir da forma.
-- **Seletor de cor:** o `accent` de exemplo e as outras cores de destaque do GNOME: azul `#3584e4`, turquesa `#2190a4`, verde `#3a944a`,
-  amarelo `#c88800`, vermelho `#e62d42`, rosa `#d56199`, roxo `#9141ac` e ardósia `#6f8396`. Texto sobre elas em `island`, menos no
-  laranja e no roxo, que levam `white`.
-- **Profundidade da forma:** além da borda da família do estado, uma sombra tingida pelo tom fundo da cena e 1px de brilho no topo.
+- **Font:** Google Sans Flex with `ROND` 100, in two fixed-weight files: 480 with `opsz` 120 for sentences and titles, 440 with `opsz` 17
+  for the rest. The "Frodo" wordmark is a drawing (`site/icons/frodo.svg`): weight 620, `wdth` 130. Ubuntu stays inside the island.
+- **Japanese and Korean:** the letters use the system font (Google Sans Flex does not have these characters), without the negative spacing
+  of the titles. The sentence breaks only where the text marks it: `<wbr>` in Japanese, a space in Korean.
+- **Language menu:** list in `card` with `white` text and a 24px radius; current item in `control`, 16px radius.
+- **Scene background:** the color of the state shown. Request `#fbbf24`, conflict `#fca5a5`, music and allowed `#86efac`, meeting `#8ab4f8`,
+  quotas `#e88f70` (a lighter Claude, so that black text passes 4.5:1) and paper `#f1f1f3`.
+- **Deep tone of each scene**, used only in the shadow of the shape and in the bottom corner of the background: `#8a4b00`, `#8f1d2c`,
+  `#0c6b52`, `#28409c`, `#83280f` and `#3f3f46`, in the same order.
+- **Two-tone text:** the first part of the sentence in `island`, the second in the same color at 62%.
+- **Motion:** the shape bounces only when it becomes a pill (stiffness 190, damping 19); for the open island and the installation, 130 and 23,
+  without overshooting the target. The new background spreads out from the shape.
+- **Color picker:** the example `accent` and the other GNOME accent colors: blue `#3584e4`, teal `#2190a4`, green `#3a944a`, yellow `#c88800`,
+  red `#e62d42`, pink `#d56199`, purple `#9141ac` and slate `#6f8396`. Text on them in `island`, except on orange and purple, which take
+  `white`.
+- **Depth of the shape:** besides the border of the state family, a shadow tinted by the deep tone of the scene and 1px of light at the top.
 
 ## Do's and Don'ts
 
-**Faça**
+**Do**
 
-- Monte tela nova com `card`, `contentButton`, `textButton`, `chip` e `islandMenu` antes de escrever CSS novo.
-- Use o destaque do sistema para o que está ligado ou para a ação principal, e só isso.
-- Escreva o estado em texto junto da cor.
-- Confirme ação destrutiva no próprio item.
-- Ponha valor novo primeiro neste arquivo; o `design-tokens.test.sh` recusa o que não estiver aqui.
+- Assemble a new screen with `card`, `contentButton`, `textButton`, `chip` and `islandMenu` before writing new CSS.
+- Use the system highlight for what is on or for the main action, and only that.
+- Write the state as text next to the color.
+- Confirm a destructive action in the item itself.
+- Put a new value in this file first; `design-tokens.test.sh` rejects what is not here.
 
-**Não faça**
+**Don't**
 
-- Não use 13, 15, 16, 20 ou 22 px de fonte. A escala é 12, 14, 18, 24.
-- Não use hex fixo para o destaque; o GNOME e o macOS trocam a cor.
-- Não ponha sombra em card ou item; profundidade é tom.
-- Não use borda lateral colorida para marcar estado.
-- Não abra modal para confirmar algo que cabe na linha.
-- Não use Mono como enfeite "técnico"; só para código, caminho, pid, atalho e número de tabela.
+- Do not use 13, 15, 16, 20 or 22 px fonts. The scale is 12, 14, 18, 24.
+- Do not use a fixed hex for the highlight; GNOME and macOS change the color.
+- Do not put a shadow on a card or item; depth is tone.
+- Do not use a colored side border to mark state.
+- Do not open a modal to confirm something that fits in the row.
+- Do not use Mono as a "technical" ornament; only for code, path, pid, shortcut and table numbers.

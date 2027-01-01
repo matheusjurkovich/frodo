@@ -106,7 +106,7 @@ swift run Frodo --snapshot DIR   # renders each screen to PNG (tabs, AI tab per 
 sh scripts/bundle.sh             # dist/Frodo.app and dist/Frodo-<version>.dmg (universal)
 ```
 
-`FRODO_VERSION`, `FRODO_SIGN_IDENTITY` (default `-`, ad-hoc) and `FRODO_OUT` adjust `bundle.sh`. Architecture and code rules: [`CLAUDE.md`](CLAUDE.md) (in Portuguese for now).
+`FRODO_VERSION`, `FRODO_SIGN_IDENTITY` (default `-`, ad-hoc) and `FRODO_OUT` adjust `bundle.sh`. Architecture and code rules: [`CLAUDE.md`](CLAUDE.md).
 
 ## License and credits
 
