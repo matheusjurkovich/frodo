@@ -23,11 +23,11 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Testes
+      - name: Tests
         run: |
           sh ../shared/hooks/claude-session.test.sh
           swift test
-      - name: Importa o certificado
+      - name: Import the certificate
         if: env.APPLE_CERTIFICATE_P12 != ''
         run: |
           keychain="$RUNNER_TEMP/frodo.keychain-db"
@@ -38,18 +38,18 @@ jobs:
           security import "$RUNNER_TEMP/certificate.p12" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
           security set-key-partition-list -S apple-tool:,apple: -k "ci" "$keychain"
           security list-keychains -d user -s "$keychain" login.keychain-db
-      - name: Empacota
+      - name: Bundle
         run: |
           version="${GITHUB_REF_NAME#macos-v}"
           if [ -n "$APPLE_SIGN_IDENTITY" ]; then export FRODO_SIGN_IDENTITY="$APPLE_SIGN_IDENTITY"; fi
           FRODO_VERSION="$version" sh scripts/bundle.sh
           echo "VERSION=$version" >> "$GITHUB_ENV"
-      - name: Notariza
+      - name: Notarize
         if: env.APPLE_ID != '' && env.APPLE_APP_PASSWORD != ''
         run: |
           xcrun notarytool submit "dist/Frodo-$VERSION.dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
           xcrun stapler staple "dist/Frodo-$VERSION.dmg"
-      - name: Cria a release
+      - name: Create the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

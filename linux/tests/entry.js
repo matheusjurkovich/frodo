@@ -14,7 +14,7 @@ writeFileSync('.build/entry.ts', files.map(file => `import '../${file}';\n`).joi
 function stub(name, importPath, importer) {
     const path = resolve('tests/shell', `${name}.ts`);
     if (existsSync(path)) return {path};
-    return {errors: [{text: `${importPath} (importado por ${importer}) não tem stub: crie tests/shell/${name}.ts`}]};
+    return {errors: [{text: `${importPath} (imported by ${importer}) has no stub: create tests/shell/${name}.ts`}]};
 }
 
 const shellStubs = {
@@ -22,7 +22,7 @@ const shellStubs = {
     setup(build) {
         build.onResolve({filter: /^resource:\/\/\//}, args => {
             const name = SHELL_MODULE.exec(args.path)?.[1];
-            if (!name) return {errors: [{text: `${args.path} não é módulo do shell e não tem stub`}]};
+            if (!name) return {errors: [{text: `${args.path} is not a shell module and has no stub`}]};
             return stub(name, args.path, args.importer);
         });
         build.onResolve({filter: SHELL_NAMESPACES}, args => stub(SHELL_NAMESPACES.exec(args.path)[1], args.path, args.importer));

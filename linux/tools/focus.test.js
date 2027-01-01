@@ -19,7 +19,7 @@ const invisible = rules
 
 if (invisible.length > 0) {
     stderr.write(
-        `Anel de foco sem fundo (o St não desenha sombra interna sobre fundo transparente):\n${[...new Set(invisible)].join('\n')}\n`,
+        `Focus ring without a background (St does not draw an inner shadow on a transparent background):\n${[...new Set(invisible)].join('\n')}\n`,
     );
     process.exitCode = 1;
 } else {

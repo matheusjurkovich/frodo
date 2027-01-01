@@ -11,7 +11,7 @@ export class FakeSignals {
     }
 
     disconnect(id: number): void {
-        if (!this.#handlers.delete(id)) throw new Error(`sinal ${id} desconectado duas vezes ou nunca conectado`);
+        if (!this.#handlers.delete(id)) throw new Error(`signal ${id} disconnected twice or never connected`);
     }
 
     emit(signal: string, ...args: unknown[]): void {

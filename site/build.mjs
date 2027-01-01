@@ -31,13 +31,13 @@ export function render(template, texts) {
     const used = new Set();
     const fill = source =>
         source.replace(/\{\{([\w.]+)\}\}/g, (_, path) => {
-            if (!known.has(path)) throw new Error(`Texto que falta: ${path}`);
+            if (!known.has(path)) throw new Error(`Missing text: ${path}`);
             used.add(path);
             return fill(known.get(path));
         });
     const page = fill(template);
     const unused = [...known.keys()].filter(path => !used.has(path));
-    if (unused.length > 0) throw new Error(`Texto sem uso: ${unused.join(', ')}`);
+    if (unused.length > 0) throw new Error(`Unused text: ${unused.join(', ')}`);
     return page;
 }
 
@@ -85,7 +85,7 @@ async function iconSource(name) {
         const source = await readFile(path, 'utf8').catch(() => null);
         if (source) return source;
     }
-    throw new Error(`Ícone não encontrado: ${name}`);
+    throw new Error(`Icon not found: ${name}`);
 }
 
 export async function sprite(names) {

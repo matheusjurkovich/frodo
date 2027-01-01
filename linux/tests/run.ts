@@ -25,7 +25,7 @@ jasmine
     .getEnv()
     .execute()
     .catch((error: unknown) => {
-        print(`ERRO ${String(error)}`);
+        print(`ERROR ${String(error)}`);
         loop.quit();
     });
 loop.run();

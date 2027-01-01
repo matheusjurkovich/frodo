@@ -10,7 +10,7 @@ check() {
     if [ "$2" = "$3" ]; then
         printf 'ok   %s\n' "$1"
     else
-        printf 'FAIL %s\n  esperado: %s\n  obtido:   %s\n' "$1" "$2" "$3"
+        printf 'FAIL %s\n  expected: %s\n  got:      %s\n' "$1" "$2" "$3"
         FAILURES=$((FAILURES + 1))
     fi
 }
