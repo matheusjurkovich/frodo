@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.3](https://github.com/matheusjurkovich/frodo/compare/linux-v1.10.2...linux-v1.10.3) (2027-01-02)
+
+
+### Bug fixes
+
+* session window lookup and live mark no longer read files synchronously ([bfd091f](https://github.com/matheusjurkovich/frodo/commit/bfd091f3ac914bd7597cfa4ef3c86dd30727c51d))
+
 ## [1.10.2](https://github.com/matheusjurkovich/frodo/compare/linux-v1.10.1...linux-v1.10.2) (2027-01-01)
 
 
